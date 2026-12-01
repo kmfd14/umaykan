@@ -1,0 +1,254 @@
+import { nanoid } from "nanoid";
+import {
+  canTransition,
+  isBookingStatus,
+  type BookingStatus,
+} from "@/lib/booking-status";
+import { sql } from "@/lib/db";
+import { pesosToCentavos } from "@/lib/money";
+import { DEMO_RESORT_ID, ensureSeeded } from "@/lib/seed";
+import type { Booking, BookingWithMoney, LedgerEntry, Resort } from "@/lib/types";
+
+export type WebhookBookingInput = {
+  guest_name: string;
+  guest_phone?: string;
+  guest_facebook_name?: string;
+  check_in: string;
+  check_out: string;
+  guests_count: number;
+  unit_label?: string;
+  total_amount: number;
+  deposit_amount: number;
+  payment_confirmed: boolean;
+  payment_method?: string;
+  notes?: string;
+  external_ref?: string;
+};
+
+function asDateString(value: unknown): string {
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  const s = String(value);
+  return s.slice(0, 10);
+}
+
+function normalizeBooking(row: Booking): Booking {
+  return {
+    ...row,
+    check_in: asDateString(row.check_in),
+    check_out: asDateString(row.check_out),
+    status: row.status as BookingStatus,
+  };
+}
+
+async function paidMap(bookingIds: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (bookingIds.length === 0) return map;
+  const placeholders = bookingIds.map((_, i) => `$${i + 1}`).join(",");
+  const rows = await sql<{ booking_id: string; paid: string | number }>(
+    `select booking_id, coalesce(sum(amount_centavos),0) as paid
+     from ledger_entries
+     where status = 'cleared' and booking_id in (${placeholders})
+     group by booking_id`,
+    bookingIds,
+  );
+  for (const row of rows) {
+    map.set(row.booking_id, Number(row.paid));
+  }
+  return map;
+}
+
+function withMoney(booking: Booking, paid: number): BookingWithMoney {
+  return {
+    ...booking,
+    amount_paid_centavos: paid,
+    balance_due_centavos: Math.max(0, booking.total_amount_centavos - paid),
+  };
+}
+
+export async function getResort(): Promise<Resort> {
+  await ensureSeeded();
+  const rows = await sql<Resort>("select * from resort where id = $1 limit 1", [
+    DEMO_RESORT_ID,
+  ]);
+  if (!rows[0]) throw new Error("Resort missing after seed");
+  return rows[0];
+}
+
+export async function listBookings(): Promise<BookingWithMoney[]> {
+  await ensureSeeded();
+  const rows = await sql<Booking>(
+    "select * from bookings where resort_id = $1 order by board_order asc, check_in asc",
+    [DEMO_RESORT_ID],
+  );
+  const bookings = rows.map(normalizeBooking);
+  const paid = await paidMap(bookings.map((b) => b.id));
+  return bookings.map((b) => withMoney(b, paid.get(b.id) ?? 0));
+}
+
+export async function getBookingByToken(
+  token: string,
+): Promise<{ booking: BookingWithMoney; resort: Resort; ledger: LedgerEntry[] } | null> {
+  await ensureSeeded();
+  const rows = await sql<Booking>(
+    "select * from bookings where public_token = $1 limit 1",
+    [token],
+  );
+  if (!rows[0]) return null;
+  const booking = normalizeBooking(rows[0]);
+  const resortRows = await sql<Resort>(
+    "select * from resort where id = $1 limit 1",
+    [booking.resort_id],
+  );
+  const ledger = await sql<LedgerEntry>(
+    "select * from ledger_entries where booking_id = $1 order by created_at asc",
+    [booking.id],
+  );
+  const paid = ledger
+    .filter((e) => e.status === "cleared")
+    .reduce((sum, e) => sum + Number(e.amount_centavos), 0);
+  return {
+    booking: withMoney(booking, paid),
+    resort: resortRows[0]!,
+    ledger,
+  };
+}
+
+export async function getBookingById(id: string): Promise<BookingWithMoney | null> {
+  await ensureSeeded();
+  const rows = await sql<Booking>("select * from bookings where id = $1 limit 1", [
+    id,
+  ]);
+  if (!rows[0]) return null;
+  const booking = normalizeBooking(rows[0]);
+  const paid = await paidMap([booking.id]);
+  return withMoney(booking, paid.get(booking.id) ?? 0);
+}
+
+export async function listLedger(): Promise<
+  (LedgerEntry & { guest_name: string; check_in: string })[]
+> {
+  await ensureSeeded();
+  const rows = await sql<
+    LedgerEntry & { guest_name: string; check_in: string | Date }
+  >(
+    `select l.*, b.guest_name, b.check_in
+     from ledger_entries l
+     join bookings b on b.id = l.booking_id
+     where b.resort_id = $1
+     order by coalesce(l.paid_at, l.created_at) desc`,
+    [DEMO_RESORT_ID],
+  );
+  return rows.map((r) => ({
+    ...r,
+    amount_centavos: Number(r.amount_centavos),
+    check_in: asDateString(r.check_in),
+  }));
+}
+
+export async function createBookingFromWebhook(
+  input: WebhookBookingInput,
+): Promise<{ booking: BookingWithMoney; created: boolean }> {
+  await ensureSeeded();
+
+  if (!input.payment_confirmed) {
+    throw Object.assign(new Error("payment_confirmed must be true"), {
+      status: 400,
+    });
+  }
+  if (input.deposit_amount <= 0) {
+    throw Object.assign(new Error("deposit_amount must be > 0"), { status: 400 });
+  }
+  if (input.check_out <= input.check_in) {
+    throw Object.assign(new Error("check_out must be after check_in"), {
+      status: 400,
+    });
+  }
+
+  const externalRef = input.external_ref?.trim() || null;
+  if (externalRef) {
+    const existing = await sql<Booking>(
+      "select * from bookings where external_ref = $1 limit 1",
+      [externalRef],
+    );
+    if (existing[0]) {
+      const booking = normalizeBooking(existing[0]);
+      const paid = await paidMap([booking.id]);
+      return { booking: withMoney(booking, paid.get(booking.id) ?? 0), created: false };
+    }
+  }
+
+  const id = `bk_${nanoid(10)}`;
+  const token = nanoid(16);
+  const total = pesosToCentavos(input.total_amount);
+  const deposit = pesosToCentavos(input.deposit_amount);
+
+  await sql(
+    `insert into bookings (
+      id, resort_id, public_token, status, guest_name, guest_phone,
+      guest_facebook_name, check_in, check_out, guests_count, unit_label,
+      total_amount_centavos, deposit_amount_centavos, notes, source,
+      external_ref, board_order
+    ) values ($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'make',$14,$15)`,
+    [
+      id,
+      DEMO_RESORT_ID,
+      token,
+      input.guest_name,
+      input.guest_phone ?? "",
+      input.guest_facebook_name ?? "",
+      input.check_in,
+      input.check_out,
+      input.guests_count,
+      input.unit_label ?? "Whole villa",
+      total,
+      deposit,
+      input.notes ?? "",
+      externalRef,
+      Date.now() % 100000,
+    ],
+  );
+
+  await sql(
+    `insert into ledger_entries (
+      id, booking_id, kind, label, amount_centavos, status, paid_at, method
+    ) values ($1,$2,'deposit','Initial deposit',$3,'cleared', now(), $4)`,
+    [nanoid(12), id, deposit, input.payment_method ?? "gcash"],
+  );
+
+  const booking = (await getBookingById(id))!;
+  return { booking, created: true };
+}
+
+export async function updateBookingStatus(
+  id: string,
+  nextStatus: string,
+): Promise<BookingWithMoney> {
+  await ensureSeeded();
+  if (!isBookingStatus(nextStatus)) {
+    throw Object.assign(new Error("Invalid status"), { status: 400 });
+  }
+  const current = await getBookingById(id);
+  if (!current) {
+    throw Object.assign(new Error("Booking not found"), { status: 404 });
+  }
+  if (!canTransition(current.status, nextStatus)) {
+    throw Object.assign(
+      new Error(`Cannot move from ${current.status} to ${nextStatus}`),
+      { status: 400 },
+    );
+  }
+  await sql(
+    "update bookings set status = $1, updated_at = now() where id = $2",
+    [nextStatus, id],
+  );
+  return (await getBookingById(id))!;
+}
+
+export function manilaToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
