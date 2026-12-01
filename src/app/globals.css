@@ -101,10 +101,46 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading text-accent-foreground tracking-tight;
+  }
+  p {
+    @apply text-base leading-relaxed text-foreground;
+  }
+}
+
+@layer utilities {
+  .type-eyebrow {
+    @apply text-[0.7rem] font-medium uppercase tracking-[0.22em] text-muted-foreground;
+  }
+  .type-label {
+    @apply text-[0.7rem] font-medium uppercase tracking-[0.16em] text-muted-foreground;
+  }
+  .type-display {
+    @apply font-heading text-4xl leading-[1.08] tracking-tight text-accent-foreground sm:text-5xl;
+  }
+  .type-title {
+    @apply font-heading text-2xl leading-snug tracking-tight text-accent-foreground sm:text-3xl;
+  }
+  .type-lede {
+    @apply font-heading text-xl leading-snug tracking-tight text-muted-foreground sm:text-2xl;
+  }
+  .type-body {
+    @apply text-base leading-relaxed text-foreground;
+  }
+  .type-body-strong {
+    @apply text-base font-medium leading-snug text-foreground;
+  }
+  .type-muted {
+    @apply text-sm leading-relaxed text-muted-foreground;
   }
 }
 

@@ -193,29 +193,31 @@ Overlap check within that resort.
 
 ## 8. UI map
 
+**Component system:** shadcn/ui (radix-nova). Admin/owner/login UIs compose `Card`, `Field`/`FieldGroup`, `Table`, `Tabs`, `Dialog`, `AlertDialog`, `Alert`, `Empty`, `Badge`, `Button`, `sonner` — semantic theme tokens only (Bahay lagoon/mist mapped in `globals.css`). No AI-slop: no raw hex in JSX, no `space-y-*`, no custom modals/tables, no purple gradient chrome, no emoji ornamentation. Public `/` and `/{slug}` may keep a full-bleed tropical hero; CTAs still use `Button`.
+
 ### Public
 
 - `/` — platform BahayLink marketing (current hero energy); no login in the first viewport; small `/login` link in the footer only
-- `/{slug}` — resort name hero, description, facility/room gallery, published reviews, contact/FB CTA
-- `/b/[token]` — confirmation; review form when eligible
+- `/{slug}` — resort name hero, description, facility/room gallery, published reviews (`Card`/`Badge` for ratings), contact/FB CTA
+- `/b/[token]` — confirmation; review form (`FieldGroup`) when eligible
 
 ### Auth
 
-- `/login`, `/logout`
+- `/login` — `Card` + `FieldGroup` email/password; `/logout`
 
 ### Admin (`platform_admin`)
 
-- List resorts/owners  
-- Create owner (email, temp password or set password)  
+- List resorts/owners (`Table` / `Empty`)  
+- Create owner (email, temp password or set password) via `Dialog` or page + `FieldGroup`  
 - Create/edit resort (slug, assign owner)  
-- Bot personality + presentation notes  
-- Generate bot API key + webhook secret (show once)  
-- Activate/deactivate
+- Bot personality + presentation notes (`Tabs` + `Textarea`)  
+- Generate bot API key + webhook secret (show once in `Alert` + toast)  
+- Activate/deactivate (`AlertDialog`)
 
 ### Owner
 
-- Overview dashboard, board, accounting (existing, scoped to their resort)  
-- Pricelist CRUD  
+- Overview dashboard, board, accounting (scoped to their resort; stats as calm `Card`s, ledger as `Table`)  
+- Pricelist CRUD (`Table` + `Dialog`)  
 - Media upload by section  
 - Basic profile fields (description, phone, FB)  
 - Link to public `/{slug}`

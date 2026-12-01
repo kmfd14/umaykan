@@ -6,12 +6,12 @@
 
 **Architecture:** Single Next.js App Router app + Postgres/PGlite. Email/password sessions replace `OWNER_ACCESS_SECRET`. Per-resort hashed bot API keys and webhook secrets. Photos as Postgres bytea. Public resort pages at `/{slug}` with reserved-path protection.
 
-**Tech Stack:** Next.js 16, TypeScript, Tailwind, shadcn/ui, `pg` + PGlite, Node `crypto` (scrypt + random tokens), Vitest, Zod.
+**Tech Stack:** Next.js 16, TypeScript, Tailwind v4, shadcn/ui (**radix-nova**, `base: radix`, icons: `lucide-react`), `pg` + PGlite, Node `crypto` (scrypt + random tokens), Vitest, Zod.
 
 ## Global Constraints
 
 - Spec: `docs/superpowers/specs/2026-12-01-bahaylink-multitenant-design.md`
-- Visual: keep Silong / BahayLink tokens (Fraunces + Figtree, `--bahay-*`)
+- Visual: BahayLink brand via **theme tokens** in `src/app/globals.css` (map lagoon/palm/sand into `--primary`, `--background`, `--muted`, etc.). Keep Fraunces display + Figtree body. Public resort heroes may use atmospheric backgrounds; **app chrome (admin/owner/login) is shadcn semantic surfaces only**.
 - Currency PHP centavos; timezone Asia/Manila
 - Slugs: kebab-case `[a-z0-9-]{3,48}`, unique, not reserved
 - Reserved paths: `admin`, `owner`, `login`, `logout`, `b`, `api`, `dashboard`, `board`, `accounting`, `_next`, `favicon.ico`, `assets`
@@ -21,6 +21,23 @@
 - Work on `main`; commit per task; no PR unless asked
 - Dev port **3457**; `env -u DATABASE_URL` for local PGlite
 - Bootstrap admin in production requires `BOOTSTRAP_ADMIN_EMAIL` + `BOOTSTRAP_ADMIN_PASSWORD`
+
+### UI / shadcn (mandatory — no AI-slop)
+
+Follow the project shadcn skill on every UI task:
+
+1. **Compose from `@/components/ui/*`** — do not invent card/button/badge/table/form chrome with raw `div` + custom colors.
+2. **Semantic tokens only in JSX** — `bg-background`, `text-muted-foreground`, `bg-primary`, `text-destructive`. No `bg-[#0B6E6B]`, no `text-emerald-600`, no purple SaaS gradients, no glow stacks, no emoji decoration.
+3. **`className` is for layout** (`flex`, `gap-*`, `grid`, `max-w-*`) — not for re-skinning component colors/typography.
+4. **Spacing:** `flex flex-col gap-*` / `flex gap-*` — **never** `space-y-*` / `space-x-*`.
+5. **Forms:** `FieldGroup` + `Field` + `FieldLabel` (+ `FieldDescription` / `FieldError`). Never bare `Label`+`Input` stacks in new forms.
+6. **Status:** `Badge` variants — not custom colored spans.
+7. **Feedback:** `Alert` for callouts; `Empty` for empty lists; `Skeleton` for loading; `sonner` toasts for success/errors; `Spinner` in buttons (`disabled` + Spinner) — no custom pulse divs.
+8. **Overlays:** `Dialog` / `AlertDialog` / `Sheet` with required titles; no hand-rolled modals.
+9. **Tables:** shadcn `Table` for accounting, admin lists, rates.
+10. **Icons:** `lucide-react` with `data-icon="inline-start|inline-end"` inside `Button` — no `size-4` on icons inside buttons.
+11. **Before coding UI:** `npx shadcn@latest docs <component>` and install missing pieces with `npx shadcn@latest add …` (do not re-add installed: badge, button, card, input, label, select, separator, textarea).
+12. **Public marketing pages** (`/`, `/{slug}`): may keep one full-bleed hero composition, but CTAs use `Button`, sections use `Separator`/`Card` only where interaction needs a container, review list uses `Card` or stacked typography + `Badge` for ratings — still no pill-stat clutter or fake dashboards in the hero.
 
 ## File map
 
@@ -50,6 +67,49 @@
 | `src/app/page.tsx` | platform home; remove owner CTA from hero |
 | `src/app/b/[token]/page.tsx` | + review form |
 | `README.md` | multi-tenant + Make API docs |
+| `src/app/globals.css` | Map Bahay brand → shadcn semantic CSS variables |
+| `src/components/ui/*` | Expand shadcn set (see Task 0) |
+
+---
+
+### Task 0: Theme bridge + install shadcn primitives
+
+**Files:**
+- Modify: `src/app/globals.css` — set `--primary` to lagoon, `--background` to mist, `--secondary` to sand, `--destructive` to bahay-danger; keep Fraunces/Figtree font CSS variables wired to `--font-heading` / `--font-sans`
+- Add via CLI (not hand-rolled):
+
+```bash
+npx shadcn@latest add field table tabs dialog alert-dialog alert empty skeleton spinner sonner breadcrumb dropdown-menu sheet avatar scroll-area -y
+```
+
+- Verify with `npx shadcn@latest info --json` that components are listed
+- Optional for owner/admin shells later in Tasks 4–6: `npx shadcn@latest add sidebar` **only if** composing a real sidebar layout; otherwise use a top `nav` with `Button variant="ghost"` links (no fake dashboard chrome)
+
+**Interfaces:**
+- Produces: usable `@/components/ui/field`, `table`, `dialog`, `alert`, `empty`, `skeleton`, `spinner`, `sonner`, etc.
+
+- [ ] **Step 1: Run shadcn add** (command above)
+
+- [ ] **Step 2: Wire Toaster** in `src/app/layout.tsx`:
+
+```tsx
+import { Toaster } from "@/components/ui/sonner";
+// … inside body:
+<Toaster />
+```
+
+- [ ] **Step 3: Remap theme tokens** in `globals.css` so `Button`/`Card`/`Badge` pick up Bahay lagoon/mist without hex in components
+
+- [ ] **Step 4: Spot-check** — temporary page or Story-free check that `Button`, `Card`, `Field`+`Input` render with brand colors
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/components/ui src/app/globals.css src/app/layout.tsx components.json
+git commit -m "chore: expand shadcn primitives and map Bahay theme tokens"
+```
+
+**UI acceptance (all later tasks):** reviewer rejects PRs that introduce `space-y-*`, raw hex text colors in JSX, or custom modal/table markup when a shadcn primitive exists.
 
 ---
 
@@ -223,9 +283,9 @@ git commit -m "feat: multitenant schema helpers for auth, secrets, and slugs"
 
 `getSessionUser` reads cookie → `token_hash` lookup → join users where `active`.
 
-- [ ] **Step 2: Login UI**
+- [ ] **Step 2: Login UI (shadcn)**
 
-Platform-styled form posting to server action `loginAction` → redirect `/admin` if `platform_admin` else `/owner`.
+Centered `Card` + `CardHeader`/`CardTitle`/`CardDescription`/`CardContent`. Form uses `FieldGroup` + `Field` + `FieldLabel` + `Input`. Submit `Button` with pending `Spinner`. Errors via `Alert variant="destructive"` or `toast()` from sonner. Action `loginAction` → redirect `/admin` if `platform_admin` else `/owner`.
 
 - [ ] **Step 3: Logout**
 
@@ -297,9 +357,11 @@ git commit -m "feat: seed multi-tenant Silong with admin and owner users"
 
 - [ ] **Step 1: Guard layout** with `requireRole(["platform_admin"])`; redirect owners to `/owner`
 
-- [ ] **Step 2: List + create forms** (shadcn Input/Button)
+- [ ] **Step 2: List + create forms**
 
-- [ ] **Step 3: Resort detail** — personality textareas + “Generate bot API key” / “Generate webhook secret” buttons that display plaintext in a one-time alert region
+Owner/resort lists: `Table`. Create flows: `Dialog` or dedicated page with `FieldGroup` fields. Empty lists: `Empty`. Destructive deactivate: `AlertDialog`.
+
+- [ ] **Step 3: Resort detail** — `Tabs` for Profile / Bot / Secrets. Personality: `Field` + `Textarea`. “Generate bot API key” / “Generate webhook secret”: `Button` + `Alert` one-time plaintext + `toast.success`. Copy uses lucide `CopyIcon` with `data-icon`.
 
 - [ ] **Step 4: Manual login as admin@… and create a second resort slug `test-villa`**
 
@@ -364,9 +426,13 @@ git commit -m "feat: platform home and per-resort public slug pages"
 
 - [ ] **Step 1: Owner layout guard**
 
-- [ ] **Step 2: Rates CRUD UI** (list + create form: name, capacity, weekday/weekend pesos)
+- [ ] **Step 2: Rates CRUD UI**
 
-- [ ] **Step 3: Media upload** — `<input type="file" accept="image/jpeg,image/png,image/webp">` → server action reading `File.arrayBuffer()`
+`Table` of rates; create via `Dialog` + `FieldGroup` (name, capacity, weekday/weekend pesos as `Input type="number"`). Row actions: `DropdownMenu`. Amounts shown with existing `formatPhp` inside cells — wrap status in `Badge`.
+
+- [ ] **Step 3: Media upload**
+
+`Card` gallery grid with `aspect-video` images from `/api/media/[id]`. Upload: `Field` + file `Input` (`accept="image/jpeg,image/png,image/webp"`) + section `Select` inside `SelectGroup`. Pending: `Button` + `Spinner`. Failures: `toast.error`.
 
 - [ ] **Step 4: Wire board/dashboard/accounting** to owner’s resort only (filter `resort_id`)
 
@@ -560,6 +626,7 @@ git commit -m "docs: multi-tenant runbook and Make API contract"
 | Platform home no owner CTA | 5 |
 | Reserved slugs | 1, 5 |
 | Seed Silong migration | 3 |
+| shadcn / no AI-slop UI | 0 + constraints on 2,4,5,6,9 |
 
 ## Plan self-review notes
 

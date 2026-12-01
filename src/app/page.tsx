@@ -2,9 +2,10 @@ export const instant = false;
 
 import { connection } from "next/server";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { getResort } from "@/lib/bookings";
 import { DEMO_CONFIRMATION_TOKEN } from "@/lib/seed";
-import { Button } from "@/components/ui/button";
 
 export default async function HomePage() {
   await connection();
@@ -16,31 +17,27 @@ export default async function HomePage() {
         <div
           className="hero-atmosphere absolute inset-0"
           style={{
-            backgroundImage: `linear-gradient(120deg, rgba(6,78,76,0.55), rgba(26,43,36,0.35)), url(${resort.hero_image_url})`,
+            backgroundImage: `linear-gradient(120deg, rgba(6,78,76,0.58), rgba(26,43,36,0.38)), url(${resort.hero_image_url})`,
             backgroundPosition: "center",
             backgroundSize: "cover",
           }}
           aria-hidden
         />
         <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-end px-6 pb-16 pt-24 text-white md:pb-24">
-          <p className="mb-3 text-sm uppercase tracking-[0.28em] text-[color:var(--bahay-sand)]">
+          <p className="mb-4 text-[0.7rem] font-medium tracking-[0.28em] text-secondary uppercase">
             {resort.location_label}
           </p>
-          <h1 className="max-w-3xl font-[family-name:var(--font-display)] text-5xl leading-[1.05] md:text-7xl">
+          <h1 className="max-w-3xl font-heading text-5xl leading-[1.02] tracking-tight text-white md:text-7xl">
             {resort.name}
           </h1>
-          <p className="mt-5 max-w-xl font-[family-name:var(--font-display)] text-2xl text-[color:var(--bahay-sand)] md:text-3xl">
+          <p className="mt-5 max-w-xl font-heading text-2xl leading-snug tracking-tight text-secondary md:text-3xl">
             {resort.tagline}
           </p>
-          <p className="mt-4 max-w-lg text-base text-white/85 md:text-lg">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-white/85 md:text-lg">
             Whole-house booking. Private pool. No hotel lobby energy.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button
-              asChild
-              size="lg"
-              className="bg-[color:var(--bahay-sand)] text-[color:var(--bahay-ink)] hover:bg-white"
-            >
+            <Button asChild size="lg" variant="secondary">
               <a href={resort.facebook_url} target="_blank" rel="noreferrer">
                 Check dates on Facebook
               </a>
@@ -49,7 +46,7 @@ export default async function HomePage() {
               asChild
               size="lg"
               variant="outline"
-              className="border-white/70 bg-transparent text-white hover:bg-white/10"
+              className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white"
             >
               <Link href={`/b/${DEMO_CONFIRMATION_TOKEN}`}>
                 View sample confirmation
@@ -59,29 +56,34 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-3xl px-6 py-16">
-        <h2 className="font-[family-name:var(--font-display)] text-3xl text-[color:var(--bahay-lagoon-deep)]">
-          Buong bahay for your tropa
-        </h2>
-        <p className="mt-4 text-lg leading-relaxed text-[color:var(--bahay-ink)]/80">
+      <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-6 py-16">
+        <h2 className="type-title">Buong bahay for your tropa</h2>
+        <p className="type-body text-muted-foreground text-lg">
           {resort.description}
         </p>
-        <div className="mt-8 flex flex-wrap gap-4 text-sm">
-          <Link
-            href="/owner/login"
-            className="text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
-          >
-            Owner login
-          </Link>
-          <span className="text-[color:var(--bahay-ink)]/30">·</span>
+        <Separator />
+        <p className="type-muted">
+          Call{" "}
           <a
             href={`tel:${resort.contact_phone}`}
-            className="text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
+            className="font-medium text-primary underline-offset-4 hover:underline"
           >
             {resort.contact_phone}
           </a>
-        </div>
+        </p>
       </section>
+
+      <footer className="mt-auto border-t border-border/60 px-6 py-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+          <p className="type-muted">BahayLink</p>
+          <Link
+            href="/owner/login"
+            className="type-muted underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Staff login
+          </Link>
+        </div>
+      </footer>
     </main>
   );
 }
