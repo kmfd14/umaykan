@@ -1,11 +1,19 @@
 import { destroySession } from "@/lib/auth";
 
-export async function GET(request: Request) {
-  await destroySession();
-  return Response.redirect(new URL("/", request.url));
+function homeRedirect() {
+  // Relative Location keeps the browser on the same host (127.0.0.1 vs localhost).
+  return new Response(null, {
+    status: 303,
+    headers: { Location: "/" },
+  });
 }
 
-export async function POST(request: Request) {
+export async function GET() {
   await destroySession();
-  return Response.redirect(new URL("/", request.url));
+  return homeRedirect();
+}
+
+export async function POST() {
+  await destroySession();
+  return homeRedirect();
 }
