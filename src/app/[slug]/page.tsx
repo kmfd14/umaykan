@@ -35,7 +35,7 @@ const DUMMY_AMENITIES = [
   },
   {
     title: "Quiet cul-de-sac",
-    body: "Dummy line: easy Grab drop-off, parking for two cars, walkable sari-sari for ice.",
+    body: "Easy Grab drop-off, parking for two cars, walkable sari-sari for ice.",
   },
 ];
 
@@ -72,15 +72,15 @@ export default async function ResortPublicPage({
             <p className="mb-3 text-[0.7rem] font-medium tracking-[0.28em] text-secondary uppercase">
               {resort.location_label}
             </p>
-            <h1 className="max-w-3xl font-heading text-5xl leading-[1.02] tracking-tight md:text-6xl">
+            <h1 className="max-w-3xl font-heading text-5xl leading-[1.02] tracking-tight text-white drop-shadow-sm md:text-6xl">
               {resort.name}
             </h1>
             <p className="mt-4 max-w-xl font-heading text-2xl leading-snug text-secondary">
               {resort.tagline}
             </p>
-            <p className="mt-4 max-w-lg text-base text-white/85">
-              Dummy intro for layout: a whole-house staycation made for barkada
-              weekends — private water, long meals, and no hotel lobby energy.
+            <p className="mt-4 max-w-lg text-base text-white/90">
+              A whole-house staycation made for barkada weekends — private
+              water, long meals, and no hotel lobby energy.
             </p>
             <div className="mt-8">
               <Button asChild size="lg" variant="secondary">
@@ -102,17 +102,16 @@ export default async function ResortPublicPage({
               {resort.description}
             </p>
             <p className="type-body mt-4 text-muted-foreground">
-              Extra dummy detail: mornings start slow by the pool, afternoons
-              are for inihaw and karaoke (bring your own mic), nights stay cool
-              under the acacia. House rules and exact inclusions are confirmed
-              in Facebook chat before deposit.
+              Mornings start slow by the pool, afternoons are for inihaw, nights
+              stay cool under the acacia. House rules and inclusions are
+              confirmed in Facebook chat before deposit.
             </p>
           </Reveal>
           <Reveal variant="right" delayMs={80}>
             <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
               <p className="type-label">Good to know</p>
               <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <li>· Dummy: Max 12 guests · whole villa only</li>
+                <li>· Max 12 guests · whole villa only</li>
                 <li>· Check-in 2:00 PM · check-out 12:00 NN (Manila)</li>
                 <li>· Deposit via GCash / bank · balance on arrival</li>
                 <li>· Quiet hours after 10 PM for neighbors</li>
@@ -138,8 +137,7 @@ export default async function ResortPublicPage({
           <Reveal>
             <h2 className="type-title">Inside & around</h2>
             <p className="type-muted mt-2 max-w-2xl text-base">
-              Dummy amenity cards for scroll choreography — swap for real house
-              notes when you are ready.
+              What guests ask about most before they book.
             </p>
           </Reveal>
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
@@ -185,7 +183,9 @@ export default async function ResortPublicPage({
               Weekday vs weekend — amounts shown as the bot will quote them.
             </p>
           </Reveal>
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <div
+            className={`mt-8 grid gap-4 ${rates.length === 1 ? "md:grid-cols-1 max-w-xl" : "md:grid-cols-2"}`}
+          >
             {rates.map((rate, i) => (
               <Reveal key={rate.id} delayMs={i * 80}>
                 <Card className="rounded-2xl">
@@ -220,15 +220,16 @@ export default async function ResortPublicPage({
       </section>
 
       <section className="landing-band px-6 py-16">
-        <div className="mx-auto max-w-3xl">
+        <div className="mx-auto max-w-5xl">
           <Reveal>
             <h2 className="type-title">Guest reviews</h2>
           </Reveal>
           {reviews.length === 0 ? (
             <Reveal delayMs={60}>
-              <p className="type-muted mt-4">
-                Reviews appear after checked-out stays. Dummy placeholder:
-                “Pool was clean, grill was ready, kids slept through the night.”
+              <p className="type-muted mt-4 max-w-2xl">
+                Reviews appear after checked-out stays. Guests leave feedback
+                from their confirmation link once the booking is marked
+                checked out.
               </p>
             </Reveal>
           ) : (

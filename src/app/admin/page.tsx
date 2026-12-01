@@ -23,7 +23,6 @@ export default async function AdminHomePage() {
           <h1 className="type-title">Control plane</h1>
           <p className="type-muted mt-2 max-w-2xl text-base">
             Onboard resort clients, set bot personality, and issue Make API keys.
-            Dummy screenshots show how dense admin work can still feel modern.
           </p>
         </Reveal>
 
@@ -52,7 +51,7 @@ export default async function AdminHomePage() {
           </Reveal>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2">
           <Reveal variant="left">
             <MockAdminPreview />
           </Reveal>

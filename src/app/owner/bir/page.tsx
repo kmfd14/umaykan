@@ -30,8 +30,8 @@ export default async function OwnerBirPage() {
             BIR seal
           </h1>
           <p className="mt-2 text-[color:var(--bahay-ink)]/70">
-            Upload your BIR badge of seal for the public landing page. Dummy
-            guidance: use a clear scan with transparent or white background.
+            Upload your BIR badge of seal for the public landing page. Use a
+            clear scan with a transparent or white background.
           </p>
         </Reveal>
         <div className="mt-8">

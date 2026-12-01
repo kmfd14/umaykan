@@ -64,10 +64,9 @@ export default async function HomePage() {
             <p className="mt-5 max-w-xl font-heading text-2xl leading-snug tracking-tight text-secondary md:text-3xl">
               Booking ops for private-pool stays — not another marketplace.
             </p>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/85 md:text-lg">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/90 md:text-lg">
               Confirmation links for guests. Boards and peso ledgers for owners.
-              Live rates and personality for your Facebook bot. Dummy copy on this
-              page demonstrates layout rhythm while you onboard real resorts.
+              Live rates and personality for your Facebook bot.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {showLocalSamples ? (
@@ -96,7 +95,7 @@ export default async function HomePage() {
         </div>
       </ParallaxHero>
 
-      <section className="landing-band px-6 py-20">
+      <section className="landing-band px-6 py-14 md:py-16">
         <div className="mx-auto max-w-5xl">
           <Reveal>
             <p className="type-eyebrow text-primary">How it flows</p>
@@ -104,29 +103,30 @@ export default async function HomePage() {
               From Facebook chat to check-out without losing the tropa energy
             </h2>
           </Reveal>
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
             {STEPS.map((step, i) => (
               <Reveal key={step.title} delayMs={i * 90}>
-                <p className="font-heading text-5xl text-primary/25">{i + 1}</p>
+                <p className="font-heading text-5xl text-primary/55">{i + 1}</p>
                 <h3 className="mt-2 font-heading text-xl">{step.title}</h3>
-                <p className="type-muted mt-3 text-base">{step.body}</p>
+                <p className="mt-3 text-base leading-relaxed text-foreground/75">
+                  {step.body}
+                </p>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="px-6 py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+      <section className="px-6 py-14 md:py-16">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-2">
           <Reveal variant="left">
             <p className="type-eyebrow text-primary">Owner console</p>
             <h2 className="type-title mt-3">
               A modern ops desk that still feels like a bahay
             </h2>
             <p className="type-body mt-4 text-muted-foreground text-lg">
-              Dummy screenshots below stand in for real dashboard captures —
-              arrivals today, sticky-note boards, and live rates your Make
-              scenario reads. Scroll to watch panels ease into place.
+              Arrivals today, sticky-note boards, and live rates your Make
+              scenario reads — scroll to watch the panels ease into place.
             </p>
             <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
               <li>· Manila-dated arrivals and open balances</li>
@@ -147,10 +147,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="landing-band px-6 py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
-          <Reveal variant="left" className="order-2 lg:order-1">
+      <section className="landing-band px-6 py-14 md:py-16">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-2">
+          <Reveal variant="left" className="order-2 space-y-6 lg:order-1">
             <MockRatesPreview />
+            <MockAdminPreview />
           </Reveal>
           <Reveal variant="right" className="order-1 lg:order-2">
             <p className="type-eyebrow text-primary">Admin + Make</p>
@@ -159,39 +160,36 @@ export default async function HomePage() {
             </h2>
             <p className="type-body mt-4 text-muted-foreground text-lg">
               Platform admins create owners, attach resorts, rotate webhook
-              secrets, and write presentation notes. Dummy content here shows
-              how dense ops UI can still breathe.
+              secrets, and write presentation notes — dense ops UI that still
+              breathes.
             </p>
-            <div className="mt-8">
-              <MockAdminPreview />
-            </div>
           </Reveal>
         </div>
       </section>
 
-      <section className="px-6 py-20">
+      <section className="px-6 py-14 md:py-16">
         <div className="mx-auto max-w-5xl">
           <Reveal>
             <p className="type-eyebrow text-primary">About BahayLink</p>
             <h2 className="type-title mt-3">What this platform is for</h2>
           </Reveal>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
             {ABOUT.map((item, i) => (
               <Reveal key={item.title} delayMs={i * 80} variant="scale">
                 <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
                   <h3 className="font-heading text-xl">{item.title}</h3>
-                  <p className="type-muted mt-3 text-base">{item.body}</p>
+                  <p className="mt-3 text-base leading-relaxed text-foreground/75">
+                    {item.body}
+                  </p>
                 </div>
               </Reveal>
             ))}
           </div>
           <Reveal delayMs={120}>
-            <p className="type-body mt-12 max-w-3xl text-muted-foreground text-lg">
-              Sample paragraph for layout review: Silong-style private pools in
-              Sta. Rosa, whole-house tropa bookings, grill yards, and quiet
-              cul-de-sacs. Replace this with your operator story once the first
-              cohort of resorts is live. Until then, this block proves type
-              scale, spacing, and scroll transitions.
+            <p className="type-body mt-10 max-w-3xl text-muted-foreground text-lg">
+              Built around Silong-style private pools in Sta. Rosa — whole-house
+              tropa bookings, grill yards, and quiet cul-de-sacs — then scaled
+              for every home resort you onboard.
             </p>
           </Reveal>
         </div>
@@ -201,7 +199,7 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-heading text-lg">BahayLink</p>
-            <p className="type-muted">Dummy footer · PH home-resort ops</p>
+            <p className="type-muted">PH home-resort booking ops</p>
           </div>
           <Link
             href="/login"

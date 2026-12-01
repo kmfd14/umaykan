@@ -24,7 +24,11 @@ export function MockScreenshot({
         </div>
         <div className="min-h-[11rem] p-4">{children}</div>
       </div>
-      {caption ? <figcaption className="type-muted px-1">{caption}</figcaption> : null}
+      {caption ? (
+        <figcaption className="px-1 text-sm leading-relaxed text-foreground/70">
+          {caption}
+        </figcaption>
+      ) : null}
     </figure>
   );
 }

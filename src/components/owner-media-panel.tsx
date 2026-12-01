@@ -28,9 +28,9 @@ export function OwnerMediaPanel({ assets }: { assets: MediaAsset[] }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-start">
       <form
-        className="grid max-w-xl gap-4 rounded-xl border border-border/70 bg-card p-5"
+        className="grid gap-4 rounded-2xl border border-border/70 bg-card p-5"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -95,9 +95,12 @@ export function OwnerMediaPanel({ assets }: { assets: MediaAsset[] }) {
       </form>
 
       {assets.length === 0 ? (
-        <p className="type-muted">No photos yet — upload a facility or room shot.</p>
+        <p className="type-muted rounded-2xl border border-dashed border-border/80 bg-card/60 p-6">
+          No photos yet — upload a facility or room shot. They appear in the
+          landing preview above.
+        </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {assets.map((asset) => (
             <figure
               key={asset.id}

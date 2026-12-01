@@ -99,18 +99,19 @@ export async function createUser(input: {
 }): Promise<User> {
   const id = `usr_${nanoid(10)}`;
   const email = input.email.trim().toLowerCase();
+  const name = input.name.trim();
   const password_hash = await hashPassword(input.password);
   await sql(
     `insert into users (id, email, password_hash, name, role, active)
-     values ($1,$2,$3,$4,$5,true)`,
-    [id, email, password_hash, input.name.trim(), input.role],
+     values ($1,$2,$3,$4,$5,true)
+     on conflict (email) do nothing`,
+    [id, email, password_hash, name, input.role],
   );
-  return {
-    id,
-    email,
-    name: input.name.trim(),
-    role: input.role,
-    active: true,
-    created_at: new Date().toISOString(),
-  };
+  const rows = await sql<User>(
+    `select id, email, name, role, active, created_at
+     from users where email = $1 limit 1`,
+    [email],
+  );
+  if (!rows[0]) throw new Error("Failed to create user");
+  return rows[0];
 }

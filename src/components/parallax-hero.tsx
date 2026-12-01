@@ -41,7 +41,7 @@ export function ParallaxHero({
         ref={layerRef}
         className="parallax-layer hero-atmosphere absolute inset-[-8%]"
         style={{
-          backgroundImage: `linear-gradient(125deg, rgba(6,78,76,0.74), rgba(26,43,36,0.48)), url(${backgroundUrl})`,
+          backgroundImage: `linear-gradient(165deg, rgba(6,78,76,0.55) 0%, rgba(6,40,38,0.72) 45%, rgba(10,24,22,0.88) 100%), url(${backgroundUrl})`,
           backgroundPosition: "center",
           backgroundSize: "cover",
         }}
