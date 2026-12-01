@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OwnerSignOut } from "@/components/owner-sign-out";
 
 const links = [
   { href: "/dashboard", label: "Dashboard" },
@@ -18,7 +19,7 @@ export function OwnerNav({ current }: { current: string }) {
             BahayLink
           </span>
         </div>
-        <nav className="flex flex-wrap gap-1">
+        <nav className="flex flex-wrap items-center gap-1">
           {links.map((link) => {
             const active = current === link.href;
             return (
@@ -35,6 +36,7 @@ export function OwnerNav({ current }: { current: string }) {
               </Link>
             );
           })}
+          <OwnerSignOut />
         </nav>
       </div>
     </header>

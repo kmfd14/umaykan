@@ -2,17 +2,17 @@
 
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
-import { requireIdentity } from "../../cursor/identity";
 import { updateBookingStatus } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
+import { assertOwnerAccess } from "@/lib/owner-auth";
 
 export async function moveBookingStatus(bookingId: string, status: string) {
   const headerList = await headers();
   const request = new Request("http://local/action", {
     headers: headerList,
   });
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) {
+  const access = await assertOwnerAccess(request);
+  if (!access.ok) {
     return { ok: false as const, error: "unauthorized" };
   }
   if (!isBookingStatus(status)) {

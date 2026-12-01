@@ -47,7 +47,7 @@ This is **not** an Airbnb marketplace. Slice 1 serves **one resort business** pe
 | **Resort owner** | See today’s flow, move cards, track deposits/balances |
 | **Make bot** | One reliable API to create a paid reservation and get a link |
 
-Owner authentication uses **Cursor app identity** (private/team publish). No custom auth library.
+**Publish visibility (from feasibility review):** Cursor publish is all-or-nothing. **Public** is required so guests can open `/` and `/b/[token]`. Owner routes use a dual gate: Cursor identity when present (private/team), otherwise `OWNER_ACCESS_SECRET` via `/owner/login` cookie (or `x-owner-secret`). No full auth product.
 
 ## 6. Architecture approaches
 
@@ -269,9 +269,11 @@ Seed 6–8 bookings across columns with ledger rows (include Reyes arrival with 
 
 ## 13. Security
 
-- Webhook bearer secret required in production  
-- Owner mutations require verified Cursor identity  
-- Public token is unguessable (`nanoid` / uuid v4 sufficient for Slice 1)  
+- Webhook bearer secret required in production (`MAKE_WEBHOOK_SECRET`)  
+- Owner pages/mutations require Cursor identity **or** `OWNER_ACCESS_SECRET`  
+- Publish as **public** for guest confirmation links; protect ops with the owner secret  
+- Webhook rejects overlapping active stays (`409`) and idempotent `external_ref`  
+- Public token is unguessable (`nanoid`)  
 - No PII in client logs; confirmation page shows only what the guest already shared on FB
 
 ## 14. Testing

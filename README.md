@@ -15,9 +15,9 @@ Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 
 - Landing: `/`
 - Sample confirmation: `/b/demo-silong-reyes`
-- Owner: `/dashboard`, `/board`, `/accounting`
+- Owner login: `/owner/login` → `/dashboard`, `/board`, `/accounting`
 
-Local owner identity is simulated via `cursor/identity.dev.ts` (Cursor private/team publish supplies real identity).
+**Publish as public** so guests can open confirmation links. Owner tools use `OWNER_ACCESS_SECRET` (local fallback `dev-owner-access`). On private/team Cursor apps, signed-in identity also unlocks owner routes.
 
 ## Make webhook
 

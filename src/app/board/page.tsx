@@ -1,12 +1,15 @@
 export const instant = false;
 
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { BookingBoard } from "@/components/booking-board";
 import { OwnerNav } from "@/components/owner-nav";
 import { listBookings } from "@/lib/bookings";
+import { requireOwnerPage } from "@/lib/owner-auth";
 
 export default async function BoardPage() {
   await connection();
+  if (!(await requireOwnerPage())) redirect("/owner/login");
   const bookings = await listBookings();
 
   return (

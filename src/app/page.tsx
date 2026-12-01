@@ -68,10 +68,10 @@ export default async function HomePage() {
         </p>
         <div className="mt-8 flex flex-wrap gap-4 text-sm">
           <Link
-            href="/dashboard"
+            href="/owner/login"
             className="text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
           >
-            Owner dashboard
+            Owner login
           </Link>
           <span className="text-[color:var(--bahay-ink)]/30">·</span>
           <a

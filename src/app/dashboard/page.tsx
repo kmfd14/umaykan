@@ -2,13 +2,16 @@ export const instant = false;
 
 import { connection } from "next/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { OwnerNav } from "@/components/owner-nav";
 import { getResort, listBookings, manilaToday } from "@/lib/bookings";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
+import { requireOwnerPage } from "@/lib/owner-auth";
 
 export default async function DashboardPage() {
   await connection();
+  if (!(await requireOwnerPage())) redirect("/owner/login");
   const [resort, bookings] = await Promise.all([getResort(), listBookings()]);
   const today = manilaToday();
   const arrivals = bookings.filter(

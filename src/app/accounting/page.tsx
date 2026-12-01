@@ -1,12 +1,15 @@
 export const instant = false;
 
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { OwnerNav } from "@/components/owner-nav";
 import { listBookings, listLedger } from "@/lib/bookings";
 import { formatPhp } from "@/lib/money";
+import { requireOwnerPage } from "@/lib/owner-auth";
 
 export default async function AccountingPage() {
   await connection();
+  if (!(await requireOwnerPage())) redirect("/owner/login");
   const [ledger, bookings] = await Promise.all([listLedger(), listBookings()]);
   const clearedIn = ledger
     .filter((e) => e.status === "cleared" && e.kind !== "refund")

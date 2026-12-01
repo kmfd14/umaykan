@@ -1,13 +1,13 @@
-import { requireIdentity } from "../../../../../../cursor/identity";
 import { updateBookingStatus } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
+import { assertOwnerAccess } from "@/lib/owner-auth";
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
+  const access = await assertOwnerAccess(request);
+  if (!access.ok) return access.response;
 
   const { id } = await context.params;
   let body: { status?: string };

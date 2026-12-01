@@ -177,6 +177,21 @@ export async function createBookingFromWebhook(
     }
   }
 
+  const overlap = await sql<{ id: string }>(
+    `select id from bookings
+     where resort_id = $1
+       and status not in ('cancelled', 'checked_out')
+       and check_in < $3
+       and check_out > $2
+     limit 1`,
+    [DEMO_RESORT_ID, input.check_in, input.check_out],
+  );
+  if (overlap[0]) {
+    throw Object.assign(new Error("dates_overlap_existing_booking"), {
+      status: 409,
+    });
+  }
+
   const id = `bk_${nanoid(10)}`;
   const token = nanoid(16);
   const total = pesosToCentavos(input.total_amount);
