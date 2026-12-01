@@ -116,10 +116,10 @@ Rules:
 | Column | Type | Notes |
 | --- | --- | --- |
 | id | text PK | uuid |
-| name | text | e.g. “Casa Malaya Private Pool” |
+| name | text | e.g. “Silong Private Pool” |
 | tagline | text | |
 | description | text | |
-| location_label | text | “Los Baños, Laguna” |
+| location_label | text | “Sta. Rosa, Laguna” |
 | facebook_url | text | Messenger / page link |
 | contact_phone | text | |
 | hero_image_url | text | |
@@ -235,10 +235,11 @@ Local/dev secret fallback: `dev-make-webhook-secret` when `MAKE_WEBHOOK_SECRET` 
 
 ### Landing (first viewport)
 
-- Brand: **BahayLink** secondary; resort name is the hero brand signal for the property (demo: **Casa Malaya**)
-- One headline, one support sentence, one CTA group (Message on Facebook + optional sample confirmation)
-- Full-bleed tropical atmosphere (real imagery of pool/villa context)
-- No cards, badges, or stat strips in the hero
+- Brand: resort name is the hero signal (**Silong Private Pool**); BahayLink stays product chrome only on owner pages
+- Headline: “Your tropa’s private staycation” · Support: whole-house, private pool, no hotel lobby energy
+- CTA group: Check dates / Message on Facebook (Viber optional if URL set)
+- Full-bleed tropical atmosphere (lagoon pool + bamboo shade); no cards, badges, or stat strips in the hero
+- Visual tokens & motion: see `2026-12-01-bahaylink-visual-ux-brief.md` (Fraunces + Figtree; lagoon/palm/sand)
 
 ### Confirmation page hierarchy
 
@@ -262,8 +263,9 @@ Card shows: guest, dates, guests count, deposit/balance chips, unit.
 
 ## 12. Demo seed
 
-Resort: **Casa Malaya Private Pool** — Los Baños, Laguna.  
-Seed 6–8 bookings across columns with ledger rows so dashboard, board, accounting, and one sample `/b/[token]` work offline.
+Resort: **Silong Private Pool** — Sta. Rosa, Laguna · sleeps 12 · private lagoon-style pool · bamboo lanai.  
+Landing blurb: “Buong bahay for your tropa—private pool, grill-ready yard, quiet cul-de-sac. Book the dates, send the deposit, we’re good.”  
+Seed 6–8 bookings across columns with ledger rows (include Reyes arrival with ₱3,000 balance and Santos departure settled) so dashboard, board, accounting, and one sample `/b/[token]` work offline.
 
 ## 13. Security
 
