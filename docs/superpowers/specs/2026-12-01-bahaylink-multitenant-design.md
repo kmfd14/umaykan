@@ -60,7 +60,7 @@ Single Next.js App Router app + Postgres (PGlite locally).
 /owner/* resort owner console
 /b/[token] confirmation + review gate
 /api/resorts/[slug]/rates     bot reads pricelist
-/api/resorts/[slug]/bot-profile  bot reads personality (optional)
+/api/resorts/[slug]/bot-profile  bot reads personality
 /api/webhooks/make/bookings   creates booking (resort-scoped auth)
 ```
 
@@ -140,7 +140,7 @@ Extend existing model with required `resort_id` (already present). Status machin
 
 `inquiry → reserved → confirmed → checked_in → checked_out` (+ `cancelled`)
 
-Add review fields on booking **or** separate `reviews` table (prefer separate):
+Reviews use a separate `reviews` table:
 
 ### `reviews`
 
@@ -155,7 +155,7 @@ Add review fields on booking **or** separate `reviews` table (prefer separate):
 | status | `pending_moderation` \| `published` \| `hidden` |
 | created_at | |
 
-Slice 2 default: auto-`published` on submit (owner can hide later if we add a toggle; minimum: `published` only).
+Slice 2: submit sets `status = published`. Owner hide/moderation UI is out of Slice 2 (column retained for later).
 
 ## 6. Review state machine (booking-scoped)
 
@@ -195,7 +195,7 @@ Overlap check within that resort.
 
 ### Public
 
-- `/` — platform BahayLink marketing (current hero energy); CTA to explore or contact you; link to `/login` only in footer small text if needed — **prefer no login on first viewport**
+- `/` — platform BahayLink marketing (current hero energy); no login in the first viewport; small `/login` link in the footer only
 - `/{slug}` — resort name hero, description, facility/room gallery, published reviews, contact/FB CTA
 - `/b/[token]` — confirmation; review form when eligible
 
