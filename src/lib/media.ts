@@ -27,6 +27,20 @@ export async function getMediaBytes(
   return rows[0] ?? null;
 }
 
+export async function getBirSeal(
+  resortId: string,
+): Promise<MediaAsset | null> {
+  const rows = await sql<MediaAsset>(
+    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at
+     from media_assets
+     where resort_id = $1 and section = 'bir_seal'
+     order by created_at desc
+     limit 1`,
+    [resortId],
+  );
+  return rows[0] ?? null;
+}
+
 export async function createMediaAsset(input: {
   resortId: string;
   section: MediaSection;
@@ -40,6 +54,12 @@ export async function createMediaAsset(input: {
   }
   if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_BYTES) {
     throw Object.assign(new Error("file_too_large"), { status: 400 });
+  }
+  if (input.section === "bir_seal") {
+    await sql(
+      `delete from media_assets where resort_id = $1 and section = 'bir_seal'`,
+      [input.resortId],
+    );
   }
   const id = `media_${nanoid(10)}`;
   const sortRows = await sql<{ n: number }>(

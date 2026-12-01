@@ -20,6 +20,8 @@ Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 | Login | `/login` |
 | Admin | `/admin` |
 | Owner | `/owner/dashboard` |
+| Owner photos + landing preview | `/owner/media` |
+| Owner BIR seal | `/owner/bir` |
 
 ### Local seed accounts
 

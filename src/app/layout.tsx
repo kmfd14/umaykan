@@ -1,30 +1,29 @@
 import type { Metadata } from "next";
-import { Figtree, Fraunces } from "next/font/google";
+import { Fredoka, Nunito } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const figtree = Figtree({
-  variable: "--font-figtree",
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
 });
 
-const fraunces = Fraunces({
+const fredoka = Fredoka({
   variable: "--font-display",
   subsets: ["latin"],
-  axes: ["SOFT", "WONK", "opsz"],
 });
 
 export const metadata: Metadata = {
   title: "BahayLink",
   description:
-    "Whole-house Philippine home resort booking — confirmation links, ops board, and peso ledger.",
+    "Booking ops for Philippine home resorts — confirmation links, boards, rates, and peso ledgers.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${fraunces.variable} h-full`}
+      className={`${nunito.variable} ${fredoka.variable} h-full`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         {children}

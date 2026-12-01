@@ -87,7 +87,7 @@ export type RateItem = {
 export type MediaAsset = {
   id: string;
   resort_id: string;
-  section: "hero" | "room" | "facility" | "other";
+  section: "hero" | "room" | "facility" | "other" | "bir_seal";
   title: string;
   caption: string;
   content_type: string;

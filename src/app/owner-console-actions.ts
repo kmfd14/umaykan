@@ -47,14 +47,19 @@ export async function actionUploadMedia(formData: FormData) {
     return { ok: false as const, error: "Choose an image file" };
   }
   const section = String(formData.get("section") ?? "facility");
-  if (!["hero", "room", "facility", "other"].includes(section)) {
+  if (!["hero", "room", "facility", "other", "bir_seal"].includes(section)) {
     return { ok: false as const, error: "Invalid section" };
   }
   try {
     const buffer = new Uint8Array(await file.arrayBuffer());
     await createMediaAsset({
       resortId: resort.id,
-      section: section as "hero" | "room" | "facility" | "other",
+      section: section as
+        | "hero"
+        | "room"
+        | "facility"
+        | "other"
+        | "bir_seal",
       title: String(formData.get("title") ?? ""),
       caption: String(formData.get("caption") ?? ""),
       contentType: file.type || "image/jpeg",
@@ -68,6 +73,12 @@ export async function actionUploadMedia(formData: FormData) {
       error: e instanceof Error ? e.message : "Upload failed",
     };
   }
+}
+
+export async function actionUploadBirSeal(formData: FormData) {
+  formData.set("section", "bir_seal");
+  formData.set("title", String(formData.get("title") ?? "BIR seal"));
+  return actionUploadMedia(formData);
 }
 
 export async function actionDeleteMedia(mediaId: string) {

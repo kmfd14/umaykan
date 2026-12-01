@@ -7,6 +7,7 @@ const links = [
   { href: "/owner/accounting", label: "Accounting" },
   { href: "/owner/rates", label: "Rates" },
   { href: "/owner/media", label: "Photos" },
+  { href: "/owner/bir", label: "BIR seal" },
 ];
 
 export function OwnerNav({
@@ -17,7 +18,7 @@ export function OwnerNav({
   resortName?: string;
 }) {
   return (
-    <header className="border-b border-border/70 bg-card">
+    <header className="border-b border-border/70 bg-card/90 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-baseline gap-3">
           <Link

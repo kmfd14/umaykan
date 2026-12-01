@@ -1,8 +1,10 @@
 export const instant = false;
 
 import { connection } from "next/server";
+import { LandingPhotoPreview } from "@/components/landing-photo-preview";
 import { OwnerMediaPanel } from "@/components/owner-media-panel";
 import { OwnerNav } from "@/components/owner-nav";
+import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
 import { listMediaAssets } from "@/lib/media";
 import { getResortForOwner } from "@/lib/resorts";
@@ -19,19 +21,33 @@ export default async function OwnerMediaPage() {
     );
   }
   const assets = await listMediaAssets(resort.id);
+  const galleryAssets = assets.filter((a) => a.section !== "bir_seal");
 
   return (
     <div className="min-h-full bg-[color:var(--bahay-mist)]">
       <OwnerNav current="/owner/media" resortName={resort.name} />
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl text-[color:var(--bahay-lagoon-deep)]">
-          Photos
-        </h1>
-        <p className="mt-2 text-[color:var(--bahay-ink)]/70">
-          Facility and room shots shown on your public page.
-        </p>
+        <Reveal>
+          <h1 className="font-heading text-4xl text-[color:var(--bahay-lagoon-deep)]">
+            Photos
+          </h1>
+          <p className="mt-2 text-[color:var(--bahay-ink)]/70">
+            Facility and room shots shown on your public page. Preview updates
+            as you upload.
+          </p>
+        </Reveal>
+
         <div className="mt-8">
-          <OwnerMediaPanel assets={assets} />
+          <LandingPhotoPreview
+            resortName={resort.name}
+            tagline={resort.tagline}
+            heroUrl={resort.hero_image_url}
+            assets={galleryAssets}
+          />
+        </div>
+
+        <div className="mt-10">
+          <OwnerMediaPanel assets={galleryAssets} />
         </div>
       </main>
     </div>

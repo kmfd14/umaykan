@@ -2,7 +2,9 @@ export const instant = false;
 
 import { connection } from "next/server";
 import Link from "next/link";
+import { MockBoardPreview } from "@/components/mock-screenshot";
 import { OwnerNav } from "@/components/owner-nav";
+import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
 import {
   hasCollectibleBalance,
@@ -41,16 +43,18 @@ export default async function DashboardPage() {
   return (
     <div className="min-h-full bg-[color:var(--bahay-mist)]">
       <OwnerNav current="/owner/dashboard" resortName={resort.name} />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <p className="text-sm text-[color:var(--bahay-palm)]">
-          {resort.location_label}
-        </p>
-        <h1 className="mt-1 font-[family-name:var(--font-display)] text-4xl text-[color:var(--bahay-lagoon-deep)]">
-          Today at {resort.name}
-        </h1>
-        <p className="mt-2 text-[color:var(--bahay-ink)]/70">
-          Manila calendar · {today}
-        </p>
+      <main className="landing-band mx-auto max-w-6xl px-4 py-8">
+        <Reveal>
+          <p className="text-sm text-[color:var(--bahay-palm)]">
+            {resort.location_label}
+          </p>
+          <h1 className="mt-1 font-heading text-4xl text-[color:var(--bahay-lagoon-deep)]">
+            Today at {resort.name}
+          </h1>
+          <p className="mt-2 text-[color:var(--bahay-ink)]/70">
+            Manila calendar · {today}
+          </p>
+        </Reveal>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <Stat
@@ -82,36 +86,39 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <section className="mt-10">
-          <div className="mb-3 flex items-end justify-between">
-            <h2 className="font-[family-name:var(--font-display)] text-2xl">
-              Recent bookings
-            </h2>
-            <Link
-              href="/owner/board"
-              className="text-sm text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
-            >
-              Open board
-            </Link>
-          </div>
-          <ul className="divide-y divide-[color:var(--bahay-sand-warm)]/40 rounded-xl bg-[color:var(--bahay-foam)]">
-            {recent.map((b) => (
-              <li
-                key={b.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+        <section className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <div className="mb-3 flex items-end justify-between">
+              <h2 className="font-heading text-2xl">Recent bookings</h2>
+              <Link
+                href="/owner/board"
+                className="text-sm text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
               >
-                <div>
-                  <p className="font-medium">{b.guest_name}</p>
-                  <p className="text-sm text-[color:var(--bahay-ink)]/60">
-                    {formatStayRange(b.check_in, b.check_out)} · {b.status}
+                Open board
+              </Link>
+            </div>
+            <ul className="divide-y divide-[color:var(--bahay-sand-warm)]/40 rounded-xl bg-[color:var(--bahay-foam)]">
+              {recent.map((b) => (
+                <li
+                  key={b.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                >
+                  <div>
+                    <p className="font-medium">{b.guest_name}</p>
+                    <p className="text-sm text-[color:var(--bahay-ink)]/60">
+                      {formatStayRange(b.check_in, b.check_out)} · {b.status}
+                    </p>
+                  </div>
+                  <p className="text-sm font-medium text-[color:var(--bahay-lagoon-deep)]">
+                    {formatPhp(b.balance_due_centavos)} due
                   </p>
-                </div>
-                <p className="text-sm font-medium text-[color:var(--bahay-lagoon-deep)]">
-                  {formatPhp(b.balance_due_centavos)} due
-                </p>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Reveal variant="right" delayMs={80}>
+            <MockBoardPreview />
+          </Reveal>
         </section>
       </main>
     </div>

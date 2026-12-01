@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-figtree);
+  --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -196,4 +196,120 @@
 .sticky-note:hover {
   transform: translateY(-3px) rotate(0deg) !important;
   box-shadow: 0 10px 24px color-mix(in oklab, var(--bahay-ink) 12%, transparent);
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.reveal-ready {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-ready.reveal-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-ready.reveal-left {
+  transform: translateX(-32px);
+}
+.reveal-ready.reveal-left.reveal-in {
+  transform: translateX(0);
+}
+
+.reveal-ready.reveal-right {
+  transform: translateX(32px);
+}
+.reveal-ready.reveal-right.reveal-in {
+  transform: translateX(0);
+}
+
+.reveal-ready.reveal-scale {
+  transform: scale(0.96);
+}
+.reveal-ready.reveal-scale.reveal-in {
+  transform: scale(1);
+}
+
+.float-soft {
+  animation: float-soft 5.5s ease-in-out infinite;
+}
+
+.parallax-layer {
+  will-change: transform;
+  transition: transform 0.12s linear;
+}
+
+.landing-band {
+  background:
+    radial-gradient(1200px 400px at 10% 0%, color-mix(in oklab, var(--bahay-sand) 55%, transparent), transparent 60%),
+    radial-gradient(900px 380px at 90% 20%, color-mix(in oklab, var(--bahay-lagoon) 12%, transparent), transparent 55%),
+    var(--background);
+}
+
+.mock-chrome {
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in oklab, var(--bahay-sand-warm) 50%, white);
+  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--bahay-mist) 70%, white));
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--bahay-sand-warm) 35%, transparent),
+    0 24px 48px color-mix(in oklab, var(--bahay-ink) 10%, transparent);
+  overflow: hidden;
+}
+
+.mock-chrome-bar {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--bahay-sand-warm) 40%, white);
+  background: color-mix(in oklab, var(--bahay-foam) 88%, var(--bahay-sand));
+}
+
+.mock-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--bahay-sand-warm) 70%, white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready,
+  .reveal-ready.reveal-in,
+  .reveal-ready.reveal-left,
+  .reveal-ready.reveal-right,
+  .reveal-ready.reveal-scale {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .float-soft {
+    animation: none;
+  }
+  .parallax-layer {
+    transition: none;
+  }
 }
