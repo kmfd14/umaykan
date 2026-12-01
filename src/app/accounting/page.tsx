@@ -3,7 +3,11 @@ export const instant = false;
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { OwnerNav } from "@/components/owner-nav";
-import { listBookings, listLedger } from "@/lib/bookings";
+import {
+  hasCollectibleBalance,
+  listBookings,
+  listLedger,
+} from "@/lib/bookings";
 import { formatPhp } from "@/lib/money";
 import { requireOwnerPage } from "@/lib/owner-auth";
 
@@ -15,7 +19,7 @@ export default async function AccountingPage() {
     .filter((e) => e.status === "cleared" && e.kind !== "refund")
     .reduce((sum, e) => sum + e.amount_centavos, 0);
   const openBalance = bookings
-    .filter((b) => b.status !== "cancelled")
+    .filter(hasCollectibleBalance)
     .reduce((sum, b) => sum + b.balance_due_centavos, 0);
 
   return (

@@ -4,7 +4,12 @@ import { connection } from "next/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { OwnerNav } from "@/components/owner-nav";
-import { getResort, listBookings, manilaToday } from "@/lib/bookings";
+import {
+  getResort,
+  hasCollectibleBalance,
+  listBookings,
+  manilaToday,
+} from "@/lib/bookings";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
 import { requireOwnerPage } from "@/lib/owner-auth";
@@ -20,14 +25,11 @@ export default async function DashboardPage() {
   const departures = bookings.filter(
     (b) => b.check_out === today && b.status !== "cancelled",
   );
-  const openBalances = bookings.filter(
-    (b) =>
-      b.balance_due_centavos > 0 &&
-      !["cancelled", "inquiry"].includes(b.status),
-  );
-  const recent = bookings
+  const openBalances = bookings.filter(hasCollectibleBalance);
+  const recent = [...bookings]
     .filter((b) => b.status !== "cancelled")
-    .slice(0, 5);
+    .sort((a, b) => a.check_in.localeCompare(b.check_in))
+    .slice(0, 6);
 
   return (
     <div className="min-h-full bg-[color:var(--bahay-mist)]">

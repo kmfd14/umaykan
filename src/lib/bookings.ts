@@ -267,3 +267,11 @@ export function manilaToday(): string {
     day: "2-digit",
   }).format(new Date());
 }
+
+/** Deposit-backed stays still owing money (excludes inquiry quotes and cancelled). */
+export function hasCollectibleBalance(booking: BookingWithMoney): boolean {
+  return (
+    booking.balance_due_centavos > 0 &&
+    !["cancelled", "inquiry"].includes(booking.status)
+  );
+}
