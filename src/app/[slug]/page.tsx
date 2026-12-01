@@ -47,7 +47,7 @@ export default async function ResortPublicPage({
         <div
           className="hero-atmosphere absolute inset-0"
           style={{
-            backgroundImage: `linear-gradient(120deg, rgba(6,78,76,0.58), rgba(26,43,36,0.38)), url(${heroUrl})`,
+            backgroundImage: `linear-gradient(120deg, rgba(6,78,76,0.78), rgba(26,43,36,0.55)), url(${heroUrl})`,
             backgroundPosition: "center",
             backgroundSize: "cover",
           }}

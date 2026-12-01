@@ -14,6 +14,7 @@ const isPublishedHost = Boolean(
 
 export async function ensureSeeded(): Promise<void> {
   await ensureUsersAndSilong();
+  await scrubPublishedDemoBookings();
 }
 
 async function ensureUsersAndSilong(): Promise<void> {
@@ -124,7 +125,35 @@ async function ensureUsersAndSilong(): Promise<void> {
   );
 
   await ensureRates(DEMO_RESORT_ID);
-  await seedBookings();
+  if (!isPublishedHost) {
+    await seedBookings();
+  }
+}
+
+async function scrubPublishedDemoBookings(): Promise<void> {
+  if (!isPublishedHost) return;
+  const demoTokens = [DEMO_CONFIRMATION_TOKEN, DEMO_REVIEW_TOKEN];
+  await sql(
+    `delete from reviews
+     where booking_id in (
+       select id from bookings
+       where source = 'seed' or public_token = any($1::text[])
+     )`,
+    [demoTokens],
+  );
+  await sql(
+    `delete from ledger_entries
+     where booking_id in (
+       select id from bookings
+       where source = 'seed' or public_token = any($1::text[])
+     )`,
+    [demoTokens],
+  );
+  await sql(
+    `delete from bookings
+     where source = 'seed' or public_token = any($1::text[])`,
+    [demoTokens],
+  );
 }
 
 async function ensureLocalBotHashes(resortId: string): Promise<void> {

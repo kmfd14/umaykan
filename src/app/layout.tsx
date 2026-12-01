@@ -15,7 +15,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Silong Private Pool · BahayLink",
+  title: "BahayLink",
   description:
     "Whole-house Philippine home resort booking — confirmation links, ops board, and peso ledger.",
 };

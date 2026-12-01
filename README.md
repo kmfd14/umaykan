@@ -63,7 +63,9 @@ curl -s -X POST http://127.0.0.1:3457/api/webhooks/make/bookings \
   }'
 ```
 
-Returns `confirmation_url`. Same `external_ref` is idempotent. Empty webhook hash → `503 webhook_not_configured`.
+Returns `confirmation_url`. Same `external_ref` is idempotent **per resort** (scoped to `resort_slug`). Empty webhook hash → `503 webhook_not_configured`.
+
+Local-only seed bookings and guessable demo confirmation tokens are not created on published hosts.
 
 ## Stack
 

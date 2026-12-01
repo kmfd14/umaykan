@@ -22,7 +22,7 @@ export default async function OwnerMediaPage() {
 
   return (
     <div className="min-h-full bg-[color:var(--bahay-mist)]">
-      <OwnerNav current="/owner/media" />
+      <OwnerNav current="/owner/media" resortName={resort.name} />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="font-[family-name:var(--font-display)] text-4xl text-[color:var(--bahay-lagoon-deep)]">
           Photos

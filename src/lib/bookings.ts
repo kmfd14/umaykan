@@ -137,6 +137,20 @@ export async function getBookingById(id: string): Promise<BookingWithMoney | nul
   return withMoney(booking, paid.get(booking.id) ?? 0);
 }
 
+/** Idempotent Make refs are unique per resort only — never cross-tenant. */
+export async function findBookingByExternalRef(
+  resortId: string,
+  externalRef: string,
+): Promise<Booking | null> {
+  const rows = await sql<Booking>(
+    `select * from bookings
+     where resort_id = $1 and external_ref = $2
+     limit 1`,
+    [resortId, externalRef],
+  );
+  return rows[0] ? normalizeBooking(rows[0]) : null;
+}
+
 export async function listLedger(
   resortId: string = DEMO_RESORT_ID,
 ): Promise<(LedgerEntry & { guest_name: string; check_in: string })[]> {
@@ -179,14 +193,16 @@ export async function createBookingFromWebhook(
 
   const externalRef = input.external_ref?.trim() || null;
   if (externalRef) {
-    const existing = await sql<Booking>(
-      "select * from bookings where external_ref = $1 limit 1",
-      [externalRef],
+    const existing = await findBookingByExternalRef(
+      input.resortId,
+      externalRef,
     );
-    if (existing[0]) {
-      const booking = normalizeBooking(existing[0]);
-      const paid = await paidMap([booking.id]);
-      return { booking: withMoney(booking, paid.get(booking.id) ?? 0), created: false };
+    if (existing) {
+      const paid = await paidMap([existing.id]);
+      return {
+        booking: withMoney(existing, paid.get(existing.id) ?? 0),
+        created: false,
+      };
     }
   }
 

@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { DEMO_CONFIRMATION_TOKEN, DEMO_SLUG } from "@/lib/seed";
 
+const showLocalSamples = !Boolean(
+  process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
+);
+
 export default async function HomePage() {
   await connection();
 
@@ -37,19 +41,27 @@ export default async function HomePage() {
             Live rates for your Facebook bot.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" variant="secondary">
-              <Link href={`/${DEMO_SLUG}`}>See sample resort</Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white"
-            >
-              <Link href={`/b/${DEMO_CONFIRMATION_TOKEN}`}>
-                Sample confirmation
-              </Link>
-            </Button>
+            {showLocalSamples ? (
+              <>
+                <Button asChild size="lg" variant="secondary">
+                  <Link href={`/${DEMO_SLUG}`}>See sample resort</Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Link href={`/b/${DEMO_CONFIRMATION_TOKEN}`}>
+                    Sample confirmation
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <Button asChild size="lg" variant="secondary">
+                <Link href="/login">Operator login</Link>
+              </Button>
+            )}
           </div>
         </div>
       </section>
