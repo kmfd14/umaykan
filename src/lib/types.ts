@@ -1,5 +1,16 @@
 import type { BookingStatus } from "@/lib/booking-status";
 
+export type UserRole = "platform_admin" | "owner";
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  active: boolean;
+  created_at: string;
+};
+
 export type Resort = {
   id: string;
   name: string;
@@ -12,6 +23,13 @@ export type Resort = {
   currency: string;
   timezone: string;
   owner_sub: string;
+  owner_user_id: string | null;
+  slug: string | null;
+  bot_personality: string;
+  bot_presentation_notes: string;
+  webhook_secret_hash: string;
+  bot_api_key_hash: string;
+  active: boolean;
   created_at: string;
 };
 
@@ -52,4 +70,39 @@ export type LedgerEntry = {
 export type BookingWithMoney = Booking & {
   amount_paid_centavos: number;
   balance_due_centavos: number;
+};
+
+export type RateItem = {
+  id: string;
+  resort_id: string;
+  name: string;
+  description: string;
+  capacity: number;
+  weekday_rate_centavos: number;
+  weekend_rate_centavos: number;
+  active: boolean;
+  sort_order: number;
+};
+
+export type MediaAsset = {
+  id: string;
+  resort_id: string;
+  section: "hero" | "room" | "facility" | "other";
+  title: string;
+  caption: string;
+  content_type: string;
+  byte_size: number;
+  sort_order: number;
+  created_at: string;
+};
+
+export type Review = {
+  id: string;
+  booking_id: string;
+  resort_id: string;
+  rating: number;
+  body: string;
+  guest_display_name: string;
+  status: string;
+  created_at: string;
 };

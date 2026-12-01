@@ -141,7 +141,9 @@ export function ConfirmationReceipt({
             .
           </p>
           <Button asChild variant="outline" className="w-full sm:w-auto">
-            <Link href="/">Back to {resort.name}</Link>
+            <Link href={resort.slug ? `/${resort.slug}` : "/"}>
+              Back to {resort.name}
+            </Link>
           </Button>
         </CardFooter>
       </Card>

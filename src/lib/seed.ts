@@ -1,21 +1,110 @@
 import { nanoid } from "nanoid";
+import { createUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { generateToken, hashToken } from "@/lib/secrets";
 
 export const DEMO_RESORT_ID = "resort_silong";
 export const DEMO_CONFIRMATION_TOKEN = "demo-silong-reyes";
+export const DEMO_REVIEW_TOKEN = "demo-silong-santos";
+export const DEMO_SLUG = "silong-private-pool";
+
+const isPublishedHost = Boolean(
+  process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
+);
 
 export async function ensureSeeded(): Promise<void> {
-  const existing = await sql<{ id: string }>(
-    "select id from resort where id = $1 limit 1",
+  await ensureUsersAndSilong();
+}
+
+async function ensureUsersAndSilong(): Promise<void> {
+  const existing = await sql<{ id: string; slug: string | null }>(
+    "select id, slug from resort where id = $1 limit 1",
     [DEMO_RESORT_ID],
   );
-  if (existing.length > 0) return;
+
+  let adminId: string;
+  let ownerId: string;
+
+  const adminRows = await sql<{ id: string }>(
+    `select id from users where role = 'platform_admin' order by created_at asc limit 1`,
+  );
+  if (adminRows[0]) {
+    adminId = adminRows[0].id;
+  } else {
+    const email =
+      process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase() ||
+      (isPublishedHost ? null : "admin@bahaylink.local");
+    const password =
+      process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim() ||
+      (isPublishedHost ? null : "Admin123!local");
+    if (!email || !password) {
+      throw new Error(
+        "BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD are required",
+      );
+    }
+    const admin = await createUser({
+      email,
+      name: "Platform Admin",
+      password,
+      role: "platform_admin",
+    });
+    adminId = admin.id;
+  }
+
+  const ownerRows = await sql<{ id: string }>(
+    `select id from users where email = $1 limit 1`,
+    ["owner@silong.local"],
+  );
+  if (ownerRows[0]) {
+    ownerId = ownerRows[0].id;
+  } else if (!isPublishedHost) {
+    const owner = await createUser({
+      email: "owner@silong.local",
+      name: "Silong Owner",
+      password: "Owner123!local",
+      role: "owner",
+    });
+    ownerId = owner.id;
+  } else {
+    ownerId = adminId;
+  }
+
+  void adminId;
+
+  if (existing[0]) {
+    if (!existing[0].slug) {
+      await sql(
+        `update resort set
+          slug = $2,
+          owner_user_id = $3,
+          bot_personality = coalesce(nullif(bot_personality, ''), $4),
+          bot_presentation_notes = coalesce(nullif(bot_presentation_notes, ''), $5),
+          active = true
+         where id = $1`,
+        [
+          DEMO_RESORT_ID,
+          DEMO_SLUG,
+          ownerId,
+          "Warm, clear Filipino-English. Short answers. Confirm dates and pax before quoting.",
+          "Present as a private-pool whole-house staycation in Sta. Rosa — tropa-friendly, not hotel.",
+        ],
+      );
+    }
+    await ensureRates(DEMO_RESORT_ID);
+    await ensureLocalBotHashes(DEMO_RESORT_ID);
+    return;
+  }
+
+  const webhookHash = !isPublishedHost ? hashToken(generateToken()) : "";
+  const botHash = !isPublishedHost ? hashToken(generateToken()) : "";
 
   await sql(
     `insert into resort (
       id, name, tagline, description, location_label, facebook_url,
-      contact_phone, hero_image_url, currency, timezone
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila')`,
+      contact_phone, hero_image_url, currency, timezone,
+      owner_user_id, slug, bot_personality, bot_presentation_notes,
+      webhook_secret_hash, bot_api_key_hash, active
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true)`,
     [
       DEMO_RESORT_ID,
       "Silong Private Pool",
@@ -25,9 +114,62 @@ export async function ensureSeeded(): Promise<void> {
       "https://facebook.com",
       "+639171112233",
       "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2400&q=80",
+      ownerId,
+      DEMO_SLUG,
+      "Warm, clear Filipino-English. Short answers. Confirm dates and pax before quoting.",
+      "Present as a private-pool whole-house staycation in Sta. Rosa — tropa-friendly, not hotel.",
+      webhookHash,
+      botHash,
     ],
   );
 
+  await ensureRates(DEMO_RESORT_ID);
+  await seedBookings();
+}
+
+async function ensureLocalBotHashes(resortId: string): Promise<void> {
+  if (isPublishedHost) return;
+  const rows = await sql<{ webhook_secret_hash: string; bot_api_key_hash: string }>(
+    `select webhook_secret_hash, bot_api_key_hash from resort where id = $1`,
+    [resortId],
+  );
+  const row = rows[0];
+  if (!row) return;
+  if (!row.webhook_secret_hash || !row.bot_api_key_hash) {
+    await sql(
+      `update resort set
+        webhook_secret_hash = case when webhook_secret_hash = '' then $2 else webhook_secret_hash end,
+        bot_api_key_hash = case when bot_api_key_hash = '' then $3 else bot_api_key_hash end
+       where id = $1`,
+      [resortId, hashToken(generateToken()), hashToken(generateToken())],
+    );
+  }
+}
+
+async function ensureRates(resortId: string): Promise<void> {
+  const existing = await sql<{ id: string }>(
+    `select id from rate_items where resort_id = $1 limit 1`,
+    [resortId],
+  );
+  if (existing[0]) return;
+  await sql(
+    `insert into rate_items (
+      id, resort_id, name, description, capacity,
+      weekday_rate_centavos, weekend_rate_centavos, active, sort_order
+    ) values ($1,$2,$3,$4,$5,$6,$7,true,1)`,
+    [
+      `rate_${nanoid(8)}`,
+      resortId,
+      "Whole villa",
+      "Private pool · sleeps 12 · grill-ready yard",
+      12,
+      900_000,
+      1_200_000,
+    ],
+  );
+}
+
+async function seedBookings(): Promise<void> {
   type SeedBooking = {
     id: string;
     token: string;
@@ -68,7 +210,7 @@ export async function ensureSeeded(): Promise<void> {
     },
     {
       id: "bk_santos",
-      token: nanoid(12),
+      token: DEMO_REVIEW_TOKEN,
       status: "checked_out",
       guest: "Jon Santos",
       phone: "+639189998877",

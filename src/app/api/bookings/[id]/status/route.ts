@@ -1,15 +1,29 @@
-import { updateBookingStatus } from "@/lib/bookings";
+import { getSessionUser } from "@/lib/auth";
+import { getBookingById, updateBookingStatus } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
-import { assertOwnerAccess } from "@/lib/owner-auth";
+import { getResortForOwner } from "@/lib/resorts";
+import { ensureSeeded } from "@/lib/seed";
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const access = await assertOwnerAccess(request);
-  if (!access.ok) return access.response;
+  await ensureSeeded();
+  const user = await getSessionUser();
+  if (!user || user.role !== "owner") {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const resort = await getResortForOwner(user.id);
+  if (!resort) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
 
   const { id } = await context.params;
+  const booking = await getBookingById(id);
+  if (!booking || booking.resort_id !== resort.id) {
+    return Response.json({ error: "not_found" }, { status: 404 });
+  }
+
   let body: { status?: string };
   try {
     body = (await request.json()) as { status?: string };
@@ -22,9 +36,9 @@ export async function PATCH(
   }
 
   try {
-    const booking = await updateBookingStatus(id, body.status);
+    const updated = await updateBookingStatus(id, body.status);
     return Response.json(
-      { booking },
+      { booking: updated },
       { headers: { "cache-control": "private, no-store" } },
     );
   } catch (error) {

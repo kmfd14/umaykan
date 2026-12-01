@@ -1,20 +1,24 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
-import { updateBookingStatus } from "@/lib/bookings";
+import { getSessionUser } from "@/lib/auth";
+import { getBookingById, updateBookingStatus } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
-import { assertOwnerAccess } from "@/lib/owner-auth";
+import { getResortForOwner } from "@/lib/resorts";
 
 export async function moveBookingStatus(bookingId: string, status: string) {
-  const headerList = await headers();
-  const request = new Request("http://local/action", {
-    headers: headerList,
-  });
-  const access = await assertOwnerAccess(request);
-  if (!access.ok) {
+  const user = await getSessionUser();
+  if (!user || user.role !== "owner") {
     return { ok: false as const, error: "unauthorized" };
   }
+  const resort = await getResortForOwner(user.id);
+  if (!resort) return { ok: false as const, error: "unauthorized" };
+
+  const booking = await getBookingById(bookingId);
+  if (!booking || booking.resort_id !== resort.id) {
+    return { ok: false as const, error: "not_found" };
+  }
+
   if (!isBookingStatus(status)) {
     return { ok: false as const, error: "invalid_status" };
   }

@@ -1,0 +1,34 @@
+import { authenticateBot } from "@/lib/bot-auth";
+import { ensureSeeded } from "@/lib/seed";
+import { listActiveRateItems } from "@/lib/rates";
+import { centavosToPesos } from "@/lib/money";
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ slug: string }> },
+) {
+  await ensureSeeded();
+  const { slug } = await context.params;
+  const auth = await authenticateBot(request, slug);
+  if (auth instanceof Response) return auth;
+
+  const rates = await listActiveRateItems(auth.id);
+  return Response.json(
+    {
+      resort: {
+        name: auth.name,
+        slug: auth.slug,
+        currency: auth.currency || "PHP",
+      },
+      rates: rates.map((r) => ({
+        id: r.id,
+        name: r.name,
+        capacity: r.capacity,
+        weekday_rate: centavosToPesos(r.weekday_rate_centavos),
+        weekend_rate: centavosToPesos(r.weekend_rate_centavos),
+        description: r.description,
+      })),
+    },
+    { headers: { "cache-control": "no-store" } },
+  );
+}

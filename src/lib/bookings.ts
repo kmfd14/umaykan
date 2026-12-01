@@ -10,6 +10,7 @@ import { DEMO_RESORT_ID, ensureSeeded } from "@/lib/seed";
 import type { Booking, BookingWithMoney, LedgerEntry, Resort } from "@/lib/types";
 
 export type WebhookBookingInput = {
+  resortId: string;
   guest_name: string;
   guest_phone?: string;
   guest_facebook_name?: string;
@@ -71,14 +72,26 @@ export async function getResort(): Promise<Resort> {
     DEMO_RESORT_ID,
   ]);
   if (!rows[0]) throw new Error("Resort missing after seed");
-  return rows[0];
+  const row = rows[0];
+  return {
+    ...row,
+    owner_user_id: row.owner_user_id ?? null,
+    slug: row.slug ?? null,
+    bot_personality: row.bot_personality ?? "",
+    bot_presentation_notes: row.bot_presentation_notes ?? "",
+    webhook_secret_hash: row.webhook_secret_hash ?? "",
+    bot_api_key_hash: row.bot_api_key_hash ?? "",
+    active: Boolean(row.active ?? true),
+  };
 }
 
-export async function listBookings(): Promise<BookingWithMoney[]> {
+export async function listBookings(
+  resortId: string = DEMO_RESORT_ID,
+): Promise<BookingWithMoney[]> {
   await ensureSeeded();
   const rows = await sql<Booking>(
     "select * from bookings where resort_id = $1 order by board_order asc, check_in asc",
-    [DEMO_RESORT_ID],
+    [resortId],
   );
   const bookings = rows.map(normalizeBooking);
   const paid = await paidMap(bookings.map((b) => b.id));
@@ -124,9 +137,9 @@ export async function getBookingById(id: string): Promise<BookingWithMoney | nul
   return withMoney(booking, paid.get(booking.id) ?? 0);
 }
 
-export async function listLedger(): Promise<
-  (LedgerEntry & { guest_name: string; check_in: string })[]
-> {
+export async function listLedger(
+  resortId: string = DEMO_RESORT_ID,
+): Promise<(LedgerEntry & { guest_name: string; check_in: string })[]> {
   await ensureSeeded();
   const rows = await sql<
     LedgerEntry & { guest_name: string; check_in: string | Date }
@@ -136,7 +149,7 @@ export async function listLedger(): Promise<
      join bookings b on b.id = l.booking_id
      where b.resort_id = $1
      order by coalesce(l.paid_at, l.created_at) desc`,
-    [DEMO_RESORT_ID],
+    [resortId],
   );
   return rows.map((r) => ({
     ...r,
@@ -184,7 +197,7 @@ export async function createBookingFromWebhook(
        and check_in < $3
        and check_out > $2
      limit 1`,
-    [DEMO_RESORT_ID, input.check_in, input.check_out],
+    [input.resortId, input.check_in, input.check_out],
   );
   if (overlap[0]) {
     throw Object.assign(new Error("dates_overlap_existing_booking"), {
@@ -206,7 +219,7 @@ export async function createBookingFromWebhook(
     ) values ($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'make',$14,$15)`,
     [
       id,
-      DEMO_RESORT_ID,
+      input.resortId,
       token,
       input.guest_name,
       input.guest_phone ?? "",

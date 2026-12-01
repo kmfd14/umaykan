@@ -1,9 +1,16 @@
 import { z } from "zod";
+import {
+  assertResortWebhookAuth,
+  extractBearer,
+} from "@/lib/bot-auth";
 import { createBookingFromWebhook } from "@/lib/bookings";
+import { sql } from "@/lib/db";
 import { centavosToPesos } from "@/lib/money";
-import { assertMakeWebhookAuth } from "@/lib/webhook-auth";
+import { ensureSeeded } from "@/lib/seed";
+import type { Resort } from "@/lib/types";
 
 const bodySchema = z.object({
+  resort_slug: z.string().min(1),
   guest_name: z.string().min(1),
   guest_phone: z.string().optional(),
   guest_facebook_name: z.string().optional(),
@@ -20,8 +27,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const authError = assertMakeWebhookAuth(request);
-  if (authError) return authError;
+  await ensureSeeded();
 
   let json: unknown;
   try {
@@ -38,21 +44,43 @@ export async function POST(request: Request) {
     );
   }
 
+  const resorts = await sql<Resort>(
+    `select * from resort where slug = $1 limit 1`,
+    [parsed.data.resort_slug],
+  );
+  const resort = resorts[0];
+  if (!resort || !resort.active) {
+    return Response.json({ error: "resort_not_found" }, { status: 404 });
+  }
+
+  const auth = assertResortWebhookAuth(resort, extractBearer(request));
+  if (auth === "misconfigured") {
+    return Response.json({ error: "webhook_not_configured" }, { status: 503 });
+  }
+  if (auth === "unauthorized") {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   try {
-    const { booking, created } = await createBookingFromWebhook(parsed.data);
-    const origin = new URL(request.url).origin;
-    const payload = {
-      booking_id: booking.id,
-      public_token: booking.public_token,
-      status: booking.status,
-      confirmation_url: `${origin}/b/${booking.public_token}`,
-      amount_paid: centavosToPesos(booking.amount_paid_centavos),
-      balance_due: centavosToPesos(booking.balance_due_centavos),
-    };
-    return Response.json(payload, {
-      status: created ? 201 : 200,
-      headers: { "cache-control": "no-store" },
+    const { booking, created } = await createBookingFromWebhook({
+      ...parsed.data,
+      resortId: resort.id,
     });
+    const origin = new URL(request.url).origin;
+    return Response.json(
+      {
+        booking_id: booking.id,
+        public_token: booking.public_token,
+        status: booking.status,
+        confirmation_url: `${origin}/b/${booking.public_token}`,
+        amount_paid: centavosToPesos(booking.amount_paid_centavos),
+        balance_due: centavosToPesos(booking.balance_due_centavos),
+      },
+      {
+        status: created ? 201 : 200,
+        headers: { "cache-control": "no-store" },
+      },
+    );
   } catch (error) {
     const status =
       typeof error === "object" &&

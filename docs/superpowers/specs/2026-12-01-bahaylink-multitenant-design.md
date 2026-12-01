@@ -1,7 +1,7 @@
 # BahayLink Multi-Tenant Platform Design
 
 **Date:** 2026-12-01 (Asia/Manila)  
-**Status:** Approved; implementation plan at `docs/superpowers/plans/2026-12-01-bahaylink-multitenant.md`  
+**Status:** Implemented (Slice 2 multi-tenant); plan at `docs/superpowers/plans/2026-12-01-bahaylink-multitenant.md`  
 **Supersedes (auth / tenancy):** single-resort assumptions in `2026-12-01-bahaylink-design.md` §5 and §13 for Slice 2+  
 **Keeps:** Silong visual language (`2026-12-01-bahaylink-visual-ux-brief.md`), booking lifecycle, PHP / Asia/Manila, Make webhook pattern (now per-resort)
 

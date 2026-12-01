@@ -1,8 +1,6 @@
-# BahayLink — Silong Private Pool
+# BahayLink
 
-Ops web app for a Philippine home resort that books on Facebook: public landing, shareable payment-confirmed booking links, owner dashboard, post-it reservation board, and peso accounting.
-
-Make.com (Facebook chatbot) is **out of this repo for now**. When payment is confirmed in chat, Make should `POST` to the webhook below and share the returned confirmation URL with the guest.
+Multi-tenant booking ops for Philippine home resorts that sell on Facebook — not an Airbnb marketplace. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
 
 ## Run locally
 
@@ -13,25 +11,45 @@ env -u DATABASE_URL npm run dev
 
 Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 
-- Landing: `/`
-- Sample confirmation: `/b/demo-silong-reyes`
-- Owner login: `/owner/login` → `/dashboard`, `/board`, `/accounting`
+| Surface | Path |
+| --- | --- |
+| Platform home | `/` |
+| Sample resort | `/silong-private-pool` |
+| Sample confirmation | `/b/demo-silong-reyes` |
+| Review-eligible stay | `/b/demo-silong-santos` |
+| Login | `/login` |
+| Admin | `/admin` |
+| Owner | `/owner/dashboard` |
 
-**Publish as public** so guests can open confirmation links. Owner tools use `OWNER_ACCESS_SECRET` (local fallback `dev-owner-access`). On private/team Cursor apps, signed-in identity also unlocks owner routes.
+### Local seed accounts
 
-## Make webhook
+- Platform admin: `admin@bahaylink.local` / `Admin123!local`
+- Resort owner: `owner@silong.local` / `Owner123!local`
 
-`POST /api/webhooks/make/bookings`  
-Header: `Authorization: Bearer <MAKE_WEBHOOK_SECRET>`  
-Local fallback secret: `dev-make-webhook-secret`
+Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (no local defaults). Per-resort bot API keys and webhook secrets are generated in **Admin → resort → Secrets** (shown once).
 
-Example:
+## Make integrations
+
+Auth is **per resort**: rotate secrets in the admin console, then send `Authorization: Bearer <plaintext>`.
+
+### Rates
+
+`GET /api/resorts/{slug}/rates`
+
+### Bot personality
+
+`GET /api/resorts/{slug}/bot-profile`
+
+### Create booking (payment confirmed)
+
+`POST /api/webhooks/make/bookings`
 
 ```bash
 curl -s -X POST http://127.0.0.1:3457/api/webhooks/make/bookings \
-  -H "Authorization: Bearer dev-make-webhook-secret" \
+  -H "Authorization: Bearer <webhook-secret-from-admin>" \
   -H "Content-Type: application/json" \
   -d '{
+    "resort_slug": "silong-private-pool",
     "guest_name": "Ana Reyes",
     "guest_phone": "+639171234567",
     "check_in": "2026-12-20",
@@ -45,13 +63,13 @@ curl -s -X POST http://127.0.0.1:3457/api/webhooks/make/bookings \
   }'
 ```
 
-Returns `confirmation_url` for the guest. Same `external_ref` is idempotent.
+Returns `confirmation_url`. Same `external_ref` is idempotent. Empty webhook hash → `503 webhook_not_configured`.
 
 ## Stack
 
-Next.js · TypeScript · Tailwind · shadcn/ui · Postgres (PGlite locally) · Cursor app identity
+Next.js · TypeScript · Tailwind · shadcn/ui · Postgres (PGlite locally) · email/password sessions · scrypt passwords · hashed bot/webhook secrets
 
-Design notes live in `docs/superpowers/specs/`. Implementation plan: `docs/superpowers/plans/2026-12-01-bahaylink-slice1.md`.
+Specs: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/2026-12-01-bahaylink-multitenant.md`.
 
 ## Tests
 
