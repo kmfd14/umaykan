@@ -1,4 +1,7 @@
+export const instant = false;
+
 import Link from "next/link";
+import { connection } from "next/server";
 import { AdminNav } from "@/components/admin-nav";
 import { CreateResortForm } from "@/components/create-resort-form";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +18,7 @@ import { listOwners } from "@/lib/admin";
 import { listResorts } from "@/lib/resorts";
 
 export default async function AdminResortsPage() {
+  await connection();
   const [resorts, owners] = await Promise.all([listResorts(), listOwners()]);
 
   return (

@@ -1,3 +1,6 @@
+export const instant = false;
+
+import { connection } from "next/server";
 import { AdminNav } from "@/components/admin-nav";
 import { CreateOwnerForm } from "@/components/create-owner-form";
 import {
@@ -11,6 +14,7 @@ import {
 import { listOwners } from "@/lib/admin";
 
 export default async function AdminOwnersPage() {
+  await connection();
   const owners = await listOwners();
 
   return (

@@ -1,4 +1,7 @@
+export const instant = false;
+
 import Link from "next/link";
+import { connection } from "next/server";
 import { AdminNav } from "@/components/admin-nav";
 import { MockAdminPreview, MockRatesPreview } from "@/components/mock-screenshot";
 import { Reveal } from "@/components/reveal";
@@ -13,6 +16,7 @@ import { listOwners } from "@/lib/admin";
 import { listResorts } from "@/lib/resorts";
 
 export default async function AdminHomePage() {
+  await connection();
   const [owners, resorts] = await Promise.all([listOwners(), listResorts()]);
 
   return (
