@@ -96,6 +96,15 @@ export async function getResort(): Promise<Resort> {
     active: Boolean(row.active ?? true),
     terms_and_conditions: row.terms_and_conditions ?? "",
     payment_instructions: row.payment_instructions ?? "",
+    region_code: row.region_code ?? "",
+    region_name: row.region_name ?? "",
+    province_code: row.province_code ?? "",
+    province_name: row.province_name ?? "",
+    city_code: row.city_code ?? "",
+    city_name: row.city_name ?? "",
+    barangay_code: row.barangay_code ?? "",
+    barangay_name: row.barangay_name ?? "",
+    street_address: row.street_address ?? "",
   };
 }
 
@@ -140,6 +149,15 @@ async function hydrateBookingView(
       active: Boolean(resortRows[0].active ?? true),
       terms_and_conditions: resortRows[0].terms_and_conditions ?? "",
       payment_instructions: resortRows[0].payment_instructions ?? "",
+      region_code: resortRows[0].region_code ?? "",
+      region_name: resortRows[0].region_name ?? "",
+      province_code: resortRows[0].province_code ?? "",
+      province_name: resortRows[0].province_name ?? "",
+      city_code: resortRows[0].city_code ?? "",
+      city_name: resortRows[0].city_name ?? "",
+      barangay_code: resortRows[0].barangay_code ?? "",
+      barangay_name: resortRows[0].barangay_name ?? "",
+      street_address: resortRows[0].street_address ?? "",
     },
     ledger,
   };

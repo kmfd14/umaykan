@@ -1,0 +1,9 @@
+alter table resort add column if not exists region_code text not null default '';
+alter table resort add column if not exists region_name text not null default '';
+alter table resort add column if not exists province_code text not null default '';
+alter table resort add column if not exists province_name text not null default '';
+alter table resort add column if not exists city_code text not null default '';
+alter table resort add column if not exists city_name text not null default '';
+alter table resort add column if not exists barangay_code text not null default '';
+alter table resort add column if not exists barangay_name text not null default '';
+alter table resort add column if not exists street_address text not null default '';

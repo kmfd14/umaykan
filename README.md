@@ -35,6 +35,10 @@ Booking references are **8 alphanumeric characters** (e.g. local demo `REYES7K2`
 
 Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (no local defaults). Per-resort bot API keys and webhook secrets are generated in **Admin → resort → Secrets** (shown once).
 
+### Email invites (Resend)
+
+Creating an owner generates a temporary password and sends it with Resend when `RESEND_API_KEY` is set. Optional `RESEND_FROM_EMAIL` (e.g. `Umaykan <noreply@yourdomain.com>`). Without the key, local/dev shows the temp password once in the admin toast.
+
 ## Make integrations
 
 Auth is **per resort**: rotate secrets in the admin console, then send `Authorization: Bearer <plaintext>`.

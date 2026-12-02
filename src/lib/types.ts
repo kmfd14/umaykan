@@ -17,6 +17,15 @@ export type Resort = {
   tagline: string;
   description: string;
   location_label: string;
+  region_code: string;
+  region_name: string;
+  province_code: string;
+  province_name: string;
+  city_code: string;
+  city_name: string;
+  barangay_code: string;
+  barangay_name: string;
+  street_address: string;
   facebook_url: string;
   contact_phone: string;
   hero_image_url: string;

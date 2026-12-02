@@ -18,21 +18,24 @@ export default async function AdminHomePage() {
   return (
     <>
       <AdminNav current="/admin" />
-      <main className="landing-band mx-auto flex max-w-6xl flex-col gap-10 px-4 py-8">
+      <main className="landing-band mx-auto flex max-w-7xl flex-col gap-10 px-4 py-10 md:px-6">
         <Reveal>
           <h1 className="type-title">Control plane</h1>
           <p className="type-muted mt-2 max-w-2xl text-base">
-            Onboard resort clients, set bot personality, and issue Make API keys.
+            Onboard owners (one-to-many resorts), set PSGC locations, bot
+            personality, and issue Make API keys.
           </p>
         </Reveal>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <Reveal delayMs={40}>
             <Card className="rounded-2xl">
-              <CardHeader>
-                <CardTitle>Owners</CardTitle>
-                <CardDescription>{owners.length} registered</CardDescription>
-                <Button asChild className="mt-2 w-fit">
+              <CardHeader className="gap-3">
+                <CardTitle className="font-heading text-2xl">Owners</CardTitle>
+                <CardDescription className="text-base">
+                  {owners.length} registered — invite emails via Resend
+                </CardDescription>
+                <Button asChild size="lg" className="mt-1 h-11 w-fit px-5 text-base">
                   <Link href="/admin/owners">Manage owners</Link>
                 </Button>
               </CardHeader>
@@ -40,10 +43,12 @@ export default async function AdminHomePage() {
           </Reveal>
           <Reveal delayMs={90}>
             <Card className="rounded-2xl">
-              <CardHeader>
-                <CardTitle>Resorts</CardTitle>
-                <CardDescription>{resorts.length} properties</CardDescription>
-                <Button asChild className="mt-2 w-fit">
+              <CardHeader className="gap-3">
+                <CardTitle className="font-heading text-2xl">Resorts</CardTitle>
+                <CardDescription className="text-base">
+                  {resorts.length} properties — PSGC address on create
+                </CardDescription>
+                <Button asChild size="lg" className="mt-1 h-11 w-fit px-5 text-base">
                   <Link href="/admin/resorts">Manage resorts</Link>
                 </Button>
               </CardHeader>

@@ -70,7 +70,12 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
                   />
                 </Field>
               </FieldGroup>
-              <Button type="submit" disabled={pending}>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-11 px-5 text-base"
+                disabled={pending}
+              >
                 Save bot profile
               </Button>
             </form>
@@ -86,9 +91,11 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
             </AlertDescription>
           </Alert>
         ) : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button
             type="button"
+            size="lg"
+            className="h-11 px-5 text-base"
             disabled={pending}
             onClick={() => {
               startTransition(async () => {
@@ -104,7 +111,9 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
           </Button>
           <Button
             type="button"
+            size="lg"
             variant="secondary"
+            className="h-11 px-5 text-base"
             disabled={pending}
             onClick={() => {
               startTransition(async () => {

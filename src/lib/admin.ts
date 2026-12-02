@@ -1,6 +1,8 @@
 import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { sendOwnerInviteEmail } from "@/lib/email";
+import { formatLocationLabel } from "@/lib/psgc";
 import { generateToken, hashToken } from "@/lib/secrets";
 import { assertValidSlug } from "@/lib/slugs";
 import type { Resort, User } from "@/lib/types";
@@ -15,14 +17,26 @@ export async function listOwners(): Promise<User[]> {
 export async function adminCreateOwner(input: {
   email: string;
   name: string;
-  password: string;
-}): Promise<User> {
-  return createUser({
+  loginUrl: string;
+}): Promise<{
+  user: User;
+  tempPassword: string;
+  email: Awaited<ReturnType<typeof sendOwnerInviteEmail>>;
+}> {
+  const tempPassword = generateToken(12);
+  const user = await createUser({
     email: input.email,
     name: input.name,
-    password: input.password,
+    password: tempPassword,
     role: "owner",
   });
+  const email = await sendOwnerInviteEmail({
+    to: user.email,
+    name: user.name,
+    tempPassword,
+    loginUrl: input.loginUrl,
+  });
+  return { user, tempPassword, email };
 }
 
 export async function adminCreateResort(input: {
@@ -30,24 +44,53 @@ export async function adminCreateResort(input: {
   name: string;
   slug: string;
   tagline?: string;
-  location_label?: string;
+  region_code?: string;
+  region_name?: string;
+  province_code?: string;
+  province_name?: string;
+  city_code?: string;
+  city_name?: string;
+  barangay_code?: string;
+  barangay_name?: string;
+  street_address?: string;
 }): Promise<Resort> {
   const slug = assertValidSlug(input.slug);
   const id = `resort_${nanoid(8)}`;
+  const location_label = formatLocationLabel({
+    street_address: input.street_address,
+    barangay_name: input.barangay_name,
+    city_name: input.city_name,
+    province_name: input.province_name,
+    region_name: input.region_name,
+  });
   await sql(
     `insert into resort (
       id, name, tagline, description, location_label, facebook_url,
       contact_phone, hero_image_url, currency, timezone,
       owner_user_id, slug, bot_personality, bot_presentation_notes,
-      webhook_secret_hash, bot_api_key_hash, active
-    ) values ($1,$2,$3,'',$4,'','','','PHP','Asia/Manila',$5,$6,'','','','',true)`,
+      webhook_secret_hash, bot_api_key_hash, active,
+      region_code, region_name, province_code, province_name,
+      city_code, city_name, barangay_code, barangay_name, street_address
+    ) values (
+      $1,$2,$3,'',$4,'','','','PHP','Asia/Manila',$5,$6,'','','','',true,
+      $7,$8,$9,$10,$11,$12,$13,$14,$15
+    )`,
     [
       id,
       input.name.trim(),
       input.tagline?.trim() ?? "",
-      input.location_label?.trim() ?? "",
+      location_label,
       input.ownerUserId,
       slug,
+      input.region_code?.trim() ?? "",
+      input.region_name?.trim() ?? "",
+      input.province_code?.trim() ?? "",
+      input.province_name?.trim() ?? "",
+      input.city_code?.trim() ?? "",
+      input.city_name?.trim() ?? "",
+      input.barangay_code?.trim() ?? "",
+      input.barangay_name?.trim() ?? "",
+      input.street_address?.trim() ?? "",
     ],
   );
   const rows = await sql<Resort>(`select * from resort where id = $1`, [id]);

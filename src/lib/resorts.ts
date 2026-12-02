@@ -14,6 +14,15 @@ function normalizeResort(row: Resort): Resort {
     active: Boolean(row.active ?? true),
     terms_and_conditions: row.terms_and_conditions ?? "",
     payment_instructions: row.payment_instructions ?? "",
+    region_code: row.region_code ?? "",
+    region_name: row.region_name ?? "",
+    province_code: row.province_code ?? "",
+    province_name: row.province_name ?? "",
+    city_code: row.city_code ?? "",
+    city_name: row.city_name ?? "",
+    barangay_code: row.barangay_code ?? "",
+    barangay_name: row.barangay_name ?? "",
+    street_address: row.street_address ?? "",
   };
 }
 

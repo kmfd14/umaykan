@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -19,13 +20,18 @@ export function CreateOwnerForm() {
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Create owner</CardTitle>
+    <Card className="rounded-2xl">
+      <CardHeader className="gap-2">
+        <CardTitle className="font-heading text-2xl">Create owner</CardTitle>
+        <CardDescription className="text-base">
+          A temporary password is generated and emailed via Resend when{" "}
+          <code className="text-xs">RESEND_API_KEY</code> is set. Locally, the
+          temp password is shown once in the toast.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
@@ -36,7 +42,19 @@ export function CreateOwnerForm() {
                 setError(result.error);
                 return;
               }
-              toast.success("Owner created");
+              if (result.emailSent) {
+                toast.success("Owner created — invite email sent");
+              } else if ("tempPassword" in result && result.tempPassword) {
+                toast.success(
+                  `Owner created. Temp password (copy now): ${result.tempPassword}`,
+                  { duration: 20_000 },
+                );
+                if ("emailError" in result && result.emailError) {
+                  toast.error(`Email failed: ${result.emailError}`);
+                }
+              } else {
+                toast.success("Owner created");
+              }
               e.currentTarget.reset();
             });
           }}
@@ -44,21 +62,28 @@ export function CreateOwnerForm() {
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="name">Name</FieldLabel>
-              <Input id="name" name="name" required />
+              <Input
+                id="name"
+                name="name"
+                required
+                className="h-11 text-base md:text-base"
+              />
             </Field>
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input id="email" name="email" type="email" required />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="password">Temp password</FieldLabel>
-              <Input id="password" name="password" type="password" required />
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                required
+                className="h-11 text-base md:text-base"
+              />
             </Field>
           </FieldGroup>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" size="lg" className="h-11 px-5 text-base" disabled={pending}>
             {pending ? <Spinner data-icon="inline-start" /> : null}
-            Create owner
+            Create owner &amp; send invite
           </Button>
         </form>
       </CardContent>

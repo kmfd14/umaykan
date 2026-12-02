@@ -108,6 +108,7 @@ async function ensureUsersAndSilong(): Promise<void> {
     await ensureRates(DEMO_RESORT_ID);
     await ensureLocalBotHashes(DEMO_RESORT_ID);
     await ensurePaymentCopy(DEMO_RESORT_ID);
+    await ensureSilongPsgc(DEMO_RESORT_ID);
     return;
   }
 
@@ -145,9 +146,37 @@ async function ensureUsersAndSilong(): Promise<void> {
 
   await ensureRates(DEMO_RESORT_ID);
   await ensurePaymentCopy(DEMO_RESORT_ID);
+  await ensureSilongPsgc(DEMO_RESORT_ID);
   if (!isPublishedHost) {
     await seedBookings();
   }
+}
+
+async function ensureSilongPsgc(resortId: string): Promise<void> {
+  await sql(
+    `update resort set
+      region_code = case when coalesce(region_code,'') = '' then $2 else region_code end,
+      region_name = case when coalesce(region_name,'') = '' then $3 else region_name end,
+      province_code = case when coalesce(province_code,'') = '' then $4 else province_code end,
+      province_name = case when coalesce(province_name,'') = '' then $5 else province_name end,
+      city_code = case when coalesce(city_code,'') = '' then $6 else city_code end,
+      city_name = case when coalesce(city_name,'') = '' then $7 else city_name end,
+      location_label = case
+        when location_label = '' or location_label = 'Sta. Rosa, Laguna' then $8
+        else location_label
+      end
+     where id = $1`,
+    [
+      resortId,
+      "040000000",
+      "CALABARZON",
+      "043400000",
+      "Laguna",
+      "043428000",
+      "City of Santa Rosa",
+      "City of Santa Rosa, Laguna, CALABARZON",
+    ],
+  );
 }
 
 async function scrubPublishedDemoBookings(): Promise<void> {
