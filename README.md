@@ -1,6 +1,6 @@
-# BahayLink
+# Umaykan
 
-Multi-tenant booking ops for Philippine home resorts that sell on Facebook — not an Airbnb marketplace. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
+**Umaykan** (Tagalog: *come over* / *come here*) — multi-tenant booking ops for Philippine home resorts that sell on Facebook, not an Airbnb marketplace. Future home: `umaykan.ai`. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
 
 ## Run locally
 
@@ -24,11 +24,13 @@ Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 | Owner BIR seal | `/owner/bir` |
 | Owner terms & payment QR | `/owner/payment` |
 | Guest book hold (terms → QR) | `/{slug}/book` |
-| Guest Booking lookup (number + last name) | `/guest` |
+| Guest Booking lookup (8-char number + last name) | `/guest` |
+
+Booking references are **8 alphanumeric characters** (e.g. local demo `REYES7K2` + last name `Reyes`).
 
 ### Local seed accounts
 
-- Platform admin: `admin@bahaylink.local` / `Admin123!local`
+- Platform admin: `admin@umaykan.local` / `Admin123!local`
 - Resort owner: `owner@silong.local` / `Owner123!local`
 
 Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (no local defaults). Per-resort bot API keys and webhook secrets are generated in **Admin → resort → Secrets** (shown once).

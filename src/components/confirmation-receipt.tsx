@@ -165,8 +165,8 @@ export function ConfirmationReceipt({
               {booking.booking_number}
             </p>
             <p className="type-muted mt-1 text-xs">
-              Keep this with your last name to reopen the booking at Guest
-              Booking if you lose the link.
+              8-character reference — keep it with your last name to reopen the
+              booking at Guest Booking if you lose the link.
             </p>
           </section>
         </CardContent>

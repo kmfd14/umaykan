@@ -49,51 +49,51 @@
 }
 
 :root {
-  --bahay-lagoon: #0b6e6b;
-  --bahay-lagoon-deep: #064e4c;
-  --bahay-palm: #2f6b3a;
-  --bahay-palm-soft: #5c8f5a;
-  --bahay-sand: #e8d5a8;
-  --bahay-sand-warm: #c4a574;
-  --bahay-bamboo: #8b6914;
-  --bahay-ink: #1a2b24;
-  --bahay-mist: #f3f0e6;
-  --bahay-foam: #ffffff;
-  --bahay-danger: #b33a3a;
-  --bahay-success: #1f7a4c;
+  --umay-lagoon: #0b6e6b;
+  --umay-lagoon-deep: #064e4c;
+  --umay-palm: #2f6b3a;
+  --umay-palm-soft: #5c8f5a;
+  --umay-sand: #e8d5a8;
+  --umay-sand-warm: #c4a574;
+  --umay-bamboo: #8b6914;
+  --umay-ink: #1a2b24;
+  --umay-mist: #f3f0e6;
+  --umay-foam: #ffffff;
+  --umay-danger: #b33a3a;
+  --umay-success: #1f7a4c;
 
-  --background: var(--bahay-mist);
-  --foreground: var(--bahay-ink);
-  --card: var(--bahay-foam);
-  --card-foreground: var(--bahay-ink);
-  --popover: var(--bahay-foam);
-  --popover-foreground: var(--bahay-ink);
-  --primary: var(--bahay-lagoon);
+  --background: var(--umay-mist);
+  --foreground: var(--umay-ink);
+  --card: var(--umay-foam);
+  --card-foreground: var(--umay-ink);
+  --popover: var(--umay-foam);
+  --popover-foreground: var(--umay-ink);
+  --primary: var(--umay-lagoon);
   --primary-foreground: #ffffff;
-  --secondary: var(--bahay-sand);
-  --secondary-foreground: var(--bahay-ink);
+  --secondary: var(--umay-sand);
+  --secondary-foreground: var(--umay-ink);
   --muted: #ebe6d8;
   --muted-foreground: #4d5c55;
   --accent: #d9efe9;
-  --accent-foreground: var(--bahay-lagoon-deep);
-  --destructive: var(--bahay-danger);
-  --border: color-mix(in oklab, var(--bahay-sand-warm) 45%, white);
-  --input: color-mix(in oklab, var(--bahay-sand-warm) 45%, white);
-  --ring: var(--bahay-lagoon);
-  --chart-1: var(--bahay-lagoon);
-  --chart-2: var(--bahay-palm);
-  --chart-3: var(--bahay-sand-warm);
-  --chart-4: var(--bahay-bamboo);
-  --chart-5: var(--bahay-palm-soft);
+  --accent-foreground: var(--umay-lagoon-deep);
+  --destructive: var(--umay-danger);
+  --border: color-mix(in oklab, var(--umay-sand-warm) 45%, white);
+  --input: color-mix(in oklab, var(--umay-sand-warm) 45%, white);
+  --ring: var(--umay-lagoon);
+  --chart-1: var(--umay-lagoon);
+  --chart-2: var(--umay-palm);
+  --chart-3: var(--umay-sand-warm);
+  --chart-4: var(--umay-bamboo);
+  --chart-5: var(--umay-palm-soft);
   --radius: 0.625rem;
-  --sidebar: var(--bahay-foam);
-  --sidebar-foreground: var(--bahay-ink);
-  --sidebar-primary: var(--bahay-lagoon);
+  --sidebar: var(--umay-foam);
+  --sidebar-foreground: var(--umay-ink);
+  --sidebar-primary: var(--umay-lagoon);
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #d9efe9;
-  --sidebar-accent-foreground: var(--bahay-lagoon-deep);
-  --sidebar-border: color-mix(in oklab, var(--bahay-sand-warm) 45%, white);
-  --sidebar-ring: var(--bahay-lagoon);
+  --sidebar-accent-foreground: var(--umay-lagoon-deep);
+  --sidebar-border: color-mix(in oklab, var(--umay-sand-warm) 45%, white);
+  --sidebar-ring: var(--umay-lagoon);
 }
 
 @layer base {
@@ -187,15 +187,15 @@
 
 .sticky-note {
   border-radius: 0.35rem;
-  border: 1px solid color-mix(in oklab, var(--bahay-sand-warm) 55%, white);
+  border: 1px solid color-mix(in oklab, var(--umay-sand-warm) 55%, white);
   padding: 0.85rem;
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--bahay-sand-warm) 35%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--umay-sand-warm) 35%, transparent);
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .sticky-note:hover {
   transform: translateY(-3px) rotate(0deg) !important;
-  box-shadow: 0 10px 24px color-mix(in oklab, var(--bahay-ink) 12%, transparent);
+  box-shadow: 0 10px 24px color-mix(in oklab, var(--umay-ink) 12%, transparent);
 }
 
 @keyframes reveal-up {
@@ -265,18 +265,18 @@
 
 .landing-band {
   background:
-    radial-gradient(1200px 400px at 10% 0%, color-mix(in oklab, var(--bahay-sand) 55%, transparent), transparent 60%),
-    radial-gradient(900px 380px at 90% 20%, color-mix(in oklab, var(--bahay-lagoon) 12%, transparent), transparent 55%),
+    radial-gradient(1200px 400px at 10% 0%, color-mix(in oklab, var(--umay-sand) 55%, transparent), transparent 60%),
+    radial-gradient(900px 380px at 90% 20%, color-mix(in oklab, var(--umay-lagoon) 12%, transparent), transparent 55%),
     var(--background);
 }
 
 .mock-chrome {
   border-radius: 1.1rem;
-  border: 1px solid color-mix(in oklab, var(--bahay-sand-warm) 50%, white);
-  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--bahay-mist) 70%, white));
+  border: 1px solid color-mix(in oklab, var(--umay-sand-warm) 50%, white);
+  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--umay-mist) 70%, white));
   box-shadow:
-    0 1px 0 color-mix(in oklab, var(--bahay-sand-warm) 35%, transparent),
-    0 24px 48px color-mix(in oklab, var(--bahay-ink) 10%, transparent);
+    0 1px 0 color-mix(in oklab, var(--umay-sand-warm) 35%, transparent),
+    0 24px 48px color-mix(in oklab, var(--umay-ink) 10%, transparent);
   overflow: hidden;
 }
 
@@ -285,15 +285,15 @@
   gap: 0.35rem;
   align-items: center;
   padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid color-mix(in oklab, var(--bahay-sand-warm) 40%, white);
-  background: color-mix(in oklab, var(--bahay-foam) 88%, var(--bahay-sand));
+  border-bottom: 1px solid color-mix(in oklab, var(--umay-sand-warm) 40%, white);
+  background: color-mix(in oklab, var(--umay-foam) 88%, var(--umay-sand));
 }
 
 .mock-dot {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--bahay-sand-warm) 70%, white);
+  background: color-mix(in oklab, var(--umay-sand-warm) 70%, white);
 }
 
 @media (prefers-reduced-motion: reduce) {

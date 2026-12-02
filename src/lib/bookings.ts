@@ -38,11 +38,10 @@ function asDateString(value: unknown): string {
 }
 
 function normalizeBooking(row: Booking): Booking {
+  const number = normalizeBookingNumber(row.booking_number || "");
   return {
     ...row,
-    booking_number:
-      row.booking_number ||
-      normalizeBookingNumber(String(row.id).replace(/^bk_/i, "BL")),
+    booking_number: number.length === 8 ? number : number.padEnd(8, "X").slice(0, 8),
     check_in: asDateString(row.check_in),
     check_out: asDateString(row.check_out),
     status: row.status as BookingStatus,
@@ -160,7 +159,7 @@ export async function findBookingByNumberAndLastName(
 ): Promise<{ booking: BookingWithMoney; resort: Resort; ledger: LedgerEntry[] } | null> {
   await ensureSeeded();
   const number = normalizeBookingNumber(bookingNumber);
-  if (!number || !lastName.trim()) return null;
+  if (number.length !== 8 || !lastName.trim()) return null;
 
   const rows = await sql<Booking>(
     `select * from bookings where upper(booking_number) = $1 limit 1`,

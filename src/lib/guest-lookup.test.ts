@@ -1,13 +1,23 @@
 import { describe, expect, it } from "vitest";
 import {
+  generateBookingNumber,
   guestLastName,
+  isValidBookingNumber,
   lastNamesMatch,
   normalizeBookingNumber,
 } from "@/lib/guest-lookup";
 
 describe("guest lookup helpers", () => {
+  it("generates 8-character alphanumeric refs", () => {
+    for (let i = 0; i < 20; i++) {
+      const n = generateBookingNumber();
+      expect(n).toHaveLength(8);
+      expect(isValidBookingNumber(n)).toBe(true);
+    }
+  });
+
   it("normalizes booking numbers", () => {
-    expect(normalizeBookingNumber(" bl-7k2m9q ")).toBe("BL7K2M9Q");
+    expect(normalizeBookingNumber(" a7-k3 m9q2 ")).toBe("A7K3M9Q2");
   });
 
   it("extracts last name", () => {

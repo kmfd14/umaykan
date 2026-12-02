@@ -10,7 +10,7 @@ export async function actionLookupGuestBooking(formData: FormData) {
   if (!bookingNumber.trim() || !lastName.trim()) {
     return {
       ok: false as const,
-      error: "Enter your booking number and last name",
+      error: "Enter your 8-character booking number and last name",
     };
   }
 

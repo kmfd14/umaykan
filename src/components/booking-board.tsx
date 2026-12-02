@@ -33,11 +33,11 @@ export function BookingBoard({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-[color:var(--bahay-ink)]/70">
+        <p className="text-sm text-[color:var(--umay-ink)]/70">
           Drag is click-to-move for Slice 1 — pick the next column on each sticky.
         </p>
         {pending ? (
-          <span className="text-xs text-[color:var(--bahay-lagoon)]">Saving…</span>
+          <span className="text-xs text-[color:var(--umay-lagoon)]">Saving…</span>
         ) : null}
       </div>
       <div className="flex gap-3 overflow-x-auto pb-4">
@@ -46,13 +46,13 @@ export function BookingBoard({
           return (
             <section
               key={column.status}
-              className="min-w-[220px] flex-1 rounded-xl bg-[color:var(--bahay-mist)]/80 p-3"
+              className="min-w-[220px] flex-1 rounded-xl bg-[color:var(--umay-mist)]/80 p-3"
             >
               <header className="mb-3 flex items-baseline justify-between">
-                <h2 className="font-[family-name:var(--font-display)] text-lg text-[color:var(--bahay-lagoon-deep)]">
+                <h2 className="font-[family-name:var(--font-display)] text-lg text-[color:var(--umay-lagoon-deep)]">
                   {column.label}
                 </h2>
-                <span className="text-xs text-[color:var(--bahay-ink)]/50">
+                <span className="text-xs text-[color:var(--umay-ink)]/50">
                   {cards.length}
                 </span>
               </header>
@@ -63,19 +63,19 @@ export function BookingBoard({
                     className={`sticky-note ${columnTint[column.status] ?? "bg-white"}`}
                     style={{ transform: `rotate(${index % 2 === 0 ? -1.2 : 1.1}deg)` }}
                   >
-                    <h3 className="font-semibold text-[color:var(--bahay-ink)]">
+                    <h3 className="font-semibold text-[color:var(--umay-ink)]">
                       {booking.guest_name}
                     </h3>
-                    <p className="mt-0.5 font-mono text-[0.65rem] tracking-wide text-[color:var(--bahay-ink)]/50">
+                    <p className="mt-0.5 font-mono text-[0.65rem] tracking-wide text-[color:var(--umay-ink)]/50">
                       {booking.booking_number}
                     </p>
-                    <p className="mt-1 text-sm text-[color:var(--bahay-ink)]/80">
+                    <p className="mt-1 text-sm text-[color:var(--umay-ink)]/80">
                       {formatStayRange(booking.check_in, booking.check_out)}
                     </p>
-                    <p className="mt-1 text-xs text-[color:var(--bahay-ink)]/60">
+                    <p className="mt-1 text-xs text-[color:var(--umay-ink)]/60">
                       {booking.guests_count} pax · {booking.unit_label}
                     </p>
-                    <p className="mt-2 text-sm font-medium text-[color:var(--bahay-lagoon-deep)]">
+                    <p className="mt-2 text-sm font-medium text-[color:var(--umay-lagoon-deep)]">
                       {booking.status === "inquiry"
                         ? `Deposit ${formatPhp(booking.deposit_amount_centavos)}`
                         : `Balance ${formatPhp(booking.balance_due_centavos)}`}
@@ -84,7 +84,7 @@ export function BookingBoard({
                     booking.amount_paid_centavos === 0 ? (
                       <button
                         type="button"
-                        className="mt-3 w-full rounded bg-[color:var(--bahay-lagoon)] px-2 py-1.5 text-xs font-medium text-white"
+                        className="mt-3 w-full rounded bg-[color:var(--umay-lagoon)] px-2 py-1.5 text-xs font-medium text-white"
                         onClick={() => {
                           startTransition(async () => {
                             const result = await actionConfirmDeposit(
@@ -98,10 +98,10 @@ export function BookingBoard({
                         Confirm deposit received
                       </button>
                     ) : null}
-                    <label className="mt-3 block text-[10px] uppercase tracking-wide text-[color:var(--bahay-ink)]/45">
+                    <label className="mt-3 block text-[10px] uppercase tracking-wide text-[color:var(--umay-ink)]/45">
                       Move to
                       <select
-                        className="mt-1 w-full rounded border border-[color:var(--bahay-sand-warm)]/60 bg-white/80 px-2 py-1 text-xs"
+                        className="mt-1 w-full rounded border border-[color:var(--umay-sand-warm)]/60 bg-white/80 px-2 py-1 text-xs"
                         value={booking.status}
                         onChange={(e) =>
                           onMove(booking.id, e.target.value as BookingStatus)
@@ -124,11 +124,11 @@ export function BookingBoard({
       </div>
 
       {cancelled.length > 0 ? (
-        <section className="rounded-xl border border-dashed border-[color:var(--bahay-danger)]/30 p-4">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[color:var(--bahay-danger)]">
+        <section className="rounded-xl border border-dashed border-[color:var(--umay-danger)]/30 p-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-[color:var(--umay-danger)]">
             Cancelled
           </h2>
-          <ul className="flex flex-wrap gap-2 text-sm text-[color:var(--bahay-ink)]/70">
+          <ul className="flex flex-wrap gap-2 text-sm text-[color:var(--umay-ink)]/70">
             {cancelled.map((b) => (
               <li key={b.id} className="rounded bg-white px-2 py-1">
                 {b.guest_name} · {formatStayRange(b.check_in, b.check_out)}

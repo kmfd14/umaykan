@@ -19,7 +19,7 @@ export default async function GuestBookingPage({
   const { n } = await searchParams;
 
   return (
-    <main className="flex flex-1 flex-col bg-[color:var(--bahay-mist)]">
+    <main className="flex flex-1 flex-col bg-[color:var(--umay-mist)]">
       <div className="border-b border-border/60 bg-card">
         <div className="mx-auto flex max-w-lg items-center justify-between px-6 py-4">
           <div>
@@ -32,7 +32,7 @@ export default async function GuestBookingPage({
             href="/"
             className="text-sm text-primary underline-offset-4 hover:underline"
           >
-            BahayLink
+            Umaykan
           </Link>
         </div>
       </div>
@@ -40,9 +40,9 @@ export default async function GuestBookingPage({
       <div className="mx-auto w-full max-w-lg px-6 py-10">
         <Reveal>
           <p className="type-muted mb-6">
-            Don’t have the confirmation link from chat? Enter the booking number
-            from your receipt plus the last name on the booking to open the same
-            details page.
+            Don’t have the confirmation link from chat? Enter the 8-character
+            booking number from your receipt plus the last name on the booking
+            to open the same details page.
           </p>
         </Reveal>
 
@@ -53,7 +53,7 @@ export default async function GuestBookingPage({
         {showLocalSamples ? (
           <p className="type-muted mt-6 text-sm">
             Local demo: booking{" "}
-            <span className="font-mono text-foreground">BLREYES</span> · last
+            <span className="font-mono text-foreground">REYES7K2</span> · last
             name <span className="text-foreground">Reyes</span> · or open{" "}
             <Link
               href={`/${DEMO_SLUG}`}

@@ -20,11 +20,11 @@ export default async function HomePage() {
   await connection();
 
   return (
-    <main className="flex flex-1 flex-col bg-[color:var(--bahay-ink)] text-white">
+    <main className="flex flex-1 flex-col bg-[color:var(--umay-ink)] text-white">
       {/* Product shell — deliberately not a villa hero */}
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <p className="font-heading text-xl tracking-tight">BahayLink</p>
+          <p className="font-heading text-xl tracking-tight">Umaykan</p>
           <nav className="flex items-center gap-4 text-sm text-white/70">
             <Link
               href="/guest"
@@ -58,16 +58,17 @@ export default async function HomePage() {
         />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:py-28">
           <Reveal>
-            <p className="text-[0.7rem] font-medium tracking-[0.28em] text-[color:var(--bahay-sand)] uppercase">
-              Platform for operators
+            <p className="text-[0.7rem] font-medium tracking-[0.28em] text-[color:var(--umay-sand)] uppercase">
+              Umaykan · come over
             </p>
             <h1 className="mt-4 max-w-xl font-heading text-5xl leading-[1.05] tracking-tight text-white md:text-6xl">
-              BahayLink runs the ops behind Facebook bookings
+              Umaykan runs the ops behind Facebook bookings
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">
-              A multi-tenant console for Philippine home resorts — not a guest
-              marketplace. You onboard clients; each business gets its own
-              public page, rates, terms, payment QR, and confirmation links.
+              From Tagalog <em>umaykan</em> — “come over.” Ops software for
+              Philippine home resorts that sell on Facebook: each client gets a
+              public page, rates, terms, payment QR, and confirmation links —
+              not a guest marketplace.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" variant="secondary">
@@ -93,7 +94,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[color:var(--bahay-mist)] px-6 py-16 text-[color:var(--bahay-ink)]">
+      <section className="bg-[color:var(--umay-mist)] px-6 py-16 text-[color:var(--umay-ink)]">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <p className="type-eyebrow text-primary">Product surface</p>
@@ -102,7 +103,7 @@ export default async function HomePage() {
             </h2>
             <p className="mt-3 max-w-2xl text-base text-muted-foreground">
               Guests land on each resort’s own URL. This homepage is the
-              BahayLink product — boards, ledgers, Make APIs, and admin
+              Umaykan product — boards, ledgers, Make APIs, and admin
               onboarding.
             </p>
           </Reveal>
@@ -136,7 +137,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[color:var(--bahay-foam)] px-6 py-16 text-[color:var(--bahay-ink)]">
+      <section className="bg-[color:var(--umay-foam)] px-6 py-16 text-[color:var(--umay-ink)]">
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
           <Reveal variant="left">
             <MockBoardPreview />
@@ -147,7 +148,7 @@ export default async function HomePage() {
           <Reveal variant="left" delayMs={40} className="lg:col-span-2">
             <div className="grid gap-8 lg:grid-cols-2">
               <MockAdminPreview />
-              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-[color:var(--bahay-mist)] p-8">
+              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-[color:var(--umay-mist)] p-8">
                 <p className="type-eyebrow text-primary">Deposit-first holds</p>
                 <h2 className="type-title mt-3">
                   Guests accept terms, pay via QR, owners confirm
@@ -155,7 +156,7 @@ export default async function HomePage() {
                 <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                   Before a stay is reserved, the resort shows its own terms and
                   payment QR. The hold sits in Inquiry until the owner confirms
-                  the initial deposit — then BahayLink issues the confirmation
+                  the initial deposit — then Umaykan issues the confirmation
                   link and ledger line.
                 </p>
               </div>
@@ -166,7 +167,7 @@ export default async function HomePage() {
 
       <footer className="mt-auto border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-sm text-white/60">
-          <p className="font-heading text-base text-white">BahayLink</p>
+          <p className="font-heading text-base text-white">Umaykan</p>
           <div className="flex flex-wrap gap-4">
             <Link
               href="/guest"

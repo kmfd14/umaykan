@@ -214,7 +214,7 @@ export function GuestBookFlow({
               {formatPhp(quote.total)} total
             </p>
           ) : null}
-          <div className="rounded-xl border border-border/60 bg-[color:var(--bahay-mist)] p-4">
+          <div className="rounded-xl border border-border/60 bg-[color:var(--umay-mist)] p-4">
             <p className="type-label">Payment instructions</p>
             <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap">
               {resort.payment_instructions ||

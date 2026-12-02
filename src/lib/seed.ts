@@ -7,6 +7,16 @@ export const DEMO_RESORT_ID = "resort_silong";
 export const DEMO_CONFIRMATION_TOKEN = "demo-silong-reyes";
 export const DEMO_REVIEW_TOKEN = "demo-silong-santos";
 export const DEMO_SLUG = "silong-private-pool";
+/** Stable 8-char demo booking refs for local Guest Booking lookup. */
+export const DEMO_BOOKING_NUMBERS: Record<string, string> = {
+  bk_reyes: "REYES7K2",
+  bk_santos: "SANTOS9M",
+  bk_cruz: "CRUZ4N8P",
+  bk_dy: "DYHOLD3Q",
+  bk_lim: "LIM8W2R5",
+  bk_ong: "ONG6T9V4",
+  bk_tan: "TAN2H5J8",
+};
 
 const DEFAULT_TERMS = `1. A deposit is required to hold your dates. The booking is reserved only after the owner confirms payment.
 2. Quiet hours after 10:00 PM for neighbors.
@@ -40,7 +50,7 @@ async function ensureUsersAndSilong(): Promise<void> {
   } else {
     const email =
       process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase() ||
-      (isPublishedHost ? null : "admin@bahaylink.local");
+      (isPublishedHost ? null : "admin@umaykan.local");
     const password =
       process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim() ||
       (isPublishedHost ? null : "Admin123!local");
@@ -238,13 +248,7 @@ async function seedBookings(): Promise<void> {
         end
        where id = 'bk_dy' and status = 'inquiry'`,
     );
-    await sql(
-      `update bookings
-       set booking_number = upper(replace(id, 'bk_', 'BL'))
-       where resort_id = $1
-         and (booking_number is null or booking_number = '')`,
-      [DEMO_RESORT_ID],
-    );
+    await ensureDemoBookingNumbers();
     return;
   }
 
@@ -397,7 +401,9 @@ async function seedBookings(): Promise<void> {
   ];
 
   for (const b of seeds) {
-    const bookingNumber = `BL${b.id.replace(/^bk_/i, "").toUpperCase().slice(0, 6)}`;
+    const bookingNumber =
+      DEMO_BOOKING_NUMBERS[b.id] ??
+      b.id.replace(/^bk_/i, "").toUpperCase().padEnd(8, "X").slice(0, 8);
     await sql(
       `insert into bookings (
         id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
@@ -444,6 +450,15 @@ async function seedBookings(): Promise<void> {
         );
       }
     }
+  }
+}
+
+async function ensureDemoBookingNumbers(): Promise<void> {
+  for (const [id, number] of Object.entries(DEMO_BOOKING_NUMBERS)) {
+    await sql(`update bookings set booking_number = $2 where id = $1`, [
+      id,
+      number,
+    ]);
   }
 }
 

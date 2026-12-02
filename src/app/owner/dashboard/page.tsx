@@ -41,17 +41,17 @@ export default async function DashboardPage() {
     .slice(0, 6);
 
   return (
-    <div className="min-h-full bg-[color:var(--bahay-mist)]">
+    <div className="min-h-full bg-[color:var(--umay-mist)]">
       <OwnerNav current="/owner/dashboard" resortName={resort.name} />
       <main className="landing-band mx-auto max-w-6xl px-4 py-8">
         <Reveal>
-          <p className="text-sm text-[color:var(--bahay-palm)]">
+          <p className="text-sm text-[color:var(--umay-palm)]">
             {resort.location_label}
           </p>
-          <h1 className="mt-1 font-heading text-4xl text-[color:var(--bahay-lagoon-deep)]">
+          <h1 className="mt-1 font-heading text-4xl text-[color:var(--umay-lagoon-deep)]">
             Today at {resort.name}
           </h1>
-          <p className="mt-2 text-[color:var(--bahay-ink)]/70">
+          <p className="mt-2 text-[color:var(--umay-ink)]/70">
             Manila calendar · {today}
           </p>
         </Reveal>
@@ -92,12 +92,12 @@ export default async function DashboardPage() {
               <h2 className="font-heading text-2xl">Recent bookings</h2>
               <Link
                 href="/owner/board"
-                className="text-sm text-[color:var(--bahay-lagoon)] underline-offset-4 hover:underline"
+                className="text-sm text-[color:var(--umay-lagoon)] underline-offset-4 hover:underline"
               >
                 Open board
               </Link>
             </div>
-            <ul className="divide-y divide-[color:var(--bahay-sand-warm)]/40 rounded-xl bg-[color:var(--bahay-foam)]">
+            <ul className="divide-y divide-[color:var(--umay-sand-warm)]/40 rounded-xl bg-[color:var(--umay-foam)]">
               {recent.map((b) => (
                 <li
                   key={b.id}
@@ -105,11 +105,11 @@ export default async function DashboardPage() {
                 >
                   <div>
                     <p className="font-medium">{b.guest_name}</p>
-                    <p className="text-sm text-[color:var(--bahay-ink)]/60">
+                    <p className="text-sm text-[color:var(--umay-ink)]/60">
                       {formatStayRange(b.check_in, b.check_out)} · {b.status}
                     </p>
                   </div>
-                  <p className="text-sm font-medium text-[color:var(--bahay-lagoon-deep)]">
+                  <p className="text-sm font-medium text-[color:var(--umay-lagoon-deep)]">
                     {formatPhp(b.balance_due_centavos)} due
                   </p>
                 </li>
@@ -135,14 +135,14 @@ function Stat({
   detail: string;
 }) {
   return (
-    <div className="rounded-xl bg-[color:var(--bahay-foam)] p-5">
-      <p className="text-xs uppercase tracking-wide text-[color:var(--bahay-ink)]/45">
+    <div className="rounded-xl bg-[color:var(--umay-foam)] p-5">
+      <p className="text-xs uppercase tracking-wide text-[color:var(--umay-ink)]/45">
         {title}
       </p>
-      <p className="mt-2 font-[family-name:var(--font-display)] text-4xl text-[color:var(--bahay-lagoon-deep)]">
+      <p className="mt-2 font-[family-name:var(--font-display)] text-4xl text-[color:var(--umay-lagoon-deep)]">
         {value}
       </p>
-      <p className="mt-2 text-sm text-[color:var(--bahay-ink)]/70">{detail}</p>
+      <p className="mt-2 text-sm text-[color:var(--umay-ink)]/70">{detail}</p>
     </div>
   );
 }

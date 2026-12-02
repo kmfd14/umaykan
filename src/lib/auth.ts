@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { generateToken, hashToken } from "@/lib/secrets";
 import type { User, UserRole } from "@/lib/types";
 
-export const SESSION_COOKIE = "bahaylink_session";
+export const SESSION_COOKIE = "umaykan_session";
 const SESSION_DAYS = 30;
 
 type UserRow = User & { password_hash?: string };

@@ -22,7 +22,7 @@ export function MockScreenshot({
             {title}
           </span>
         </div>
-        <div className="min-h-[11rem] p-4 text-[color:var(--bahay-ink)]">
+        <div className="min-h-[11rem] p-4 text-[color:var(--umay-ink)]">
           {children}
         </div>
       </div>
@@ -38,7 +38,7 @@ export function MockScreenshot({
 export function MockBoardPreview() {
   return (
     <MockScreenshot
-      title="bahaylink.app/owner/board"
+      title="umaykan.ai/owner/board"
       caption="Reservation board — inquiry to check-out in one glance."
     >
       <div className="grid grid-cols-3 gap-2 text-[0.65rem]">
@@ -48,7 +48,7 @@ export function MockBoardPreview() {
               {col}
             </p>
             <div
-              className="sticky-note mb-2 bg-[color:var(--bahay-sand)]"
+              className="sticky-note mb-2 bg-[color:var(--umay-sand)]"
               style={{ transform: `rotate(${i % 2 ? 1.5 : -1.2}deg)` }}
             >
               <p className="font-medium">Guest {i + 1}</p>
@@ -56,7 +56,7 @@ export function MockBoardPreview() {
             </div>
             {i < 2 ? (
               <div
-                className="sticky-note bg-[color:var(--bahay-foam)]"
+                className="sticky-note bg-[color:var(--umay-foam)]"
                 style={{ transform: `rotate(${i % 2 ? -1 : 1}deg)` }}
               >
                 <p className="font-medium">Waitlist</p>
@@ -73,14 +73,14 @@ export function MockBoardPreview() {
 export function MockDashboardPreview() {
   return (
     <MockScreenshot
-      title="bahaylink.app/owner/dashboard"
+      title="umaykan.ai/owner/dashboard"
       caption="Today’s arrivals, departures, and open balances."
     >
       <div className="grid grid-cols-3 gap-2">
         {["Arrivals", "Departures", "Balances"].map((label, i) => (
           <div
             key={label}
-            className="rounded-xl bg-[color:var(--bahay-mist)] p-3"
+            className="rounded-xl bg-[color:var(--umay-mist)] p-3"
           >
             <p className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
               {label}
@@ -109,7 +109,7 @@ export function MockDashboardPreview() {
 export function MockAdminPreview() {
   return (
     <MockScreenshot
-      title="bahaylink.app/admin"
+      title="umaykan.ai/admin"
       caption="Onboard owners, rotate Make secrets, tune bot voice."
     >
       <div className="space-y-2 text-xs">
@@ -125,7 +125,7 @@ export function MockAdminPreview() {
             bl_••••••••
           </span>
         </div>
-        <div className="rounded-lg bg-[color:var(--bahay-mist)] p-3 leading-relaxed text-muted-foreground">
+        <div className="rounded-lg bg-[color:var(--umay-mist)] p-3 leading-relaxed text-muted-foreground">
           Personality: Warm Filipino-English. Confirm dates and pax before
           quoting.
         </div>
@@ -137,7 +137,7 @@ export function MockAdminPreview() {
 export function MockRatesPreview() {
   return (
     <MockScreenshot
-      title="bahaylink.app/owner/rates"
+      title="umaykan.ai/owner/rates"
       caption="Live pricelist your Facebook bot reads in Make."
     >
       <div className="space-y-2 text-xs">

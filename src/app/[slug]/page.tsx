@@ -282,7 +282,7 @@ export default async function ResortPublicPage({
               href="/"
               className="type-muted underline-offset-4 hover:underline"
             >
-              BahayLink
+              Umaykan
             </Link>
           </div>
         </div>

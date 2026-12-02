@@ -1,15 +1,22 @@
-/** Human-facing booking number shown on receipts (e.g. BL7K2M9Q). */
+/** 8-character alphanumeric booking reference (no ambiguous 0/O/1/I). */
+const BOOKING_REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 export function generateBookingNumber(): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let out = "BL";
-  for (let i = 0; i < 6; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)]!;
+  let out = "";
+  for (let i = 0; i < 8; i++) {
+    out += BOOKING_REF_ALPHABET[
+      Math.floor(Math.random() * BOOKING_REF_ALPHABET.length)
+    ]!;
   }
   return out;
 }
 
 export function normalizeBookingNumber(value: string): string {
   return value.trim().toUpperCase().replace(/[\s-]+/g, "");
+}
+
+export function isValidBookingNumber(value: string): boolean {
+  return /^[A-Z0-9]{8}$/.test(normalizeBookingNumber(value));
 }
 
 /** Last token of the guest name, trimmed and lowercased. */

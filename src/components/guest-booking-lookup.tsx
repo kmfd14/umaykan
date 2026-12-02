@@ -32,11 +32,12 @@ export function GuestBookingLookup({
         <Input
           id="booking_number"
           name="booking_number"
-          placeholder="e.g. BLREYES"
+          placeholder="8 characters · e.g. REYES7K2"
           defaultValue={hintBookingNumber}
           autoComplete="off"
           spellCheck={false}
-          className="font-mono uppercase"
+          maxLength={12}
+          className="font-mono uppercase tracking-widest"
           required
         />
       </div>
