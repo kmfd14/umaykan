@@ -12,7 +12,26 @@ function normalizeResort(row: Resort): Resort {
     webhook_secret_hash: row.webhook_secret_hash ?? "",
     bot_api_key_hash: row.bot_api_key_hash ?? "",
     active: Boolean(row.active ?? true),
+    terms_and_conditions: row.terms_and_conditions ?? "",
+    payment_instructions: row.payment_instructions ?? "",
   };
+}
+
+export async function updateResortPaymentProfile(
+  resortId: string,
+  input: { terms_and_conditions: string; payment_instructions: string },
+): Promise<void> {
+  await sql(
+    `update resort set
+      terms_and_conditions = $2,
+      payment_instructions = $3
+     where id = $1`,
+    [
+      resortId,
+      input.terms_and_conditions.trim(),
+      input.payment_instructions.trim(),
+    ],
+  );
 }
 
 export async function getResortBySlug(slug: string): Promise<Resort | null> {

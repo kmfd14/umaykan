@@ -18,9 +18,13 @@ import type { BookingWithMoney, Resort } from "@/lib/types";
 export function ConfirmationReceipt({
   booking,
   resort,
+  awaitingDeposit = false,
+  paymentQrId = null,
 }: {
   booking: BookingWithMoney;
   resort: Resort;
+  awaitingDeposit?: boolean;
+  paymentQrId?: string | null;
 }) {
   const paidConfirmed = booking.amount_paid_centavos > 0;
   const fullyPaid = booking.balance_due_centavos === 0;
@@ -28,7 +32,9 @@ export function ConfirmationReceipt({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 sm:px-6">
-      <p className="type-eyebrow text-primary">Booking confirmation</p>
+      <p className="type-eyebrow text-primary">
+        {awaitingDeposit ? "Deposit pending" : "Booking confirmation"}
+      </p>
 
       <Card className="mt-4 ring-foreground/8">
         <CardHeader className="border-b [.border-b]:pb-4">
@@ -42,19 +48,48 @@ export function ConfirmationReceipt({
               </CardDescription>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <Badge variant="secondary">{statusLabel(booking.status as BookingStatus)}</Badge>
+              <Badge variant="secondary">
+                {statusLabel(booking.status as BookingStatus)}
+              </Badge>
               {paidConfirmed ? (
                 <span className="stamp-settle inline-flex border-2 border-chart-4 px-2.5 py-1 font-heading text-xs font-medium tracking-wide text-chart-4 uppercase">
                   {fullyPaid ? "Paid · Confirmed" : "Deposit received"}
                 </span>
               ) : (
-                <Badge variant="destructive">Awaiting deposit</Badge>
+                <Badge variant="destructive">Awaiting owner confirm</Badge>
               )}
             </div>
           </div>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-6 pt-2">
+          {awaitingDeposit ? (
+            <section className="rounded-lg border border-dashed border-border bg-muted/40 px-4 py-4 text-sm leading-relaxed">
+              <p className="font-medium">Next step</p>
+              <p className="mt-2 text-muted-foreground">
+                Send the deposit using the instructions below. Your dates are on
+                hold as an inquiry until the owner confirms payment — then this
+                page becomes your reserved confirmation.
+              </p>
+              {resort.payment_instructions ? (
+                <p className="mt-3 whitespace-pre-wrap">
+                  {resort.payment_instructions}
+                </p>
+              ) : null}
+              {paymentQrId ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/media/${paymentQrId}`}
+                  alt="Payment QR"
+                  className="mx-auto mt-4 max-h-48 w-auto rounded-lg bg-white p-3 object-contain"
+                />
+              ) : null}
+              <p className="mt-3 type-muted">
+                Deposit due: {formatPhp(booking.deposit_amount_centavos)}
+              </p>
+            </section>
+          ) : null}
+
           <section className="flex flex-col gap-1">
             <p className="type-label">Guest</p>
             <p className="font-heading text-xl leading-snug tracking-tight">
@@ -107,6 +142,15 @@ export function ConfirmationReceipt({
               </span>
             </div>
           </section>
+
+          {awaitingDeposit && resort.terms_and_conditions ? (
+            <section className="flex flex-col gap-1">
+              <p className="type-label">Accepted terms</p>
+              <p className="max-h-40 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                {resort.terms_and_conditions}
+              </p>
+            </section>
+          ) : null}
 
           {booking.notes ? (
             <section className="flex flex-col gap-1">

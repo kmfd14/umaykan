@@ -22,6 +22,8 @@ Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 | Owner | `/owner/dashboard` |
 | Owner photos + landing preview | `/owner/media` |
 | Owner BIR seal | `/owner/bir` |
+| Owner terms & payment QR | `/owner/payment` |
+| Guest book hold (terms → QR) | `/{slug}/book` |
 
 ### Local seed accounts
 

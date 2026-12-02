@@ -57,7 +57,10 @@ export default async function ResortPublicPage({
     getBirSeal(resort.id),
   ]);
   const gallery = media.filter(
-    (m) => m.section !== "hero" && m.section !== "bir_seal",
+    (m) =>
+      m.section !== "hero" &&
+      m.section !== "bir_seal" &&
+      m.section !== "payment_qr",
   );
   const heroMedia = media.find((m) => m.section === "hero");
   const heroUrl = heroMedia
@@ -82,8 +85,16 @@ export default async function ResortPublicPage({
               A whole-house staycation made for barkada weekends — private
               water, long meals, and no hotel lobby energy.
             </p>
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" variant="secondary">
+                <Link href={`/${resort.slug}/book`}>Book this house</Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              >
                 <a href={resort.facebook_url} target="_blank" rel="noreferrer">
                   Message on Facebook
                 </a>

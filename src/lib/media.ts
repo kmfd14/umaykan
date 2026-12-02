@@ -30,13 +30,26 @@ export async function getMediaBytes(
 export async function getBirSeal(
   resortId: string,
 ): Promise<MediaAsset | null> {
+  return getMediaBySection(resortId, "bir_seal");
+}
+
+export async function getPaymentQr(
+  resortId: string,
+): Promise<MediaAsset | null> {
+  return getMediaBySection(resortId, "payment_qr");
+}
+
+async function getMediaBySection(
+  resortId: string,
+  section: MediaSection,
+): Promise<MediaAsset | null> {
   const rows = await sql<MediaAsset>(
     `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at
      from media_assets
-     where resort_id = $1 and section = 'bir_seal'
+     where resort_id = $1 and section = $2
      order by created_at desc
      limit 1`,
-    [resortId],
+    [resortId, section],
   );
   return rows[0] ?? null;
 }
@@ -55,10 +68,10 @@ export async function createMediaAsset(input: {
   if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_BYTES) {
     throw Object.assign(new Error("file_too_large"), { status: 400 });
   }
-  if (input.section === "bir_seal") {
+  if (input.section === "bir_seal" || input.section === "payment_qr") {
     await sql(
-      `delete from media_assets where resort_id = $1 and section = 'bir_seal'`,
-      [input.resortId],
+      `delete from media_assets where resort_id = $1 and section = $2`,
+      [input.resortId, input.section],
     );
   }
   const id = `media_${nanoid(10)}`;

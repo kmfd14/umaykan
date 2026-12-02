@@ -4,7 +4,10 @@ import { refresh } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createMediaAsset, deleteMediaAsset } from "@/lib/media";
 import { createRateItem, deactivateRateItem } from "@/lib/rates";
-import { getResortForOwner } from "@/lib/resorts";
+import {
+  getResortForOwner,
+  updateResortPaymentProfile,
+} from "@/lib/resorts";
 
 export async function actionCreateRate(formData: FormData) {
   const user = await requireRole(["owner"]);
@@ -47,7 +50,11 @@ export async function actionUploadMedia(formData: FormData) {
     return { ok: false as const, error: "Choose an image file" };
   }
   const section = String(formData.get("section") ?? "facility");
-  if (!["hero", "room", "facility", "other", "bir_seal"].includes(section)) {
+  if (
+    !["hero", "room", "facility", "other", "bir_seal", "payment_qr"].includes(
+      section,
+    )
+  ) {
     return { ok: false as const, error: "Invalid section" };
   }
   try {
@@ -59,7 +66,8 @@ export async function actionUploadMedia(formData: FormData) {
         | "room"
         | "facility"
         | "other"
-        | "bir_seal",
+        | "bir_seal"
+        | "payment_qr",
       title: String(formData.get("title") ?? ""),
       caption: String(formData.get("caption") ?? ""),
       contentType: file.type || "image/jpeg",
@@ -79,6 +87,24 @@ export async function actionUploadBirSeal(formData: FormData) {
   formData.set("section", "bir_seal");
   formData.set("title", String(formData.get("title") ?? "BIR seal"));
   return actionUploadMedia(formData);
+}
+
+export async function actionUploadPaymentQr(formData: FormData) {
+  formData.set("section", "payment_qr");
+  formData.set("title", String(formData.get("title") ?? "Payment QR"));
+  return actionUploadMedia(formData);
+}
+
+export async function actionSavePaymentProfile(formData: FormData) {
+  const user = await requireRole(["owner"]);
+  const resort = await getResortForOwner(user.id);
+  if (!resort) return { ok: false as const, error: "No resort" };
+  await updateResortPaymentProfile(resort.id, {
+    terms_and_conditions: String(formData.get("terms") ?? ""),
+    payment_instructions: String(formData.get("instructions") ?? ""),
+  });
+  refresh();
+  return { ok: true as const };
 }
 
 export async function actionDeleteMedia(mediaId: string) {

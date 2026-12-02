@@ -30,6 +30,8 @@ export type Resort = {
   webhook_secret_hash: string;
   bot_api_key_hash: string;
   active: boolean;
+  terms_and_conditions: string;
+  payment_instructions: string;
   created_at: string;
 };
 
@@ -87,7 +89,7 @@ export type RateItem = {
 export type MediaAsset = {
   id: string;
   resort_id: string;
-  section: "hero" | "room" | "facility" | "other" | "bir_seal";
+  section: "hero" | "room" | "facility" | "other" | "bir_seal" | "payment_qr";
   title: string;
   caption: string;
   content_type: string;

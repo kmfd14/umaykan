@@ -82,6 +82,8 @@ export async function getResort(): Promise<Resort> {
     webhook_secret_hash: row.webhook_secret_hash ?? "",
     bot_api_key_hash: row.bot_api_key_hash ?? "",
     active: Boolean(row.active ?? true),
+    terms_and_conditions: row.terms_and_conditions ?? "",
+    payment_instructions: row.payment_instructions ?? "",
   };
 }
 
@@ -261,6 +263,114 @@ export async function createBookingFromWebhook(
 
   const booking = (await getBookingById(id))!;
   return { booking, created: true };
+}
+
+export async function createGuestHold(input: {
+  resortId: string;
+  guest_name: string;
+  guest_phone: string;
+  check_in: string;
+  check_out: string;
+  guests_count: number;
+  total_amount: number;
+  deposit_amount: number;
+  notes?: string;
+}): Promise<BookingWithMoney> {
+  await ensureSeeded();
+  if (!input.guest_name.trim()) {
+    throw Object.assign(new Error("guest_name required"), { status: 400 });
+  }
+  if (input.check_out <= input.check_in) {
+    throw Object.assign(new Error("check_out must be after check_in"), {
+      status: 400,
+    });
+  }
+  if (input.deposit_amount <= 0 || input.total_amount <= 0) {
+    throw Object.assign(new Error("amounts must be > 0"), { status: 400 });
+  }
+  if (input.deposit_amount > input.total_amount) {
+    throw Object.assign(new Error("deposit cannot exceed total"), {
+      status: 400,
+    });
+  }
+
+  const overlap = await sql<{ id: string }>(
+    `select id from bookings
+     where resort_id = $1
+       and status not in ('cancelled', 'checked_out')
+       and check_in < $3
+       and check_out > $2
+     limit 1`,
+    [input.resortId, input.check_in, input.check_out],
+  );
+  if (overlap[0]) {
+    throw Object.assign(new Error("dates_overlap_existing_booking"), {
+      status: 409,
+    });
+  }
+
+  const id = `bk_${nanoid(10)}`;
+  const token = nanoid(16);
+  await sql(
+    `insert into bookings (
+      id, resort_id, public_token, status, guest_name, guest_phone,
+      guest_facebook_name, check_in, check_out, guests_count, unit_label,
+      total_amount_centavos, deposit_amount_centavos, notes, source,
+      external_ref, board_order
+    ) values ($1,$2,$3,'inquiry',$4,$5,'',$6,$7,$8,'Whole villa',$9,$10,$11,'web',null,$12)`,
+    [
+      id,
+      input.resortId,
+      token,
+      input.guest_name.trim(),
+      input.guest_phone.trim(),
+      input.check_in,
+      input.check_out,
+      input.guests_count,
+      pesosToCentavos(input.total_amount),
+      pesosToCentavos(input.deposit_amount),
+      input.notes?.trim() || "Awaiting owner deposit confirmation",
+      Date.now() % 100000,
+    ],
+  );
+  return (await getBookingById(id))!;
+}
+
+/** Owner marks initial deposit received → reserved + cleared ledger line. */
+export async function confirmDepositPayment(
+  bookingId: string,
+  method = "gcash",
+): Promise<BookingWithMoney> {
+  await ensureSeeded();
+  const current = await getBookingById(bookingId);
+  if (!current) {
+    throw Object.assign(new Error("Booking not found"), { status: 404 });
+  }
+  if (current.status !== "inquiry") {
+    throw Object.assign(new Error("Only inquiry holds await deposit"), {
+      status: 400,
+    });
+  }
+  if (current.deposit_amount_centavos <= 0) {
+    throw Object.assign(new Error("No deposit amount set"), { status: 400 });
+  }
+  if (current.amount_paid_centavos > 0) {
+    throw Object.assign(new Error("Deposit already recorded"), { status: 409 });
+  }
+
+  await sql(
+    `insert into ledger_entries (
+      id, booking_id, kind, label, amount_centavos, status, paid_at, method
+    ) values ($1,$2,'deposit','Initial deposit',$3,'cleared', now(), $4)`,
+    [nanoid(12), bookingId, current.deposit_amount_centavos, method],
+  );
+  await sql(
+    `update bookings set status = 'reserved', updated_at = now(),
+      notes = case when notes = 'Awaiting owner deposit confirmation' then '' else notes end
+     where id = $1`,
+    [bookingId],
+  );
+  return (await getBookingById(bookingId))!;
 }
 
 export async function updateBookingStatus(

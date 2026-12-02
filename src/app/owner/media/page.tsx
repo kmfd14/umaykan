@@ -21,7 +21,9 @@ export default async function OwnerMediaPage() {
     );
   }
   const assets = await listMediaAssets(resort.id);
-  const galleryAssets = assets.filter((a) => a.section !== "bir_seal");
+  const galleryAssets = assets.filter(
+    (a) => a.section !== "bir_seal" && a.section !== "payment_qr",
+  );
 
   return (
     <div className="min-h-full bg-[color:var(--bahay-mist)]">

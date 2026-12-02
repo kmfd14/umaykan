@@ -9,203 +9,160 @@ import {
   MockDashboardPreview,
   MockRatesPreview,
 } from "@/components/mock-screenshot";
-import { ParallaxHero } from "@/components/parallax-hero";
 import { Reveal } from "@/components/reveal";
-import { DEMO_CONFIRMATION_TOKEN, DEMO_SLUG } from "@/lib/seed";
+import { DEMO_SLUG } from "@/lib/seed";
 
 const showLocalSamples = !Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
 );
 
-const STEPS = [
-  {
-    title: "Guest chats on Facebook",
-    body: "Your Make bot answers availability in your voice, quotes live rates, and collects the deposit proof.",
-  },
-  {
-    title: "Payment lands in BahayLink",
-    body: "A confirmed webhook creates the booking, ledger line, and a shareable confirmation link for the guest.",
-  },
-  {
-    title: "Owners run the house",
-    body: "Board, arrivals, balances, photos, and BIR seal — one console per resort, no marketplace noise.",
-  },
-];
-
-const ABOUT = [
-  {
-    title: "Not a marketplace",
-    body: "BahayLink is ops software for your clients. Guests never browse a catalog of other villas here.",
-  },
-  {
-    title: "Built for PH stays",
-    body: "Pesos, Asia/Manila calendars, GCash-friendly ledgers, and Facebook-first guest habits.",
-  },
-  {
-    title: "You keep the relationship",
-    body: "Platform admins onboard resorts and tune bot personality. Owners own pricing and property photos.",
-  },
-];
-
 export default async function HomePage() {
   await connection();
 
   return (
-    <main className="flex flex-1 flex-col">
-      <ParallaxHero backgroundUrl="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2400&q=80">
-        <div className="mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-end px-6 pb-16 pt-24 text-white md:pb-24">
+    <main className="flex flex-1 flex-col bg-[color:var(--bahay-ink)] text-white">
+      {/* Product shell — deliberately not a villa hero */}
+      <header className="border-b border-white/10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <p className="font-heading text-xl tracking-tight">BahayLink</p>
+          <nav className="flex items-center gap-4 text-sm text-white/70">
+            {showLocalSamples ? (
+              <Link
+                href={`/${DEMO_SLUG}`}
+                className="hover:text-white underline-offset-4 hover:underline"
+              >
+                Sample resort
+              </Link>
+            ) : null}
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/login">Login</Link>
+            </Button>
+          </nav>
+        </div>
+      </header>
+
+      <section className="relative overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            background:
+              "radial-gradient(700px 320px at 15% 20%, rgba(232,213,168,0.35), transparent), radial-gradient(600px 280px at 85% 0%, rgba(11,110,107,0.45), transparent)",
+          }}
+          aria-hidden
+        />
+        <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:py-28">
           <Reveal>
-            <p className="mb-4 text-[0.7rem] font-medium tracking-[0.28em] text-secondary uppercase">
-              Philippines home resorts
+            <p className="text-[0.7rem] font-medium tracking-[0.28em] text-[color:var(--bahay-sand)] uppercase">
+              Platform for operators
             </p>
-            <h1 className="max-w-3xl font-heading text-5xl leading-[1.02] tracking-tight text-white md:text-7xl">
-              BahayLink
+            <h1 className="mt-4 max-w-xl font-heading text-5xl leading-[1.05] tracking-tight md:text-6xl">
+              BahayLink runs the ops behind Facebook bookings
             </h1>
-            <p className="mt-5 max-w-xl font-heading text-2xl leading-snug tracking-tight text-secondary md:text-3xl">
-              Booking ops for private-pool stays — not another marketplace.
-            </p>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/90 md:text-lg">
-              Confirmation links for guests. Boards and peso ledgers for owners.
-              Live rates and personality for your Facebook bot.
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">
+              A multi-tenant console for Philippine home resorts — not a guest
+              marketplace. You onboard clients; each business gets its own
+              public page, rates, terms, payment QR, and confirmation links.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" variant="secondary">
+                <Link href="/login">Open console</Link>
+              </Button>
               {showLocalSamples ? (
-                <>
-                  <Button asChild size="lg" variant="secondary">
-                    <Link href={`/${DEMO_SLUG}`}>See sample resort</Link>
-                  </Button>
-                  <Button
-                    asChild
-                    size="lg"
-                    variant="outline"
-                    className="border-white/70 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                  >
-                    <Link href={`/b/${DEMO_CONFIRMATION_TOKEN}`}>
-                      Sample confirmation
-                    </Link>
-                  </Button>
-                </>
-              ) : (
-                <Button asChild size="lg" variant="secondary">
-                  <Link href="/login">Operator login</Link>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Link href={`/${DEMO_SLUG}`}>View a resort site</Link>
                 </Button>
-              )}
+              ) : null}
+            </div>
+          </Reveal>
+          <Reveal variant="right" delayMs={80}>
+            <div className="rounded-3xl border border-white/15 bg-white/5 p-3 backdrop-blur-sm">
+              <MockDashboardPreview />
             </div>
           </Reveal>
         </div>
-      </ParallaxHero>
+      </section>
 
-      <section className="landing-band px-6 py-14 md:py-16">
-        <div className="mx-auto max-w-5xl">
+      <section className="bg-[color:var(--bahay-mist)] px-6 py-16 text-[color:var(--bahay-ink)]">
+        <div className="mx-auto max-w-6xl">
           <Reveal>
-            <p className="type-eyebrow text-primary">How it flows</p>
+            <p className="type-eyebrow text-primary">Product surface</p>
             <h2 className="type-title mt-3 max-w-2xl">
-              From Facebook chat to check-out without losing the tropa energy
+              Software for the people who own the houses
             </h2>
-          </Reveal>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
-            {STEPS.map((step, i) => (
-              <Reveal key={step.title} delayMs={i * 90}>
-                <p className="font-heading text-5xl text-primary/55">{i + 1}</p>
-                <h3 className="mt-2 font-heading text-xl">{step.title}</h3>
-                <p className="mt-3 text-base leading-relaxed text-foreground/75">
-                  {step.body}
-                </p>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-6 py-14 md:py-16">
-        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-2">
-          <Reveal variant="left">
-            <p className="type-eyebrow text-primary">Owner console</p>
-            <h2 className="type-title mt-3">
-              A modern ops desk that still feels like a bahay
-            </h2>
-            <p className="type-body mt-4 text-muted-foreground text-lg">
-              Arrivals today, sticky-note boards, and live rates your Make
-              scenario reads — scroll to watch the panels ease into place.
-            </p>
-            <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
-              <li>· Manila-dated arrivals and open balances</li>
-              <li>· Post-it board from inquiry → check-out</li>
-              <li>· Photo gallery + BIR seal for the public page</li>
-            </ul>
-          </Reveal>
-          <div className="grid gap-6">
-            <Reveal variant="right" delayMs={40}>
-              <div className="float-soft">
-                <MockDashboardPreview />
-              </div>
-            </Reveal>
-            <Reveal variant="right" delayMs={120}>
-              <MockBoardPreview />
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-band px-6 py-14 md:py-16">
-        <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-2">
-          <Reveal variant="left" className="order-2 space-y-6 lg:order-1">
-            <MockRatesPreview />
-            <MockAdminPreview />
-          </Reveal>
-          <Reveal variant="right" className="order-1 lg:order-2">
-            <p className="type-eyebrow text-primary">Admin + Make</p>
-            <h2 className="type-title mt-3">
-              You onboard the client. The bot speaks their house.
-            </h2>
-            <p className="type-body mt-4 text-muted-foreground text-lg">
-              Platform admins create owners, attach resorts, rotate webhook
-              secrets, and write presentation notes — dense ops UI that still
-              breathes.
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+              Guests land on each resort’s own URL. This homepage is the
+              BahayLink product — boards, ledgers, Make APIs, and admin
+              onboarding.
             </p>
           </Reveal>
-        </div>
-      </section>
-
-      <section className="px-6 py-14 md:py-16">
-        <div className="mx-auto max-w-5xl">
-          <Reveal>
-            <p className="type-eyebrow text-primary">About BahayLink</p>
-            <h2 className="type-title mt-3">What this platform is for</h2>
-          </Reveal>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {ABOUT.map((item, i) => (
-              <Reveal key={item.title} delayMs={i * 80} variant="scale">
-                <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
-                  <h3 className="font-heading text-xl">{item.title}</h3>
-                  <p className="mt-3 text-base leading-relaxed text-foreground/75">
-                    {item.body}
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {[
+              {
+                title: "Per-resort sites",
+                body: "Each client gets /{slug} with gallery, rates, BIR seal, terms, and a book flow that waits for deposit confirmation.",
+              },
+              {
+                title: "Owner console",
+                body: "Dashboard, sticky board, accounting, pricelist, photos, payment QR, and deposit confirmation.",
+              },
+              {
+                title: "Make-ready APIs",
+                body: "Rates, bot personality, and payment-confirmed webhooks — secrets hashed per resort.",
+              },
+            ].map((card, i) => (
+              <Reveal key={card.title} delayMs={i * 70} variant="scale">
+                <div className="h-full rounded-2xl border border-border/70 bg-card p-6">
+                  <h3 className="font-heading text-xl text-accent-foreground">
+                    {card.title}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-foreground/75">
+                    {card.body}
                   </p>
                 </div>
               </Reveal>
             ))}
           </div>
-          <Reveal delayMs={120}>
-            <p className="type-body mt-10 max-w-3xl text-muted-foreground text-lg">
-              Built around Silong-style private pools in Sta. Rosa — whole-house
-              tropa bookings, grill yards, and quiet cul-de-sacs — then scaled
-              for every home resort you onboard.
-            </p>
+        </div>
+      </section>
+
+      <section className="bg-[color:var(--bahay-foam)] px-6 py-16 text-[color:var(--bahay-ink)]">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
+          <Reveal variant="left">
+            <MockBoardPreview />
+          </Reveal>
+          <Reveal variant="right" delayMs={60}>
+            <MockRatesPreview />
+          </Reveal>
+          <Reveal variant="left" delayMs={40} className="lg:col-span-2">
+            <div className="grid gap-8 lg:grid-cols-2">
+              <MockAdminPreview />
+              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-[color:var(--bahay-mist)] p-8">
+                <p className="type-eyebrow text-primary">Deposit-first holds</p>
+                <h2 className="type-title mt-3">
+                  Guests accept terms, pay via QR, owners confirm
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                  Before a stay is reserved, the resort shows its own terms and
+                  payment QR. The hold sits in Inquiry until the owner confirms
+                  the initial deposit — then BahayLink issues the confirmation
+                  link and ledger line.
+                </p>
+              </div>
+            </div>
           </Reveal>
         </div>
       </section>
 
-      <footer className="mt-auto border-t border-border/60 px-6 py-8">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-heading text-lg">BahayLink</p>
-            <p className="type-muted">PH home-resort booking ops</p>
-          </div>
-          <Link
-            href="/login"
-            className="type-muted underline-offset-4 hover:text-foreground hover:underline"
-          >
-            Login
+      <footer className="mt-auto border-t border-white/10 px-6 py-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-sm text-white/60">
+          <p className="font-heading text-base text-white">BahayLink</p>
+          <Link href="/login" className="hover:text-white underline-offset-4 hover:underline">
+            Operator login
           </Link>
         </div>
       </footer>

@@ -11,6 +11,8 @@ export const RESERVED_SLUGS = new Set([
   "media",
   "rates",
   "bir",
+  "book",
+  "payment",
   "_next",
   "favicon.ico",
   "assets",

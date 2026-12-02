@@ -8,6 +8,12 @@ export const DEMO_CONFIRMATION_TOKEN = "demo-silong-reyes";
 export const DEMO_REVIEW_TOKEN = "demo-silong-santos";
 export const DEMO_SLUG = "silong-private-pool";
 
+const DEFAULT_TERMS = `1. A deposit is required to hold your dates. The booking is reserved only after the owner confirms payment.
+2. Quiet hours after 10:00 PM for neighbors.
+3. Maximum occupancy must match the booked rate.
+4. Damage or missing items may be charged to the guest.
+5. Cancellations follow the house policy confirmed in Facebook chat.`;
+
 const isPublishedHost = Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
 );
@@ -93,6 +99,7 @@ async function ensureUsersAndSilong(): Promise<void> {
     }
     await ensureRates(DEMO_RESORT_ID);
     await ensureLocalBotHashes(DEMO_RESORT_ID);
+    await ensurePaymentCopy(DEMO_RESORT_ID);
     return;
   }
 
@@ -104,8 +111,9 @@ async function ensureUsersAndSilong(): Promise<void> {
       id, name, tagline, description, location_label, facebook_url,
       contact_phone, hero_image_url, currency, timezone,
       owner_user_id, slug, bot_personality, bot_presentation_notes,
-      webhook_secret_hash, bot_api_key_hash, active
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true)`,
+      webhook_secret_hash, bot_api_key_hash, active,
+      terms_and_conditions, payment_instructions
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true,$15,$16)`,
     [
       DEMO_RESORT_ID,
       "Silong Private Pool",
@@ -121,10 +129,13 @@ async function ensureUsersAndSilong(): Promise<void> {
       "Present as a private-pool whole-house staycation in Sta. Rosa — tropa-friendly, not hotel.",
       webhookHash,
       botHash,
+      DEFAULT_TERMS,
+      "Send the deposit via GCash using the QR below. Keep your reference number. The owner will confirm receipt before the booking is reserved.",
     ],
   );
 
   await ensureRates(DEMO_RESORT_ID);
+  await ensurePaymentCopy(DEMO_RESORT_ID);
   if (!isPublishedHost) {
     await seedBookings();
   }
@@ -153,6 +164,20 @@ async function scrubPublishedDemoBookings(): Promise<void> {
     `delete from bookings
      where source = 'seed' or public_token = any($1::text[])`,
     [demoTokens],
+  );
+}
+
+async function ensurePaymentCopy(resortId: string): Promise<void> {
+  await sql(
+    `update resort set
+      terms_and_conditions = case when coalesce(terms_and_conditions, '') = '' then $2 else terms_and_conditions end,
+      payment_instructions = case when coalesce(payment_instructions, '') = '' then $3 else payment_instructions end
+     where id = $1`,
+    [
+      resortId,
+      DEFAULT_TERMS,
+      "Send the deposit via GCash using the QR below. Keep your reference number. The owner will confirm receipt before the booking is reserved.",
+    ],
   );
 }
 

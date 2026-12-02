@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ConfirmationReceipt } from "@/components/confirmation-receipt";
 import { ReviewForm } from "@/components/review-form";
 import { getBookingByToken } from "@/lib/bookings";
+import { getPaymentQr } from "@/lib/media";
 import {
   getReviewEligibility,
   getReviewForBooking,
@@ -20,15 +21,26 @@ export default async function ConfirmationPage({
   const result = await getBookingByToken(token);
   if (!result) notFound();
 
-  const review = await getReviewForBooking(result.booking.id);
+  const [review, paymentQr] = await Promise.all([
+    getReviewForBooking(result.booking.id),
+    getPaymentQr(result.booking.resort_id),
+  ]);
   const eligibility = getReviewEligibility({
     status: result.booking.status,
     review,
   });
+  const awaitingDeposit =
+    result.booking.status === "inquiry" &&
+    result.booking.amount_paid_centavos === 0;
 
   return (
     <div className="flex flex-1 flex-col">
-      <ConfirmationReceipt booking={result.booking} resort={result.resort} />
+      <ConfirmationReceipt
+        booking={result.booking}
+        resort={result.resort}
+        awaitingDeposit={awaitingDeposit}
+        paymentQrId={paymentQr?.id ?? null}
+      />
       {eligibility === "open" ? (
         <div className="mx-auto w-full max-w-lg px-4 pb-16">
           <ReviewForm token={token} />

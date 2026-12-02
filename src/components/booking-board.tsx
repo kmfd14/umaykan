@@ -1,7 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { moveBookingStatus } from "@/app/actions";
+import { toast } from "sonner";
+import { actionConfirmDeposit, moveBookingStatus } from "@/app/actions";
 import { BOARD_COLUMNS, type BookingStatus } from "@/lib/booking-status";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
@@ -72,8 +73,28 @@ export function BookingBoard({
                       {booking.guests_count} pax · {booking.unit_label}
                     </p>
                     <p className="mt-2 text-sm font-medium text-[color:var(--bahay-lagoon-deep)]">
-                      Balance {formatPhp(booking.balance_due_centavos)}
+                      {booking.status === "inquiry"
+                        ? `Deposit ${formatPhp(booking.deposit_amount_centavos)}`
+                        : `Balance ${formatPhp(booking.balance_due_centavos)}`}
                     </p>
+                    {booking.status === "inquiry" &&
+                    booking.amount_paid_centavos === 0 ? (
+                      <button
+                        type="button"
+                        className="mt-3 w-full rounded bg-[color:var(--bahay-lagoon)] px-2 py-1.5 text-xs font-medium text-white"
+                        onClick={() => {
+                          startTransition(async () => {
+                            const result = await actionConfirmDeposit(
+                              booking.id,
+                            );
+                            if (!result.ok) toast.error(result.error);
+                            else toast.success("Deposit confirmed · reserved");
+                          });
+                        }}
+                      >
+                        Confirm deposit received
+                      </button>
+                    ) : null}
                     <label className="mt-3 block text-[10px] uppercase tracking-wide text-[color:var(--bahay-ink)]/45">
                       Move to
                       <select
