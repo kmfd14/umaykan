@@ -35,9 +35,29 @@ Booking references are **8 alphanumeric characters** (e.g. local demo `REYES7K2`
 
 Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (no local defaults). Per-resort bot API keys and webhook secrets are generated in **Admin → resort → Secrets** (shown once).
 
+### Backend (Supabase Postgres)
+
+Locally the app uses in-process **PGlite** when no remote URL is set. For a real backend, create a Supabase project and set:
+
+| Secret | Purpose |
+| --- | --- |
+| `SUPABASE_DB_URL` | Transaction pooler URI (Dashboard → Connect → Transaction pooler, port `6543`) |
+| `SUPABASE_DB_URL_UNPOOLED` | Session / direct URI for migrations (port `5432`) |
+| `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | First platform admin on published hosts |
+
+Then run migrations once against the unpooled URL:
+
+```bash
+SUPABASE_DB_URL_UNPOOLED='postgresql://…' SUPABASE_DB_URL='postgresql://…' npm run build
+```
+
+Or paste each file under `migrations/` (in order) into the Supabase SQL editor. Details: `docs/supabase-setup.md`.
+
+MCP OAuth is optional. This Cloud Agent path does not need the Supabase MCP sign-in link; the connection string is enough.
+
 ### Email invites (Resend)
 
-Creating an owner generates a temporary password and sends it with Resend when `RESEND_API_KEY` is set. Optional `RESEND_FROM_EMAIL` (e.g. `Umaykan <noreply@yourdomain.com>`). Without the key, local/dev shows the temp password once in the admin toast.
+Creating an owner generates a temporary password and sends it with Resend when `RESEND_API_KEY` is set. Optional `RESEND_FROM_EMAIL` (e.g. `Umaykan <noreply@yourdomain.com>`). Get a key at [resend.com/api-keys](https://resend.com/api-keys). Without the key, local/dev shows the temp password once in the admin toast.
 
 ## Make integrations
 
@@ -80,7 +100,7 @@ Local-only seed bookings and guessable demo confirmation tokens are not created 
 
 ## Stack
 
-Next.js · TypeScript · Tailwind · shadcn/ui · Postgres (PGlite locally) · email/password sessions · scrypt passwords · hashed bot/webhook secrets
+Next.js · TypeScript · Tailwind · shadcn/ui · Postgres (PGlite locally, Supabase remotely) · Resend · email/password sessions · scrypt passwords · hashed bot/webhook secrets
 
 Specs: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/2026-12-01-bahaylink-multitenant.md`.
 

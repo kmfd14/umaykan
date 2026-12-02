@@ -1,7 +1,10 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
-const url = process.env.DATABASE_URL?.trim() ?? "";
+const url =
+  process.env.SUPABASE_DB_URL?.trim() ||
+  process.env.DATABASE_URL?.trim() ||
+  "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
@@ -10,8 +13,17 @@ if (url === "" || files.length === 0) {
   process.exit(0);
 }
 
+const connectionString =
+  process.env.SUPABASE_DB_URL_UNPOOLED?.trim() ||
+  process.env.DATABASE_URL_UNPOOLED?.trim() ||
+  url;
+const looksLikeSupabase =
+  /supabase\.(co|com)/i.test(connectionString) ||
+  Boolean(process.env.SUPABASE_DB_URL?.trim());
+
 const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
+  connectionString,
+  ssl: looksLikeSupabase ? { rejectUnauthorized: false } : undefined,
 });
 await client.connect();
 try {

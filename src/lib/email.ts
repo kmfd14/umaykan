@@ -32,9 +32,9 @@ export async function sendOwnerInviteEmail(input: {
     };
   }
 
-  try {
-    const resend = new Resend(apiKey);
-    const { data, error } = await resend.emails.send({
+  const resend = new Resend(apiKey);
+  const { data, error } = await resend.emails.send(
+    {
       from: fromAddress(),
       to: input.to,
       subject: "Your Umaykan owner account",
@@ -59,17 +59,16 @@ export async function sendOwnerInviteEmail(input: {
         <p>Please sign in and change this password after your first login.</p>
         <p>- Umaykan</p>
       `,
-    });
-    if (error) {
-      return { ok: false, error: error.message };
-    }
-    return { ok: true, mode: "resend", id: data?.id ?? "" };
-  } catch (e) {
-    return {
-      ok: false,
-      error: e instanceof Error ? e.message : "Email send failed",
-    };
+    },
+    {
+      // Prevents duplicate invites if the admin action retries.
+      idempotencyKey: `owner-invite/${input.to.toLowerCase()}`,
+    },
+  );
+  if (error) {
+    return { ok: false, error: error.message };
   }
+  return { ok: true, mode: "resend", id: data?.id ?? "" };
 }
 
 function escapeHtml(value: string): string {
