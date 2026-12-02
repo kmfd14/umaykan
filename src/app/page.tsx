@@ -21,7 +21,7 @@ export default async function HomePage() {
 
   return (
     <main className="flex flex-1 flex-col bg-umay-ink text-white">
-      {/* Product shell — deliberately not a villa hero */}
+      {/* Product shell: deliberately not a villa hero */}
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <p className="font-heading text-xl tracking-tight">Umaykan</p>
@@ -65,9 +65,9 @@ export default async function HomePage() {
               Umaykan runs the ops behind Facebook bookings
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">
-              From Tagalog <em>umaykan</em> — “come over.” Ops software for
+              From Tagalog <em>umaykan</em> (“come over”). Ops software for
               Philippine home resorts that sell on Facebook: each client gets a
-              public page, rates, terms, payment QR, and confirmation links —
+              public page, rates, terms, payment QR, and confirmation links,
               not a guest marketplace.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -103,7 +103,7 @@ export default async function HomePage() {
             </h2>
             <p className="mt-3 max-w-2xl text-base text-muted-foreground">
               Guests land on each resort’s own URL. This homepage is the
-              Umaykan product — boards, ledgers, Make APIs, and admin
+              Umaykan product: boards, ledgers, Make APIs, and admin
               onboarding.
             </p>
           </Reveal>
@@ -119,7 +119,7 @@ export default async function HomePage() {
               },
               {
                 title: "Make-ready APIs",
-                body: "Rates, bot personality, and payment-confirmed webhooks — secrets hashed per resort.",
+                body: "Rates, bot personality, and payment-confirmed webhooks, with secrets hashed per resort.",
               },
             ].map((card, i) => (
               <Reveal key={card.title} delayMs={i * 70} variant="scale">
@@ -156,7 +156,7 @@ export default async function HomePage() {
                 <p className="mt-4 text-base leading-relaxed text-muted-foreground">
                   Before a stay is reserved, the resort shows its own terms and
                   payment QR. The hold sits in Inquiry until the owner confirms
-                  the initial deposit — then Umaykan issues the confirmation
+                  the initial deposit. Then Umaykan issues the confirmation
                   link and ledger line.
                 </p>
               </div>

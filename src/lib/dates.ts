@@ -1,12 +1,32 @@
 export function formatStayRange(checkIn: string, checkOut: string): string {
   const start = parseManilaDate(checkIn);
   const end = parseManilaDate(checkOut);
-  const fmt = new Intl.DateTimeFormat("en-PH", {
+  const sameYear =
+    start.toLocaleString("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+    }) ===
+    end.toLocaleString("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+    });
+
+  const dayMonth = new Intl.DateTimeFormat("en-PH", {
     month: "short",
     day: "numeric",
     timeZone: "Asia/Manila",
   });
-  return `${fmt.format(start)} – ${fmt.format(end)}`;
+  const withYear = new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "Asia/Manila",
+  });
+
+  if (sameYear) {
+    return `${dayMonth.format(start)} to ${withYear.format(end)}`;
+  }
+  return `${withYear.format(start)} to ${withYear.format(end)}`;
 }
 
 export function nightsBetween(checkIn: string, checkOut: string): number {

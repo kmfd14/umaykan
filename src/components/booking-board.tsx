@@ -34,7 +34,7 @@ export function BookingBoard({
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-umay-ink/70">
-          Drag is click-to-move for Slice 1 — pick the next column on each sticky.
+          Drag is click-to-move for Slice 1. Pick the next column on each sticky.
         </p>
         {pending ? (
           <span className="text-xs text-umay-lagoon">Saving…</span>

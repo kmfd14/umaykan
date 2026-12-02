@@ -45,10 +45,10 @@ export default async function AdminResortsPage() {
                 <TableRow key={r.id}>
                   <TableCell className="text-base">{r.name}</TableCell>
                   <TableCell className="max-w-[16rem] truncate text-sm text-muted-foreground">
-                    {r.location_label || "—"}
+                    {r.location_label || "-"}
                   </TableCell>
                   <TableCell className="font-mono text-sm">
-                    /{r.slug ?? "—"}
+                    /{r.slug ?? "-"}
                   </TableCell>
                   <TableCell>
                     <Badge variant={r.active ? "secondary" : "outline"}>

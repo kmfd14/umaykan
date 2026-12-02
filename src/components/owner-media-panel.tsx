@@ -96,7 +96,7 @@ export function OwnerMediaPanel({ assets }: { assets: MediaAsset[] }) {
 
       {assets.length === 0 ? (
         <p className="type-muted rounded-2xl border border-dashed border-border/80 bg-card/60 p-6">
-          No photos yet — upload a facility or room shot. They appear in the
+          No photos yet. Upload a facility or room shot. They appear in the
           landing preview above.
         </p>
       ) : (

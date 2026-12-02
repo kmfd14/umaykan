@@ -1,6 +1,6 @@
 # Umaykan
 
-**Umaykan** (Tagalog: *come over* / *come here*) — multi-tenant booking ops for Philippine home resorts that sell on Facebook, not an Airbnb marketplace. Future home: `umaykan.ai`. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
+**Umaykan** (Tagalog: *come over* / *come here*) is multi-tenant booking ops for Philippine home resorts that sell on Facebook, not an Airbnb marketplace. Future home: `umaykan.ai`. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
 
 ## Run locally
 

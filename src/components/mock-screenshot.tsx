@@ -39,7 +39,7 @@ export function MockBoardPreview() {
   return (
     <MockScreenshot
       title="umaykan.ai/owner/board"
-      caption="Reservation board — inquiry to check-out in one glance."
+      caption="Reservation board: inquiry to check-out in one glance."
     >
       <div className="grid grid-cols-3 gap-2 text-[0.65rem]">
         {["Inquiry", "Reserved", "In-house"].map((col, i) => (

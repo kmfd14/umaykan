@@ -63,7 +63,7 @@ export function OwnerPaymentPanel({
               onClick={() => {
                 setTerms(DEFAULT_RESORT_TERMS);
                 setInstructions((i) => i.trim() || DEFAULT_PAYMENT_INSTRUCTIONS);
-                toast.message("Loaded default rental terms — save to keep");
+                toast.message("Loaded default rental terms. Save to keep");
               }}
             >
               Load default terms

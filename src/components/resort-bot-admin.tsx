@@ -85,7 +85,7 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
       <TabsContent value="secrets" className="mt-4 flex flex-col gap-4">
         {revealed ? (
           <Alert>
-            <AlertTitle>Copy now — shown once</AlertTitle>
+            <AlertTitle>Copy now (shown once</AlertTitle>
             <AlertDescription className="font-mono break-all">
               {revealed}
             </AlertDescription>

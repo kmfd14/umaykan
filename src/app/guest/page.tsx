@@ -40,7 +40,7 @@ export default async function GuestBookingPage({
       <div className="mx-auto w-full max-w-lg px-6 py-10">
         <Reveal>
           <p className="type-muted mb-6">
-            Don’t have the confirmation link from chat? Enter the 8-character
+            Don’t have the confirmation link from chat? Enter the
             booking number from your receipt plus the last name on the booking
             to open the same details page.
           </p>

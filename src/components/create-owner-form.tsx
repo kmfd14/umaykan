@@ -43,7 +43,7 @@ export function CreateOwnerForm() {
                 return;
               }
               if (result.emailSent) {
-                toast.success("Owner created — invite email sent");
+                toast.success("Owner created. Invite email sent");
               } else if ("tempPassword" in result && result.tempPassword) {
                 toast.success(
                   `Owner created. Temp password (copy now): ${result.tempPassword}`,

@@ -29,6 +29,9 @@ export function ConfirmationReceipt({
   const paidConfirmed = booking.amount_paid_centavos > 0;
   const fullyPaid = booking.balance_due_centavos === 0;
   const nights = nightsBetween(booking.check_in, booking.check_out);
+  const acceptedTerms =
+    booking.terms_text_snapshot?.trim() ||
+    (awaitingDeposit ? resort.terms_and_conditions.trim() : "");
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12 sm:px-6">
@@ -67,9 +70,9 @@ export function ConfirmationReceipt({
             <section className="rounded-lg border border-dashed border-border bg-muted/40 px-4 py-4 text-sm leading-relaxed">
               <p className="font-medium">Next step</p>
               <p className="mt-2 text-muted-foreground">
-                Send the deposit using the instructions below. Your dates are on
-                hold as an inquiry until the owner confirms payment — then this
-                page becomes your reserved confirmation.
+                Send the deposit using the instructions below. Your dates stay
+                on hold until the owner confirms payment. After that, this page
+                becomes your reserved confirmation.
               </p>
               {resort.payment_instructions ? (
                 <p className="mt-3 whitespace-pre-wrap">
@@ -143,34 +146,31 @@ export function ConfirmationReceipt({
             </div>
           </section>
 
-          {booking.terms_signature ? (
-            <section className="rounded-lg border border-border/60 bg-muted/40 px-4 py-3">
-              <p className="type-label">Digital signature</p>
-              <p className="mt-1 font-heading text-lg tracking-tight">
-                {booking.terms_signature}
-              </p>
-              {booking.terms_accepted_at ? (
-                <p className="type-muted mt-1 text-xs">
-                  Signed{" "}
-                  {new Date(booking.terms_accepted_at).toLocaleString("en-PH", {
-                    timeZone: "Asia/Manila",
-                  })}{" "}
-                  (Asia/Manila)
-                </p>
+          {booking.terms_signature || acceptedTerms ? (
+            <section className="rounded-lg border border-border/60 bg-muted/40 px-4 py-4 print:border-black">
+              <p className="type-label">Terms accepted</p>
+              {booking.terms_signature ? (
+                <>
+                  <p className="mt-1 font-heading text-lg tracking-tight">
+                    {booking.terms_signature}
+                  </p>
+                  {booking.terms_accepted_at ? (
+                    <p className="type-muted mt-1 text-xs">
+                      Signed{" "}
+                      {new Date(booking.terms_accepted_at).toLocaleString(
+                        "en-PH",
+                        { timeZone: "Asia/Manila" },
+                      )}{" "}
+                      (Asia/Manila)
+                    </p>
+                  ) : null}
+                </>
               ) : null}
-              {(booking.terms_text_snapshot || resort.terms_and_conditions) &&
-              awaitingDeposit ? (
-                <p className="mt-3 max-h-36 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                  {booking.terms_text_snapshot || resort.terms_and_conditions}
-                </p>
+              {acceptedTerms ? (
+                <div className="mt-3 max-h-none overflow-visible text-sm leading-relaxed whitespace-pre-wrap text-foreground/80 print:text-black">
+                  {acceptedTerms}
+                </div>
               ) : null}
-            </section>
-          ) : awaitingDeposit && resort.terms_and_conditions ? (
-            <section className="flex flex-col gap-1">
-              <p className="type-label">Accepted terms</p>
-              <p className="max-h-40 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                {resort.terms_and_conditions}
-              </p>
             </section>
           ) : null}
 
@@ -187,8 +187,8 @@ export function ConfirmationReceipt({
               {booking.booking_number}
             </p>
             <p className="type-muted mt-1 text-xs">
-              8-character reference — keep it with your last name to reopen the
-              booking at Guest Booking if you lose the link.
+              Keep this with your last name to reopen the booking at Guest
+              Booking if you lose the link.
             </p>
           </section>
         </CardContent>

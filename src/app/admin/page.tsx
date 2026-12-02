@@ -33,7 +33,7 @@ export default async function AdminHomePage() {
               <CardHeader className="gap-3">
                 <CardTitle className="font-heading text-2xl">Owners</CardTitle>
                 <CardDescription className="text-base">
-                  {owners.length} registered — invite emails via Resend
+                  {owners.length} registered. Invite emails via Resend
                 </CardDescription>
                 <Button asChild size="lg" className="mt-1 h-11 w-fit px-5 text-base">
                   <Link href="/admin/owners">Manage owners</Link>
@@ -46,7 +46,7 @@ export default async function AdminHomePage() {
               <CardHeader className="gap-3">
                 <CardTitle className="font-heading text-2xl">Resorts</CardTitle>
                 <CardDescription className="text-base">
-                  {resorts.length} properties — PSGC address on create
+                  {resorts.length} properties. PSGC address on create
                 </CardDescription>
                 <Button asChild size="lg" className="mt-1 h-11 w-fit px-5 text-base">
                   <Link href="/admin/resorts">Manage resorts</Link>

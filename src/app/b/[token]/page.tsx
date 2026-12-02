@@ -49,7 +49,7 @@ export default async function ConfirmationPage({
       {eligibility === "submitted" && review ? (
         <div className="mx-auto w-full max-w-lg px-4 pb-16">
           <p className="rounded-xl border border-border/70 bg-card p-5 type-body">
-            Thanks — you rated this stay {review.rating}/5.
+            Thanks. You rated this stay {review.rating}/5.
           </p>
         </div>
       ) : null}

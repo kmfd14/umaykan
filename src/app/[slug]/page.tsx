@@ -31,7 +31,7 @@ const DUMMY_AMENITIES = [
   },
   {
     title: "Whole house",
-    body: "No shared lobby — bedrooms, kitchen, and living room are yours for the stay.",
+    body: "No shared lobby. Bedrooms, kitchen, and living room are yours for the stay.",
   },
   {
     title: "Quiet cul-de-sac",
@@ -82,7 +82,7 @@ export default async function ResortPublicPage({
               {resort.tagline}
             </p>
             <p className="mt-4 max-w-lg text-base text-white/90">
-              A whole-house staycation made for barkada weekends — private
+              A whole-house staycation made for barkada weekends: private
               water, long meals, and no hotel lobby energy.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -191,7 +191,7 @@ export default async function ResortPublicPage({
           <Reveal>
             <h2 className="type-title">Rates</h2>
             <p className="type-muted mt-2">
-              Weekday vs weekend — amounts shown as the bot will quote them.
+              Weekday vs weekend. Amounts shown as the bot will quote them.
             </p>
           </Reveal>
           <div

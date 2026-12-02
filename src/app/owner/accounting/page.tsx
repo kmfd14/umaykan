@@ -41,7 +41,7 @@ export default async function AccountingPage() {
           Accounting
         </h1>
         <p className="mt-2 text-umay-ink/70">
-          Simple peso ledger for deposits, balances, and extras — Asia/Manila.
+          Simple peso ledger for deposits, balances, and extras (Asia/Manila).
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">

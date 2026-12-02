@@ -205,7 +205,7 @@ export async function getBookingById(id: string): Promise<BookingWithMoney | nul
   return withMoney(booking, paid.get(booking.id) ?? 0);
 }
 
-/** Idempotent Make refs are unique per resort only — never cross-tenant. */
+/** Idempotent Make refs are unique per resort only; never cross-tenant. */
 export async function findBookingByExternalRef(
   resortId: string,
   externalRef: string,

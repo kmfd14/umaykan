@@ -35,7 +35,7 @@ export function ReviewForm({ token }: { token: string }) {
             toast.error(result.error);
             return;
           }
-          toast.success("Thanks — your review is live.");
+          toast.success("Thanks. Your review is live.");
           form.reset();
         });
       }}

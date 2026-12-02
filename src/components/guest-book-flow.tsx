@@ -171,7 +171,7 @@ export function GuestBookFlow({
           <div>
             <p className="font-heading text-xl">Terms & conditions</p>
             <p className="type-muted mt-1">
-              From {resort.name} — read, check accept, then sign digitally
+              From {resort.name}. Read, check accept, then sign digitally
               before paying the deposit.
             </p>
           </div>
@@ -279,7 +279,7 @@ export function GuestBookFlow({
               />
             ) : (
               <p className="type-muted mt-3">
-                No QR uploaded yet — follow the instructions above or message
+                No QR uploaded yet. Follow the instructions above or message
                 the house on Facebook.
               </p>
             )}

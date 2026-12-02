@@ -49,7 +49,7 @@ export function LandingPhotoPreview({
           <div className="grid gap-2 bg-card p-4 sm:grid-cols-3">
             {gallery.length === 0 ? (
               <p className="type-muted sm:col-span-3">
-                Upload facility or room photos — they appear here in a three-up
+                Upload facility or room photos. They appear here in a three-up
                 gallery on your public page.
               </p>
             ) : (

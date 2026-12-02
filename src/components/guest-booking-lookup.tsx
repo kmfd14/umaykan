@@ -32,7 +32,7 @@ export function GuestBookingLookup({
         <Input
           id="booking_number"
           name="booking_number"
-          placeholder="8 characters · e.g. REYES7K2"
+          placeholder="e.g. REYES7K2"
           defaultValue={hintBookingNumber}
           autoComplete="off"
           spellCheck={false}

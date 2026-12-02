@@ -22,7 +22,7 @@ export async function sendOwnerInviteEmail(input: {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     console.info(
-      "[umaykan email] RESEND_API_KEY unset — local fallback invite",
+      "[umaykan email] RESEND_API_KEY unset; local fallback invite",
       { to: input.to, tempPassword: input.tempPassword },
     );
     return {
@@ -48,7 +48,7 @@ export async function sendOwnerInviteEmail(input: {
         "",
         "Please sign in and change this password after your first login.",
         "",
-        "— Umaykan",
+        "- Umaykan",
       ].join("\n"),
       html: `
         <p>Hi ${escapeHtml(input.name)},</p>
@@ -57,7 +57,7 @@ export async function sendOwnerInviteEmail(input: {
         <p><strong>Email:</strong> ${escapeHtml(input.to)}<br/>
         <strong>Temporary password:</strong> ${escapeHtml(input.tempPassword)}</p>
         <p>Please sign in and change this password after your first login.</p>
-        <p>— Umaykan</p>
+        <p>- Umaykan</p>
       `,
     });
     if (error) {
