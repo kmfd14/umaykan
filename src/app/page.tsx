@@ -55,7 +55,7 @@ export default async function HomePage() {
             <p className="text-[0.7rem] font-medium tracking-[0.28em] text-[color:var(--bahay-sand)] uppercase">
               Platform for operators
             </p>
-            <h1 className="mt-4 max-w-xl font-heading text-5xl leading-[1.05] tracking-tight md:text-6xl">
+            <h1 className="mt-4 max-w-xl font-heading text-5xl leading-[1.05] tracking-tight text-white md:text-6xl">
               BahayLink runs the ops behind Facebook bookings
             </h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/75">

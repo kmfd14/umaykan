@@ -22,7 +22,9 @@ export function MockScreenshot({
             {title}
           </span>
         </div>
-        <div className="min-h-[11rem] p-4">{children}</div>
+        <div className="min-h-[11rem] p-4 text-[color:var(--bahay-ink)]">
+          {children}
+        </div>
       </div>
       {caption ? (
         <figcaption className="px-1 text-sm leading-relaxed text-foreground/70">

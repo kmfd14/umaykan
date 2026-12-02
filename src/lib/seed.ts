@@ -113,7 +113,8 @@ async function ensureUsersAndSilong(): Promise<void> {
       owner_user_id, slug, bot_personality, bot_presentation_notes,
       webhook_secret_hash, bot_api_key_hash, active,
       terms_and_conditions, payment_instructions
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true,$15,$16)`,
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true,$15,$16)
+    on conflict (id) do nothing`,
     [
       DEMO_RESORT_ID,
       "Silong Private Pool",
@@ -224,6 +225,22 @@ async function ensureRates(resortId: string): Promise<void> {
 }
 
 async function seedBookings(): Promise<void> {
+  const already = await sql<{ id: string }>(
+    `select id from bookings where resort_id = $1 limit 1`,
+    [DEMO_RESORT_ID],
+  );
+  if (already[0]) {
+    await sql(
+      `update bookings set deposit_amount_centavos = 1000000,
+        notes = case
+          when notes like 'Waiting for deposit%' then 'Awaiting owner deposit confirmation'
+          else notes
+        end
+       where id = 'bk_dy' and status = 'inquiry'`,
+    );
+    return;
+  }
+
   type SeedBooking = {
     id: string;
     token: string;
@@ -309,8 +326,8 @@ async function seedBookings(): Promise<void> {
       checkOut: manilaOffsetDays(14),
       guests: 12,
       total: 2_000_000,
-      deposit: 0,
-      notes: "Waiting for deposit proof on FB.",
+      deposit: 1_000_000,
+      notes: "Awaiting owner deposit confirmation",
       source: "seed",
       order: 1,
       paid: 0,
@@ -379,7 +396,8 @@ async function seedBookings(): Promise<void> {
         guest_facebook_name, check_in, check_out, guests_count, unit_label,
         total_amount_centavos, deposit_amount_centavos, notes, source,
         external_ref, board_order
-      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Whole villa',$11,$12,$13,$14,$15,$16)`,
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Whole villa',$11,$12,$13,$14,$15,$16)
+      on conflict (id) do nothing`,
       [
         b.id,
         DEMO_RESORT_ID,
@@ -399,7 +417,6 @@ async function seedBookings(): Promise<void> {
         b.order,
       ],
     );
-
     if (b.paid > 0) {
       const depositPart = Math.min(b.paid, b.deposit || b.paid);
       await sql(
