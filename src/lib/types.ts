@@ -39,6 +39,7 @@ export type Booking = {
   id: string;
   resort_id: string;
   public_token: string;
+  booking_number: string;
   status: BookingStatus;
   guest_name: string;
   guest_phone: string;

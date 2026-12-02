@@ -159,9 +159,16 @@ export function ConfirmationReceipt({
             </section>
           ) : null}
 
-          <p className="type-muted font-mono text-[0.7rem] tracking-wide">
-            Ref · {booking.public_token}
-          </p>
+          <section className="rounded-lg bg-muted/50 px-4 py-3">
+            <p className="type-label">Booking number</p>
+            <p className="mt-1 font-mono text-lg tracking-wide text-accent-foreground">
+              {booking.booking_number}
+            </p>
+            <p className="type-muted mt-1 text-xs">
+              Keep this with your last name to reopen the booking at Guest
+              Booking if you lose the link.
+            </p>
+          </section>
         </CardContent>
 
         <CardFooter className="flex flex-col items-stretch gap-3 border-t [.border-t]:pt-4">
@@ -184,11 +191,16 @@ export function ConfirmationReceipt({
             </a>
             .
           </p>
-          <Button asChild variant="outline" className="w-full sm:w-auto">
-            <Link href={resort.slug ? `/${resort.slug}` : "/"}>
-              Back to {resort.name}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Link href={resort.slug ? `/${resort.slug}` : "/"}>
+                Back to {resort.name}
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" className="w-full sm:w-auto">
+              <Link href="/guest">Guest Booking lookup</Link>
+            </Button>
+          </div>
         </CardFooter>
       </Card>
     </main>

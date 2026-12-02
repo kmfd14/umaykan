@@ -36,12 +36,20 @@ export default async function ResortBookPage({
               Book {resort.name}
             </h1>
           </div>
-          <Link
-            href={`/${resort.slug}`}
-            className="text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Back to house
-          </Link>
+          <div className="flex flex-wrap gap-3 text-sm">
+            <Link
+              href="/guest"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Guest Booking
+            </Link>
+            <Link
+              href={`/${resort.slug}`}
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Back to house
+            </Link>
+          </div>
         </div>
       </div>
       <div className="mx-auto w-full max-w-3xl px-6 py-10">

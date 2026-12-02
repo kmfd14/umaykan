@@ -271,12 +271,20 @@ export default async function ResortPublicPage({
             <p className="font-heading text-lg">{resort.name}</p>
             <p className="type-muted">{resort.contact_phone}</p>
           </div>
-          <Link
-            href="/"
-            className="type-muted underline-offset-4 hover:underline"
-          >
-            BahayLink
-          </Link>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <Link
+              href="/guest"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Guest Booking
+            </Link>
+            <Link
+              href="/"
+              className="type-muted underline-offset-4 hover:underline"
+            >
+              BahayLink
+            </Link>
+          </div>
         </div>
       </footer>
     </main>

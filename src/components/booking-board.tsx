@@ -66,6 +66,9 @@ export function BookingBoard({
                     <h3 className="font-semibold text-[color:var(--bahay-ink)]">
                       {booking.guest_name}
                     </h3>
+                    <p className="mt-0.5 font-mono text-[0.65rem] tracking-wide text-[color:var(--bahay-ink)]/50">
+                      {booking.booking_number}
+                    </p>
                     <p className="mt-1 text-sm text-[color:var(--bahay-ink)]/80">
                       {formatStayRange(booking.check_in, booking.check_out)}
                     </p>

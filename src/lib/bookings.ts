@@ -5,6 +5,11 @@ import {
   type BookingStatus,
 } from "@/lib/booking-status";
 import { sql } from "@/lib/db";
+import {
+  generateBookingNumber,
+  lastNamesMatch,
+  normalizeBookingNumber,
+} from "@/lib/guest-lookup";
 import { pesosToCentavos } from "@/lib/money";
 import { DEMO_RESORT_ID, ensureSeeded } from "@/lib/seed";
 import type { Booking, BookingWithMoney, LedgerEntry, Resort } from "@/lib/types";
@@ -35,6 +40,9 @@ function asDateString(value: unknown): string {
 function normalizeBooking(row: Booking): Booking {
   return {
     ...row,
+    booking_number:
+      row.booking_number ||
+      normalizeBookingNumber(String(row.id).replace(/^bk_/i, "BL")),
     check_in: asDateString(row.check_in),
     check_out: asDateString(row.check_out),
     status: row.status as BookingStatus,
@@ -100,20 +108,14 @@ export async function listBookings(
   return bookings.map((b) => withMoney(b, paid.get(b.id) ?? 0));
 }
 
-export async function getBookingByToken(
-  token: string,
+async function hydrateBookingView(
+  booking: Booking,
 ): Promise<{ booking: BookingWithMoney; resort: Resort; ledger: LedgerEntry[] } | null> {
-  await ensureSeeded();
-  const rows = await sql<Booking>(
-    "select * from bookings where public_token = $1 limit 1",
-    [token],
-  );
-  if (!rows[0]) return null;
-  const booking = normalizeBooking(rows[0]);
   const resortRows = await sql<Resort>(
     "select * from resort where id = $1 limit 1",
     [booking.resort_id],
   );
+  if (!resortRows[0]) return null;
   const ledger = await sql<LedgerEntry>(
     "select * from ledger_entries where booking_id = $1 order by created_at asc",
     [booking.id],
@@ -123,9 +125,51 @@ export async function getBookingByToken(
     .reduce((sum, e) => sum + Number(e.amount_centavos), 0);
   return {
     booking: withMoney(booking, paid),
-    resort: resortRows[0]!,
+    resort: {
+      ...resortRows[0],
+      owner_user_id: resortRows[0].owner_user_id ?? null,
+      slug: resortRows[0].slug ?? null,
+      bot_personality: resortRows[0].bot_personality ?? "",
+      bot_presentation_notes: resortRows[0].bot_presentation_notes ?? "",
+      webhook_secret_hash: resortRows[0].webhook_secret_hash ?? "",
+      bot_api_key_hash: resortRows[0].bot_api_key_hash ?? "",
+      active: Boolean(resortRows[0].active ?? true),
+      terms_and_conditions: resortRows[0].terms_and_conditions ?? "",
+      payment_instructions: resortRows[0].payment_instructions ?? "",
+    },
     ledger,
   };
+}
+
+export async function getBookingByToken(
+  token: string,
+): Promise<{ booking: BookingWithMoney; resort: Resort; ledger: LedgerEntry[] } | null> {
+  await ensureSeeded();
+  const rows = await sql<Booking>(
+    "select * from bookings where public_token = $1 limit 1",
+    [token],
+  );
+  if (!rows[0]) return null;
+  return hydrateBookingView(normalizeBooking(rows[0]));
+}
+
+/** Guest self-serve lookup: booking number + last name → same view as the link. */
+export async function findBookingByNumberAndLastName(
+  bookingNumber: string,
+  lastName: string,
+): Promise<{ booking: BookingWithMoney; resort: Resort; ledger: LedgerEntry[] } | null> {
+  await ensureSeeded();
+  const number = normalizeBookingNumber(bookingNumber);
+  if (!number || !lastName.trim()) return null;
+
+  const rows = await sql<Booking>(
+    `select * from bookings where upper(booking_number) = $1 limit 1`,
+    [number],
+  );
+  if (!rows[0]) return null;
+  const booking = normalizeBooking(rows[0]);
+  if (!lastNamesMatch(booking.guest_name, lastName)) return null;
+  return hydrateBookingView(booking);
 }
 
 export async function getBookingById(id: string): Promise<BookingWithMoney | null> {
@@ -225,20 +269,22 @@ export async function createBookingFromWebhook(
 
   const id = `bk_${nanoid(10)}`;
   const token = nanoid(16);
+  const bookingNumber = generateBookingNumber();
   const total = pesosToCentavos(input.total_amount);
   const deposit = pesosToCentavos(input.deposit_amount);
 
   await sql(
     `insert into bookings (
-      id, resort_id, public_token, status, guest_name, guest_phone,
+      id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
       guest_facebook_name, check_in, check_out, guests_count, unit_label,
       total_amount_centavos, deposit_amount_centavos, notes, source,
       external_ref, board_order
-    ) values ($1,$2,$3,'reserved',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'make',$14,$15)`,
+    ) values ($1,$2,$3,$4,'reserved',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'make',$15,$16)`,
     [
       id,
       input.resortId,
       token,
+      bookingNumber,
       input.guest_name,
       input.guest_phone ?? "",
       input.guest_facebook_name ?? "",
@@ -311,17 +357,19 @@ export async function createGuestHold(input: {
 
   const id = `bk_${nanoid(10)}`;
   const token = nanoid(16);
+  const bookingNumber = generateBookingNumber();
   await sql(
     `insert into bookings (
-      id, resort_id, public_token, status, guest_name, guest_phone,
+      id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
       guest_facebook_name, check_in, check_out, guests_count, unit_label,
       total_amount_centavos, deposit_amount_centavos, notes, source,
       external_ref, board_order
-    ) values ($1,$2,$3,'inquiry',$4,$5,'',$6,$7,$8,'Whole villa',$9,$10,$11,'web',null,$12)`,
+    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,'Whole villa',$10,$11,$12,'web',null,$13)`,
     [
       id,
       input.resortId,
       token,
+      bookingNumber,
       input.guest_name.trim(),
       input.guest_phone.trim(),
       input.check_in,

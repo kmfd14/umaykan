@@ -26,6 +26,12 @@ export default async function HomePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <p className="font-heading text-xl tracking-tight">BahayLink</p>
           <nav className="flex items-center gap-4 text-sm text-white/70">
+            <Link
+              href="/guest"
+              className="hover:text-white underline-offset-4 hover:underline"
+            >
+              Guest Booking
+            </Link>
             {showLocalSamples ? (
               <Link
                 href={`/${DEMO_SLUG}`}
@@ -161,9 +167,20 @@ export default async function HomePage() {
       <footer className="mt-auto border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-sm text-white/60">
           <p className="font-heading text-base text-white">BahayLink</p>
-          <Link href="/login" className="hover:text-white underline-offset-4 hover:underline">
-            Operator login
-          </Link>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              href="/guest"
+              className="hover:text-white underline-offset-4 hover:underline"
+            >
+              Guest Booking
+            </Link>
+            <Link
+              href="/login"
+              className="hover:text-white underline-offset-4 hover:underline"
+            >
+              Operator login
+            </Link>
+          </div>
         </div>
       </footer>
     </main>

@@ -238,6 +238,13 @@ async function seedBookings(): Promise<void> {
         end
        where id = 'bk_dy' and status = 'inquiry'`,
     );
+    await sql(
+      `update bookings
+       set booking_number = upper(replace(id, 'bk_', 'BL'))
+       where resort_id = $1
+         and (booking_number is null or booking_number = '')`,
+      [DEMO_RESORT_ID],
+    );
     return;
   }
 
@@ -390,18 +397,20 @@ async function seedBookings(): Promise<void> {
   ];
 
   for (const b of seeds) {
+    const bookingNumber = `BL${b.id.replace(/^bk_/i, "").toUpperCase().slice(0, 6)}`;
     await sql(
       `insert into bookings (
-        id, resort_id, public_token, status, guest_name, guest_phone,
+        id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
         guest_facebook_name, check_in, check_out, guests_count, unit_label,
         total_amount_centavos, deposit_amount_centavos, notes, source,
         external_ref, board_order
-      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Whole villa',$11,$12,$13,$14,$15,$16)
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Whole villa',$12,$13,$14,$15,$16,$17)
       on conflict (id) do nothing`,
       [
         b.id,
         DEMO_RESORT_ID,
         b.token,
+        bookingNumber,
         b.status,
         b.guest,
         b.phone,
