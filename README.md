@@ -37,23 +37,15 @@ Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (
 
 ### Backend (Supabase Postgres)
 
-Locally the app uses in-process **PGlite** when no remote URL is set. For a real backend, create a Supabase project and set:
+Locally the app uses in-process **PGlite** when no remote URL is set. Production uses the **umaykan** Supabase project (`ap-southeast-1`).
 
 | Secret | Purpose |
 | --- | --- |
-| `SUPABASE_DB_URL` | Transaction pooler URI (Dashboard → Connect → Transaction pooler, port `6543`) |
-| `SUPABASE_DB_URL_UNPOOLED` | Session / direct URI for migrations (port `5432`) |
-| `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | First platform admin on published hosts |
+| `SUPABASE_DB_URL` | Transaction pooler URI (port `6543`) |
+| `SUPABASE_DB_URL_UNPOOLED` | Direct / session URI for migrations (port `5432`) |
+| `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | First platform admin when not on PGlite |
 
-Then run migrations once against the unpooled URL:
-
-```bash
-SUPABASE_DB_URL_UNPOOLED='postgresql://…' SUPABASE_DB_URL='postgresql://…' npm run build
-```
-
-Or paste each file under `migrations/` (in order) into the Supabase SQL editor. Details: `docs/supabase-setup.md`.
-
-MCP OAuth is optional. This Cloud Agent path does not need the Supabase MCP sign-in link; the connection string is enough.
+`GET /api/health` reports `database` (`supabase` \| `pglite`), `resendConfigured`, and `bootstrapConfigured` without exposing secrets. Details: `docs/supabase-setup.md`.
 
 ### Email invites (Resend)
 

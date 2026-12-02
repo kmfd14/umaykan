@@ -1,6 +1,10 @@
-# Supabase backend (no MCP required)
+# Supabase backend
 
-Cloud Agents sometimes show Supabase MCP as `needsAuth` with **no sign-in link**. You do not need MCP to run Umaykan on Supabase. Use a Postgres connection string instead.
+Project used by this app: **umaykan** (`qwspjtnhpqfscfbvbnnw`, region `ap-southeast-1`).
+
+Schema migrations `001`–`010` are applied. RLS is on for all app tables with **no** `anon`/`authenticated` policies: the Next.js server uses the pooler Postgres role (not the browser Data API). Advisor “RLS enabled, no policy” is expected.
+
+Cloud Agents can also use Supabase MCP after sign-in. Runtime still needs the connection-string secrets below.
 
 ## 1. Create a project
 

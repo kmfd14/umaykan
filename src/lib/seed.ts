@@ -1,6 +1,6 @@
 import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { isRemotePostgres, sql } from "@/lib/db";
 import {
   DEFAULT_PAYMENT_INSTRUCTIONS,
   DEFAULT_RESORT_TERMS,
@@ -26,6 +26,10 @@ export const DEMO_BOOKING_NUMBERS: Record<string, string> = {
 const isPublishedHost = Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
 );
+/** PGlite-only sample accounts and guessable demo bookings. */
+const useLocalDemoData = !isRemotePostgres() && !isPublishedHost;
+/** Published hosts and any Supabase/Postgres URL need an explicit admin. */
+const requireBootstrapAdmin = isRemotePostgres() || isPublishedHost;
 
 export async function ensureSeeded(): Promise<void> {
   await ensureSchema();
@@ -50,10 +54,10 @@ async function ensureUsersAndSilong(): Promise<void> {
   } else {
     const email =
       process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase() ||
-      (isPublishedHost ? null : "admin@umaykan.local");
+      (requireBootstrapAdmin ? null : "admin@umaykan.local");
     const password =
       process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim() ||
-      (isPublishedHost ? null : "Admin123!local");
+      (requireBootstrapAdmin ? null : "Admin123!local");
     if (!email || !password) {
       throw new Error(
         "BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD are required",
@@ -74,7 +78,7 @@ async function ensureUsersAndSilong(): Promise<void> {
   );
   if (ownerRows[0]) {
     ownerId = ownerRows[0].id;
-  } else if (!isPublishedHost) {
+  } else if (useLocalDemoData) {
     const owner = await createUser({
       email: "owner@silong.local",
       name: "Silong Owner",
@@ -114,8 +118,8 @@ async function ensureUsersAndSilong(): Promise<void> {
     return;
   }
 
-  const webhookHash = !isPublishedHost ? hashToken(generateToken()) : "";
-  const botHash = !isPublishedHost ? hashToken(generateToken()) : "";
+  const webhookHash = useLocalDemoData ? hashToken(generateToken()) : "";
+  const botHash = useLocalDemoData ? hashToken(generateToken()) : "";
 
   await sql(
     `insert into resort (
@@ -149,7 +153,7 @@ async function ensureUsersAndSilong(): Promise<void> {
   await ensureRates(DEMO_RESORT_ID);
   await ensurePaymentCopy(DEMO_RESORT_ID);
   await ensureSilongPsgc(DEMO_RESORT_ID);
-  if (!isPublishedHost) {
+  if (useLocalDemoData) {
     await seedBookings();
   }
 }
@@ -182,7 +186,7 @@ async function ensureSilongPsgc(resortId: string): Promise<void> {
 }
 
 async function scrubPublishedDemoBookings(): Promise<void> {
-  if (!isPublishedHost) return;
+  if (useLocalDemoData) return;
   const demoTokens = [DEMO_CONFIRMATION_TOKEN, DEMO_REVIEW_TOKEN];
   await sql(
     `delete from reviews
@@ -233,7 +237,7 @@ async function ensurePaymentCopy(resortId: string): Promise<void> {
 }
 
 async function ensureLocalBotHashes(resortId: string): Promise<void> {
-  if (isPublishedHost) return;
+  if (!useLocalDemoData) return;
   const rows = await sql<{ webhook_secret_hash: string; bot_api_key_hash: string }>(
     `select webhook_secret_hash, bot_api_key_hash from resort where id = $1`,
     [resortId],
