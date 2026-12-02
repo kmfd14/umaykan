@@ -23,6 +23,8 @@ export function GuestBookFlow({
 }) {
   const [step, setStep] = useState<Step>("details");
   const [pending, startTransition] = useTransition();
+  const [accepted, setAccepted] = useState(false);
+  const [signature, setSignature] = useState("");
   const [form, setForm] = useState({
     guest_name: "",
     guest_phone: "",
@@ -43,6 +45,11 @@ export function GuestBookFlow({
     const deposit = Math.max(Math.round(total / 2), 1);
     return { nights, weekend, total, deposit };
   }, [rate, form.check_in, form.check_out]);
+
+  const canAdvanceTerms =
+    Boolean(resort.terms_and_conditions.trim()) &&
+    accepted &&
+    signature.trim().length >= 2;
 
   if (!rate) {
     return (
@@ -149,7 +156,10 @@ export function GuestBookFlow({
           <Button
             type="button"
             disabled={!form.guest_name || !quote}
-            onClick={() => setStep("terms")}
+            onClick={() => {
+              setSignature((s) => s || form.guest_name);
+              setStep("terms");
+            }}
           >
             Continue to terms
           </Button>
@@ -161,22 +171,55 @@ export function GuestBookFlow({
           <div>
             <p className="font-heading text-xl">Terms & conditions</p>
             <p className="type-muted mt-1">
-              From {resort.name} — read before paying the deposit.
+              From {resort.name} — read, check accept, then sign digitally
+              before paying the deposit.
             </p>
           </div>
-          <div className="max-h-64 overflow-y-auto rounded-xl bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
+          <div className="max-h-72 overflow-y-auto rounded-xl bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
             {resort.terms_and_conditions || "Terms not published yet."}
           </div>
+          <label className="flex items-start gap-3 rounded-xl border border-border/70 bg-card px-4 py-3 text-sm leading-snug">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 shrink-0 rounded border-input accent-[color:var(--umay-lagoon)]"
+              checked={accepted}
+              onChange={(e) => setAccepted(e.target.checked)}
+              disabled={!resort.terms_and_conditions.trim()}
+            />
+            <span>
+              I have read and agree to the Terms &amp; Conditions of{" "}
+              {resort.name}.
+            </span>
+          </label>
+          <div className="grid gap-2">
+            <Label htmlFor="terms_signature">Digital signature</Label>
+            <Input
+              id="terms_signature"
+              value={signature}
+              onChange={(e) => setSignature(e.target.value)}
+              placeholder="Type your full legal name"
+              autoComplete="name"
+              required
+            />
+            <p className="type-muted text-xs">
+              Typing your name is your electronic signature under this booking
+              hold (PH E-Commerce Act / similar e-sign practices).
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setStep("details")}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep("details")}
+            >
               Back
             </Button>
             <Button
               type="button"
-              disabled={!resort.terms_and_conditions.trim()}
+              disabled={!canAdvanceTerms}
               onClick={() => setStep("pay")}
             >
-              I accept — show payment
+              Continue to payment
             </Button>
           </div>
         </div>
@@ -187,6 +230,11 @@ export function GuestBookFlow({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!accepted || signature.trim().length < 2) {
+              toast.error("Accept and sign the terms first");
+              setStep("terms");
+              return;
+            }
             const data = new FormData(e.currentTarget);
             data.set("slug", resort.slug || "");
             data.set("guest_name", form.guest_name);
@@ -195,6 +243,7 @@ export function GuestBookFlow({
             data.set("check_out", form.check_out);
             data.set("guests_count", form.guests_count);
             data.set("acceptTerms", "on");
+            data.set("terms_signature", signature.trim());
             startTransition(async () => {
               const result = await actionCreateGuestHold(data);
               if (result && !result.ok) toast.error(result.error);
@@ -204,8 +253,9 @@ export function GuestBookFlow({
           <div>
             <p className="font-heading text-xl">Pay the deposit</p>
             <p className="type-muted mt-1">
-              Send the initial payment, then wait for the owner to confirm.
-              Your hold stays in Inquiry until then.
+              Signed as <strong>{signature.trim()}</strong>. Send the deposit,
+              then wait for the owner to confirm. Your hold stays in Inquiry
+              until then.
             </p>
           </div>
           {quote ? (
@@ -235,7 +285,11 @@ export function GuestBookFlow({
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setStep("terms")}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setStep("terms")}
+            >
               Back
             </Button>
             <Button type="submit" disabled={pending}>

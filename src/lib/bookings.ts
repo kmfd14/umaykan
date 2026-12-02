@@ -45,6 +45,11 @@ function normalizeBooking(row: Booking): Booking {
     check_in: asDateString(row.check_in),
     check_out: asDateString(row.check_out),
     status: row.status as BookingStatus,
+    terms_accepted_at: row.terms_accepted_at
+      ? String(row.terms_accepted_at)
+      : null,
+    terms_signature: row.terms_signature ?? "",
+    terms_text_snapshot: row.terms_text_snapshot ?? "",
   };
 }
 
@@ -320,10 +325,21 @@ export async function createGuestHold(input: {
   total_amount: number;
   deposit_amount: number;
   notes?: string;
+  terms_signature: string;
+  terms_text: string;
 }): Promise<BookingWithMoney> {
   await ensureSeeded();
   if (!input.guest_name.trim()) {
     throw Object.assign(new Error("guest_name required"), { status: 400 });
+  }
+  const signature = input.terms_signature.trim();
+  if (signature.length < 2) {
+    throw Object.assign(new Error("Digital signature required"), {
+      status: 400,
+    });
+  }
+  if (!input.terms_text.trim()) {
+    throw Object.assign(new Error("Terms text required"), { status: 400 });
   }
   if (input.check_out <= input.check_in) {
     throw Object.assign(new Error("check_out must be after check_in"), {
@@ -362,8 +378,8 @@ export async function createGuestHold(input: {
       id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
       guest_facebook_name, check_in, check_out, guests_count, unit_label,
       total_amount_centavos, deposit_amount_centavos, notes, source,
-      external_ref, board_order
-    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,'Whole villa',$10,$11,$12,'web',null,$13)`,
+      external_ref, board_order, terms_accepted_at, terms_signature, terms_text_snapshot
+    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,'Whole villa',$10,$11,$12,'web',null,$13,now(),$14,$15)`,
     [
       id,
       input.resortId,
@@ -378,6 +394,8 @@ export async function createGuestHold(input: {
       pesosToCentavos(input.deposit_amount),
       input.notes?.trim() || "Awaiting owner deposit confirmation",
       Date.now() % 100000,
+      signature,
+      input.terms_text.trim(),
     ],
   );
   return (await getBookingById(id))!;

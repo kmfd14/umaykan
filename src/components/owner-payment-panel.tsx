@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   actionDeleteMedia,
@@ -12,6 +12,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  DEFAULT_PAYMENT_INSTRUCTIONS,
+  DEFAULT_RESORT_TERMS,
+} from "@/lib/default-terms";
 import type { MediaAsset, Resort } from "@/lib/types";
 
 export function OwnerPaymentPanel({
@@ -23,6 +27,10 @@ export function OwnerPaymentPanel({
 }) {
   const [pending, startTransition] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [terms, setTerms] = useState(resort.terms_and_conditions);
+  const [instructions, setInstructions] = useState(
+    resort.payment_instructions,
+  );
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -41,16 +49,32 @@ export function OwnerPaymentPanel({
         <div>
           <p className="font-heading text-xl">Terms & payment copy</p>
           <p className="type-muted mt-1">
-            Shown to guests before they send a deposit.
+            Guests must check accept and digitally sign this text before
+            deposit. Edit freely for your house.
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="terms">Terms & conditions</Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="terms">Terms & conditions</Label>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setTerms(DEFAULT_RESORT_TERMS);
+                setInstructions((i) => i.trim() || DEFAULT_PAYMENT_INSTRUCTIONS);
+                toast.message("Loaded default rental terms — save to keep");
+              }}
+            >
+              Load default terms
+            </Button>
+          </div>
           <Textarea
             id="terms"
             name="terms"
-            rows={10}
-            defaultValue={resort.terms_and_conditions}
+            rows={14}
+            value={terms}
+            onChange={(e) => setTerms(e.target.value)}
             required
           />
         </div>
@@ -60,7 +84,8 @@ export function OwnerPaymentPanel({
             id="instructions"
             name="instructions"
             rows={5}
-            defaultValue={resort.payment_instructions}
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
             placeholder="GCash name, account number, what to put in the notes…"
           />
         </div>

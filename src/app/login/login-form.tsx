@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -29,9 +28,6 @@ export function LoginForm() {
         <CardTitle className="font-heading text-2xl tracking-tight">
           Sign in
         </CardTitle>
-        <CardDescription>
-          Platform admins and resort owners use the same login.
-        </CardDescription>
       </CardHeader>
       <CardContent>
         <form

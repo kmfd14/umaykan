@@ -9,8 +9,19 @@ import { getResortBySlug } from "@/lib/resorts";
 export async function actionCreateGuestHold(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   const accepted = String(formData.get("acceptTerms") ?? "") === "on";
+  const signature = String(formData.get("terms_signature") ?? "").trim();
+
   if (!accepted) {
-    return { ok: false as const, error: "Accept the terms to continue" };
+    return {
+      ok: false as const,
+      error: "Check the box to accept the terms",
+    };
+  }
+  if (signature.length < 2) {
+    return {
+      ok: false as const,
+      error: "Type your full name as a digital signature",
+    };
   }
 
   const resort = await getResortBySlug(slug);
@@ -53,6 +64,8 @@ export async function actionCreateGuestHold(formData: FormData) {
       guests_count: Number(formData.get("guests_count") ?? 1),
       total_amount: total,
       deposit_amount: deposit,
+      terms_signature: signature,
+      terms_text: resort.terms_and_conditions,
     });
     token = booking.public_token;
   } catch (e) {
@@ -77,7 +90,6 @@ function isWeekendStay(checkIn: string, checkOut: string): boolean {
   if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
   for (let t = start; t < end; t += 86_400_000) {
     const wd = new Date(t).getUTCDay();
-    // Fri=5 Sat=6 in local PH calendar when using +08 offset midnight
     if (wd === 5 || wd === 6) return true;
   }
   return false;

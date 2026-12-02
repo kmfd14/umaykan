@@ -1,6 +1,10 @@
 import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import {
+  DEFAULT_PAYMENT_INSTRUCTIONS,
+  DEFAULT_RESORT_TERMS,
+} from "@/lib/default-terms";
 import { generateToken, hashToken } from "@/lib/secrets";
 
 export const DEMO_RESORT_ID = "resort_silong";
@@ -17,12 +21,6 @@ export const DEMO_BOOKING_NUMBERS: Record<string, string> = {
   bk_ong: "ONG6T9V4",
   bk_tan: "TAN2H5J8",
 };
-
-const DEFAULT_TERMS = `1. A deposit is required to hold your dates. The booking is reserved only after the owner confirms payment.
-2. Quiet hours after 10:00 PM for neighbors.
-3. Maximum occupancy must match the booked rate.
-4. Damage or missing items may be charged to the guest.
-5. Cancellations follow the house policy confirmed in Facebook chat.`;
 
 const isPublishedHost = Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
@@ -140,8 +138,8 @@ async function ensureUsersAndSilong(): Promise<void> {
       "Present as a private-pool whole-house staycation in Sta. Rosa — tropa-friendly, not hotel.",
       webhookHash,
       botHash,
-      DEFAULT_TERMS,
-      "Send the deposit via GCash using the QR below. Keep your reference number. The owner will confirm receipt before the booking is reserved.",
+      DEFAULT_RESORT_TERMS,
+      DEFAULT_PAYMENT_INSTRUCTIONS,
     ],
   );
 
@@ -179,17 +177,28 @@ async function scrubPublishedDemoBookings(): Promise<void> {
 }
 
 async function ensurePaymentCopy(resortId: string): Promise<void> {
-  await sql(
-    `update resort set
-      terms_and_conditions = case when coalesce(terms_and_conditions, '') = '' then $2 else terms_and_conditions end,
-      payment_instructions = case when coalesce(payment_instructions, '') = '' then $3 else payment_instructions end
-     where id = $1`,
-    [
-      resortId,
-      DEFAULT_TERMS,
-      "Send the deposit via GCash using the QR below. Keep your reference number. The owner will confirm receipt before the booking is reserved.",
-    ],
+  const rows = await sql<{ terms_and_conditions: string; payment_instructions: string }>(
+    `select terms_and_conditions, payment_instructions from resort where id = $1`,
+    [resortId],
   );
+  const current = rows[0];
+  if (!current) return;
+  const terms = current.terms_and_conditions?.trim() ?? "";
+  const looksLegacyShort =
+    terms === "" ||
+    (terms.startsWith("1. A deposit is required") && terms.length < 600);
+  if (looksLegacyShort) {
+    await sql(`update resort set terms_and_conditions = $2 where id = $1`, [
+      resortId,
+      DEFAULT_RESORT_TERMS,
+    ]);
+  }
+  if (!current.payment_instructions?.trim()) {
+    await sql(`update resort set payment_instructions = $2 where id = $1`, [
+      resortId,
+      DEFAULT_PAYMENT_INSTRUCTIONS,
+    ]);
+  }
 }
 
 async function ensureLocalBotHashes(resortId: string): Promise<void> {

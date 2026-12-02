@@ -54,6 +54,9 @@ export type Booking = {
   source: string;
   external_ref: string | null;
   board_order: number;
+  terms_accepted_at: string | null;
+  terms_signature: string;
+  terms_text_snapshot: string;
   created_at: string;
   updated_at: string;
 };

@@ -30,8 +30,8 @@ export default async function OwnerPaymentPage() {
             Terms & payment
           </h1>
           <p className="mt-2 text-umay-ink/70">
-            Guests must accept your terms, then see these instructions and QR
-            before the hold waits for your deposit confirmation.
+            Edit the terms guests digitally sign, plus payment instructions and
+            QR. Holds wait for your deposit confirmation after they accept.
           </p>
         </Reveal>
         <div className="mt-8">

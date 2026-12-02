@@ -143,7 +143,29 @@ export function ConfirmationReceipt({
             </div>
           </section>
 
-          {awaitingDeposit && resort.terms_and_conditions ? (
+          {booking.terms_signature ? (
+            <section className="rounded-lg border border-border/60 bg-muted/40 px-4 py-3">
+              <p className="type-label">Digital signature</p>
+              <p className="mt-1 font-heading text-lg tracking-tight">
+                {booking.terms_signature}
+              </p>
+              {booking.terms_accepted_at ? (
+                <p className="type-muted mt-1 text-xs">
+                  Signed{" "}
+                  {new Date(booking.terms_accepted_at).toLocaleString("en-PH", {
+                    timeZone: "Asia/Manila",
+                  })}{" "}
+                  (Asia/Manila)
+                </p>
+              ) : null}
+              {(booking.terms_text_snapshot || resort.terms_and_conditions) &&
+              awaitingDeposit ? (
+                <p className="mt-3 max-h-36 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                  {booking.terms_text_snapshot || resort.terms_and_conditions}
+                </p>
+              ) : null}
+            </section>
+          ) : awaitingDeposit && resort.terms_and_conditions ? (
             <section className="flex flex-col gap-1">
               <p className="type-label">Accepted terms</p>
               <p className="max-h-40 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
