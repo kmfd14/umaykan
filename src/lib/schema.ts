@@ -1,0 +1,53 @@
+import { sql } from "@/lib/db";
+
+let schemaReady: Promise<void> | undefined;
+
+/**
+ * Idempotent column/constraint patches so HMR-restarted PGlite and Postgres
+ * that missed a migrate still pick up additive schema changes.
+ */
+export async function ensureSchema(): Promise<void> {
+  schemaReady ??= applySchema().catch((error: unknown) => {
+    schemaReady = undefined;
+    throw error;
+  });
+  await schemaReady;
+}
+
+async function applySchema(): Promise<void> {
+  const statements = [
+    `alter table resort add column if not exists region_code text not null default ''`,
+    `alter table resort add column if not exists region_name text not null default ''`,
+    `alter table resort add column if not exists province_code text not null default ''`,
+    `alter table resort add column if not exists province_name text not null default ''`,
+    `alter table resort add column if not exists city_code text not null default ''`,
+    `alter table resort add column if not exists city_name text not null default ''`,
+    `alter table resort add column if not exists barangay_code text not null default ''`,
+    `alter table resort add column if not exists barangay_name text not null default ''`,
+    `alter table resort add column if not exists street_address text not null default ''`,
+    `alter table resort add column if not exists terms_and_conditions text not null default ''`,
+    `alter table resort add column if not exists payment_instructions text not null default ''`,
+    `alter table bookings add column if not exists booking_number text`,
+    `alter table bookings add column if not exists terms_accepted_at timestamptz`,
+    `alter table bookings add column if not exists terms_signature text not null default ''`,
+    `alter table bookings add column if not exists terms_text_snapshot text not null default ''`,
+  ];
+
+  for (const statement of statements) {
+    await sql(statement);
+  }
+
+  await sql(
+    `update bookings
+     set booking_number = upper(substr(md5(id || ':' || coalesce(public_token, id)), 1, 8))
+     where booking_number is null or booking_number = '' or length(booking_number) <> 8`,
+  );
+
+  try {
+    await sql(
+      `create unique index if not exists bookings_booking_number_uidx on bookings (booking_number)`,
+    );
+  } catch {
+    // Index may already exist under another definition.
+  }
+}

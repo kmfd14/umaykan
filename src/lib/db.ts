@@ -27,7 +27,13 @@ async function startLocal(): Promise<PGlite> {
     .filter((f) => f.endsWith(".sql"))
     .sort();
   for (const file of files) {
-    await db.exec(await readFile(`migrations/${file}`, "utf8"));
+    try {
+      await db.exec(await readFile(`migrations/${file}`, "utf8"));
+    } catch (error) {
+      // Later additive migrations are also patched in ensureSchema(); don't
+      // leave the whole local DB unusable if one historical file flakes.
+      console.warn(`local migrate skipped ${file}:`, error);
+    }
   }
   return db;
 }

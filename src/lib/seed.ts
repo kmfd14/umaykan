@@ -5,6 +5,7 @@ import {
   DEFAULT_PAYMENT_INSTRUCTIONS,
   DEFAULT_RESORT_TERMS,
 } from "@/lib/default-terms";
+import { ensureSchema } from "@/lib/schema";
 import { generateToken, hashToken } from "@/lib/secrets";
 
 export const DEMO_RESORT_ID = "resort_silong";
@@ -27,6 +28,7 @@ const isPublishedHost = Boolean(
 );
 
 export async function ensureSeeded(): Promise<void> {
+  await ensureSchema();
   await ensureUsersAndSilong();
   await scrubPublishedDemoBookings();
 }
