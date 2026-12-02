@@ -22,14 +22,14 @@ export default async function OwnerBirPage() {
   const seal = await getBirSeal(resort.id);
 
   return (
-    <div className="min-h-full bg-[color:var(--umay-mist)]">
+    <div className="min-h-full bg-umay-mist">
       <OwnerNav current="/owner/bir" resortName={resort.name} />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Reveal>
-          <h1 className="font-heading text-4xl text-[color:var(--umay-lagoon-deep)]">
+          <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             BIR seal
           </h1>
-          <p className="mt-2 text-[color:var(--umay-ink)]/70">
+          <p className="mt-2 text-umay-ink/70">
             Upload your BIR badge of seal for the public landing page. Use a
             clear scan with a transparent or white background.
           </p>

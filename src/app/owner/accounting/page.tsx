@@ -34,38 +34,38 @@ export default async function AccountingPage() {
     .reduce((sum, b) => sum + b.balance_due_centavos, 0);
 
   return (
-    <div className="min-h-full bg-[color:var(--umay-mist)]">
+    <div className="min-h-full bg-umay-mist">
       <OwnerNav current="/owner/accounting" resortName={resort.name} />
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl text-[color:var(--umay-lagoon-deep)]">
+        <h1 className="font-[family-name:var(--font-display)] text-4xl text-umay-lagoon-deep">
           Accounting
         </h1>
-        <p className="mt-2 text-[color:var(--umay-ink)]/70">
+        <p className="mt-2 text-umay-ink/70">
           Simple peso ledger for deposits, balances, and extras — Asia/Manila.
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl bg-[color:var(--umay-foam)] p-5">
-            <p className="text-xs uppercase tracking-wide text-[color:var(--umay-ink)]/45">
+          <div className="rounded-xl bg-umay-foam p-5">
+            <p className="text-xs uppercase tracking-wide text-umay-ink/45">
               Cleared in
             </p>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-[color:var(--umay-success)]">
+            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-umay-success">
               {formatPhp(clearedIn)}
             </p>
           </div>
-          <div className="rounded-xl bg-[color:var(--umay-foam)] p-5">
-            <p className="text-xs uppercase tracking-wide text-[color:var(--umay-ink)]/45">
+          <div className="rounded-xl bg-umay-foam p-5">
+            <p className="text-xs uppercase tracking-wide text-umay-ink/45">
               Outstanding balances
             </p>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-[color:var(--umay-lagoon-deep)]">
+            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-umay-lagoon-deep">
               {formatPhp(openBalance)}
             </p>
           </div>
         </div>
 
-        <div className="mt-8 overflow-x-auto rounded-xl bg-[color:var(--umay-foam)]">
+        <div className="mt-8 overflow-x-auto rounded-xl bg-umay-foam">
           <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-[color:var(--umay-sand-warm)]/40 text-xs uppercase tracking-wide text-[color:var(--umay-ink)]/45">
+            <thead className="border-b border-umay-sand-warm/40 text-xs uppercase tracking-wide text-umay-ink/45">
               <tr>
                 <th className="px-4 py-3 font-medium">When</th>
                 <th className="px-4 py-3 font-medium">Guest</th>
@@ -78,7 +78,7 @@ export default async function AccountingPage() {
               {ledger.map((entry) => (
                 <tr
                   key={entry.id}
-                  className="border-b border-[color:var(--umay-sand)]/40 last:border-0"
+                  className="border-b border-umay-sand/40 last:border-0"
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
                     {(entry.paid_at ?? entry.created_at).toString().slice(0, 10)}

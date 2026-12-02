@@ -22,7 +22,7 @@ export function MockScreenshot({
             {title}
           </span>
         </div>
-        <div className="min-h-[11rem] p-4 text-[color:var(--umay-ink)]">
+        <div className="min-h-[11rem] p-4 text-umay-ink">
           {children}
         </div>
       </div>
@@ -48,7 +48,7 @@ export function MockBoardPreview() {
               {col}
             </p>
             <div
-              className="sticky-note mb-2 bg-[color:var(--umay-sand)]"
+              className="sticky-note mb-2 bg-umay-sand"
               style={{ transform: `rotate(${i % 2 ? 1.5 : -1.2}deg)` }}
             >
               <p className="font-medium">Guest {i + 1}</p>
@@ -56,7 +56,7 @@ export function MockBoardPreview() {
             </div>
             {i < 2 ? (
               <div
-                className="sticky-note bg-[color:var(--umay-foam)]"
+                className="sticky-note bg-umay-foam"
                 style={{ transform: `rotate(${i % 2 ? -1 : 1}deg)` }}
               >
                 <p className="font-medium">Waitlist</p>
@@ -80,7 +80,7 @@ export function MockDashboardPreview() {
         {["Arrivals", "Departures", "Balances"].map((label, i) => (
           <div
             key={label}
-            className="rounded-xl bg-[color:var(--umay-mist)] p-3"
+            className="rounded-xl bg-umay-mist p-3"
           >
             <p className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
               {label}
@@ -125,7 +125,7 @@ export function MockAdminPreview() {
             bl_••••••••
           </span>
         </div>
-        <div className="rounded-lg bg-[color:var(--umay-mist)] p-3 leading-relaxed text-muted-foreground">
+        <div className="rounded-lg bg-umay-mist p-3 leading-relaxed text-muted-foreground">
           Personality: Warm Filipino-English. Confirm dates and pax before
           quoting.
         </div>

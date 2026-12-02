@@ -7,6 +7,16 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-umay-lagoon: #0b6e6b;
+  --color-umay-lagoon-deep: #064e4c;
+  --color-umay-palm: #2f6b3a;
+  --color-umay-sand: #e8d5a8;
+  --color-umay-sand-warm: #c4a574;
+  --color-umay-ink: #1a2b24;
+  --color-umay-mist: #f3f0e6;
+  --color-umay-foam: #ffffff;
+  --color-umay-danger: #b33a3a;
+  --color-umay-success: #1f7a4c;
   --font-sans: var(--font-nunito);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-display);

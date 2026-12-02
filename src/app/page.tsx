@@ -20,7 +20,7 @@ export default async function HomePage() {
   await connection();
 
   return (
-    <main className="flex flex-1 flex-col bg-[color:var(--umay-ink)] text-white">
+    <main className="flex flex-1 flex-col bg-umay-ink text-white">
       {/* Product shell — deliberately not a villa hero */}
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -58,7 +58,7 @@ export default async function HomePage() {
         />
         <div className="relative mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:py-28">
           <Reveal>
-            <p className="text-[0.7rem] font-medium tracking-[0.28em] text-[color:var(--umay-sand)] uppercase">
+            <p className="text-[0.7rem] font-medium tracking-[0.28em] text-umay-sand uppercase">
               Umaykan · come over
             </p>
             <h1 className="mt-4 max-w-xl font-heading text-5xl leading-[1.05] tracking-tight text-white md:text-6xl">
@@ -94,7 +94,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[color:var(--umay-mist)] px-6 py-16 text-[color:var(--umay-ink)]">
+      <section className="bg-umay-mist px-6 py-16 text-umay-ink">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <p className="type-eyebrow text-primary">Product surface</p>
@@ -137,7 +137,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[color:var(--umay-foam)] px-6 py-16 text-[color:var(--umay-ink)]">
+      <section className="bg-umay-foam px-6 py-16 text-umay-ink">
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
           <Reveal variant="left">
             <MockBoardPreview />
@@ -148,7 +148,7 @@ export default async function HomePage() {
           <Reveal variant="left" delayMs={40} className="lg:col-span-2">
             <div className="grid gap-8 lg:grid-cols-2">
               <MockAdminPreview />
-              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-[color:var(--umay-mist)] p-8">
+              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-umay-mist p-8">
                 <p className="type-eyebrow text-primary">Deposit-first holds</p>
                 <h2 className="type-title mt-3">
                   Guests accept terms, pay via QR, owners confirm

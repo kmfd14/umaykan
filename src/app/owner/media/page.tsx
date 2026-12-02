@@ -26,14 +26,14 @@ export default async function OwnerMediaPage() {
   );
 
   return (
-    <div className="min-h-full bg-[color:var(--umay-mist)]">
+    <div className="min-h-full bg-umay-mist">
       <OwnerNav current="/owner/media" resortName={resort.name} />
       <main className="mx-auto max-w-6xl px-4 py-8">
         <Reveal>
-          <h1 className="font-heading text-4xl text-[color:var(--umay-lagoon-deep)]">
+          <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             Photos
           </h1>
-          <p className="mt-2 text-[color:var(--umay-ink)]/70">
+          <p className="mt-2 text-umay-ink/70">
             Facility and room shots shown on your public page. Preview updates
             as you upload.
           </p>

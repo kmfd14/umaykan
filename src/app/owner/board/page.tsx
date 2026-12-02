@@ -23,15 +23,15 @@ export default async function BoardPage() {
   const bookings = await listBookings(resort.id);
 
   return (
-    <div className="min-h-full bg-[color:var(--umay-mist)]">
+    <div className="min-h-full bg-umay-mist">
       <OwnerNav current="/owner/board" resortName={resort.name} />
       <main className="landing-band mx-auto max-w-[1400px] px-4 py-8">
         <div className="grid gap-8 lg:grid-cols-[1.4fr_0.8fr] lg:items-start">
           <Reveal>
-            <h1 className="font-heading text-4xl text-[color:var(--umay-lagoon-deep)]">
+            <h1 className="font-heading text-4xl text-umay-lagoon-deep">
               Reservation board
             </h1>
-            <p className="mt-2 max-w-2xl text-[color:var(--umay-ink)]/70">
+            <p className="mt-2 max-w-2xl text-umay-ink/70">
               Post-it style flow from Facebook inquiry through check-out. Cards
               with a recorded deposit land in Reserved when Make confirms
               payment.

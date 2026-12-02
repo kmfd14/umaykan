@@ -19,7 +19,7 @@ export default async function GuestBookingPage({
   const { n } = await searchParams;
 
   return (
-    <main className="flex flex-1 flex-col bg-[color:var(--umay-mist)]">
+    <main className="flex flex-1 flex-col bg-umay-mist">
       <div className="border-b border-border/60 bg-card">
         <div className="mx-auto flex max-w-lg items-center justify-between px-6 py-4">
           <div>
