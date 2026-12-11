@@ -1,53 +1,62 @@
-# Supabase backend
+# Supabase setup
 
-Project used by this app: **umaykan** (`qwspjtnhpqfscfbvbnnw`, region `ap-southeast-1`).
+Point Umaykan at Supabase Postgres. About 15 minutes if the project already exists.
 
-Schema migrations `001`–`010` are applied. RLS is on for all app tables with **no** `anon`/`authenticated` policies: the Next.js server uses the pooler Postgres role (not the browser Data API). Advisor “RLS enabled, no policy” is expected.
+## Project
 
-Cloud Agents can also use Supabase MCP after sign-in. Runtime still needs the connection-string secrets below.
+| Field | Value |
+| --- | --- |
+| Name | `umaykan` |
+| Ref | `qwspjtnhpqfscfbvbnnw` |
+| Region | `ap-southeast-1` |
 
-## 1. Create a project
+Schema files `migrations/001_*.sql` through `migrations/010_*.sql` (plus follow-ups) define the app tables. RLS is enabled with **no** `anon` / `authenticated` policies on purpose: the Next.js server uses the pooler Postgres role, not the browser Data API.
 
-1. Open [supabase.com/dashboard](https://supabase.com/dashboard) and create a project.
-2. Wait until the database is ready.
+## Connection strings
 
-## 2. Copy connection strings
+1. Open the project in the [Supabase Dashboard](https://supabase.com/dashboard).
+2. Click **Connect**.
+3. Copy these two URIs and replace the password placeholder (percent-encode special characters in the password):
 
-In the project, click **Connect**:
+| Secret | Mode | Port |
+| --- | --- | --- |
+| `SUPABASE_DB_URL` | Transaction pooler | `6543` |
+| `SUPABASE_DB_URL_UNPOOLED` | Direct or session pooler | `5432` |
 
-1. **Transaction pooler** (port `6543`) → use as `SUPABASE_DB_URL` (app queries).
-2. **Session pooler** or **Direct** (port `5432`) → use as `SUPABASE_DB_URL_UNPOOLED` (migrations).
+Transaction pooler username looks like `postgres.PROJECT_REF`. Direct username is `postgres`.
 
-Replace `[YOUR-DATABASE-PASSWORD]` with the database password. Percent-encode special characters in the password.
+> [!WARNING]
+> Do not paste connection strings into chat. Store them in app secrets or a local `.env` that is gitignored.
 
-## 3. Apply schema
+## Apply migrations
 
-From this repo (preferred):
+Preferred (from this repo):
 
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres.PROJECT:PASSWORD@aws-….pooler.supabase.com:6543/postgres'
-export SUPABASE_DB_URL_UNPOOLED='postgresql://postgres.PROJECT:PASSWORD@aws-….pooler.supabase.com:5432/postgres'
+export SUPABASE_DB_URL='postgresql://…:6543/postgres'
+export SUPABASE_DB_URL_UNPOOLED='postgresql://…:5432/postgres'
 node scripts/migrate.mjs
 ```
 
-Or open **SQL → New query** in the dashboard and run `migrations/001_init.sql` through `migrations/010_supabase_rls_lockdown.sql` in filename order.
+Or run each file under `migrations/` in filename order in **SQL → New query**.
 
-Migration `010` enables RLS and revokes `anon` / `authenticated` Data API access. The Next.js server talks to Postgres with the pooler role, not the browser `anon` key.
+## Bootstrap admin
 
-## 4. App secrets
+On first boot against an empty remote database, set:
 
-In Cursor app secrets (or your host env), set:
+* `BOOTSTRAP_ADMIN_EMAIL`
+* `BOOTSTRAP_ADMIN_PASSWORD`
 
-- `SUPABASE_DB_URL`
-- `SUPABASE_DB_URL_UNPOOLED` (recommended)
-- `BOOTSTRAP_ADMIN_EMAIL`
-- `BOOTSTRAP_ADMIN_PASSWORD`
-- `RESEND_API_KEY` (owner invite emails)
-- `RESEND_FROM_EMAIL` (optional; defaults to `Umaykan <onboarding@resend.dev>`, which can only send to your Resend account email until you verify a domain)
+`ensureSeeded()` creates that platform admin. Local PGlite still uses `admin@umaykan.local` / `Admin123!local`.
 
-## 5. Optional: MCP later
+## Verify
 
-If you want agent tools against the project later:
+```bash
+curl -s http://127.0.0.1:3457/api/health
+```
 
-1. Configure the HTTP MCP server at [cursor.com/agents](https://cursor.com/agents) (Cloud Agents do not use `~/.cursor/mcp.json`).
-2. Prefer a **project-scoped personal access token** in the `Authorization: Bearer …` header when browser OAuth has no sign-in link (CI / Cloud Agents). Create a scoped PAT in Supabase → Account → Access Tokens.
+Expect `"database":"supabase"` when `SUPABASE_DB_URL` is set in that process.
+
+## Optional: MCP
+
+Supabase MCP is for the agent (list tables, apply migrations). Runtime still needs the connection-string secrets above. Cloud Agents authenticate MCP separately from Desktop.

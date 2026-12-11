@@ -1,75 +1,121 @@
 # Umaykan
 
-**Umaykan** (Tagalog: *come over* / *come here*) is multi-tenant booking ops for Philippine home resorts that sell on Facebook, not an Airbnb marketplace. Future home: `umaykan.ai`. Platform admins onboard clients; each resort gets a public `/{slug}` page, owner console, and Make bot APIs.
+<p align="center">
+  <img src="docs/assets/umaykan-mark.svg" alt="Umaykan wordmark." width="480" />
+</p>
 
-## Run locally
+**Umaykan** (Tagalog: *come over* / *come here*) is multi-tenant booking ops for Philippine home resorts that sell on Facebook.
+
+Use it when you need confirmation links, owner boards, peso ledgers, and Make bot APIs without building an Airbnb clone. It provides:
+
+* Public `/{slug}` resort pages and guest booking holds
+* Owner console (board, rates, media, terms, payment QR, BIR seal)
+* Platform admin for owners and resorts (one owner, many resorts)
+* Resend owner invites and Supabase Postgres in production
+
+> [!IMPORTANT]
+> Umaykan is **ops software for resorts you already sell**, not a public marketplace. Guests do not browse inventory across properties.
+
+## Tech stack
+
+<p align="left">
+  <img src="https://cdn.simpleicons.org/nextdotjs/000000" width="32" height="32" alt="Next.js">
+  <img src="https://cdn.simpleicons.org/typescript/3178C6" width="32" height="32" alt="TypeScript">
+  <img src="https://cdn.simpleicons.org/react/61DAFB" width="32" height="32" alt="React">
+  <img src="https://cdn.simpleicons.org/tailwindcss/06B6D4" width="32" height="32" alt="Tailwind CSS">
+  <img src="https://cdn.simpleicons.org/postgresql/4169E1" width="32" height="32" alt="PostgreSQL">
+  <img src="https://cdn.simpleicons.org/supabase/3FCF8E" width="32" height="32" alt="Supabase">
+  <img src="https://cdn.simpleicons.org/resend/000000" width="32" height="32" alt="Resend">
+</p>
+
+Next.js 16 · TypeScript · React 19 · Tailwind · shadcn/ui · PGlite (local) / Supabase (remote) · Resend · Vitest
+
+## Install
+
+About 2 minutes on a laptop with Node 20+.
+
+1. Clone this repository and enter it.
+2. Install dependencies:
 
 ```bash
 npm install
+```
+
+3. Start the app on port `3457` without a remote database:
+
+```bash
 env -u DATABASE_URL npm run dev
 ```
 
-Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
+4. Open [http://127.0.0.1:3457](http://127.0.0.1:3457).
 
-| Surface | Path |
+## Quick start
+
+1. Sign in as platform admin:
+   * Email: `admin@umaykan.local`
+   * Password: `Admin123!local`
+2. Open `/admin` or the sample resort `/silong-private-pool`.
+3. Owner demo login: `owner@silong.local` / `Owner123!local`.
+
+| Goal | Path |
 | --- | --- |
 | Platform home | `/` |
 | Sample resort | `/silong-private-pool` |
+| Guest book hold | `/silong-private-pool/book` |
+| Guest lookup (8-char ref + last name) | `/guest` |
 | Sample confirmation | `/b/demo-silong-reyes` |
-| Review-eligible stay | `/b/demo-silong-santos` |
 | Login | `/login` |
 | Admin | `/admin` |
-| Owner | `/owner/dashboard` |
-| Owner photos + landing preview | `/owner/media` |
-| Owner BIR seal | `/owner/bir` |
-| Owner terms & payment QR | `/owner/payment` |
-| Guest book hold (terms → QR) | `/{slug}/book` |
-| Guest Booking lookup (8-char number + last name) | `/guest` |
+| Owner dashboard | `/owner/dashboard` |
 
-Booking references are **8 alphanumeric characters** (e.g. local demo `REYES7K2` + last name `Reyes`).
+> [!TIP]
+> Local Guest Booking demo: booking number `REYES7K2`, last name `Reyes`.
 
-### Local seed accounts
+<!-- VISUAL SUGGESTION [SCREENSHOT]:
+Add a screenshot of /silong-private-pool hero here.
+Show brand name, headline, and one CTA.
+Purpose: Show the consumer-facing resort landing in one glance.
+-->
 
-- Platform admin: `admin@umaykan.local` / `Admin123!local`
-- Resort owner: `owner@silong.local` / `Owner123!local`
+## Features
 
-Published hosts require `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (no local defaults). Per-resort bot API keys and webhook secrets are generated in **Admin → resort → Secrets** (shown once).
+* Platform landing (`/`) separate from each resort `/{slug}` page
+* Inquiry hold flow: terms checkbox + typed signature → payment QR → owner confirms deposit
+* 8-character booking references and `/guest` lookup by number + last name
+* PSGC address picker (region → barangay) for resorts
+* Make webhooks for rates, bot profile, and paid bookings
+* `GET /api/health` for database / Resend / bootstrap status (no secrets)
 
-### Backend (Supabase Postgres)
+## Configuration
 
-Locally the app uses in-process **PGlite** when no remote URL is set. Production uses the **umaykan** Supabase project (`ap-southeast-1`).
+Local PGlite needs no secrets. Production (or any remote Postgres) needs these environment variables:
 
-| Secret | Purpose |
-| --- | --- |
-| `SUPABASE_DB_URL` | Transaction pooler URI (port `6543`) |
-| `SUPABASE_DB_URL_UNPOOLED` | Direct / session URI for migrations (port `5432`) |
-| `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` | First platform admin when not on PGlite |
+| Name | Required when | Purpose |
+| --- | --- | --- |
+| `SUPABASE_DB_URL` | Remote DB | Transaction pooler URI (port `6543`) |
+| `SUPABASE_DB_URL_UNPOOLED` | Migrations | Direct / session URI (port `5432`) |
+| `BOOTSTRAP_ADMIN_EMAIL` | Remote / published | First platform admin email |
+| `BOOTSTRAP_ADMIN_PASSWORD` | Remote / published | First platform admin password |
+| `RESEND_API_KEY` | Owner invites | Resend sending key |
+| `RESEND_FROM_EMAIL` | Owner invites | e.g. `Umaykan <noreply@YOUR-DOMAIN>` |
 
-`GET /api/health` reports `database` (`supabase` \| `pglite`), `resendConfigured`, and `bootstrapConfigured` without exposing secrets. Details: `docs/supabase-setup.md`.
+Full Supabase steps: [docs/supabase-setup.md](docs/supabase-setup.md).
 
-### Email invites (Resend)
+## Make webhooks
 
-Creating an owner generates a temporary password and sends it with Resend when `RESEND_API_KEY` is set. Optional `RESEND_FROM_EMAIL` (e.g. `Umaykan <noreply@yourdomain.com>`). Get a key at [resend.com/api-keys](https://resend.com/api-keys). Without the key, local/dev shows the temp password once in the admin toast.
+Auth is per resort. Rotate secrets in **Admin → resort → Secrets**, then send `Authorization: Bearer YOUR-PLAINTEXT-SECRET`.
 
-## Make integrations
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/resorts/{slug}/rates` | Active rates |
+| `GET` | `/api/resorts/{slug}/bot-profile` | Bot personality |
+| `POST` | `/api/webhooks/make/bookings` | Create booking when payment is confirmed |
 
-Auth is **per resort**: rotate secrets in the admin console, then send `Authorization: Bearer <plaintext>`.
-
-### Rates
-
-`GET /api/resorts/{slug}/rates`
-
-### Bot personality
-
-`GET /api/resorts/{slug}/bot-profile`
-
-### Create booking (payment confirmed)
-
-`POST /api/webhooks/make/bookings`
+Example create (replace the bearer token):
 
 ```bash
 curl -s -X POST http://127.0.0.1:3457/api/webhooks/make/bookings \
-  -H "Authorization: Bearer <webhook-secret-from-admin>" \
+  -H "Authorization: Bearer YOUR-WEBHOOK-SECRET" \
   -H "Content-Type: application/json" \
   -d '{
     "resort_slug": "silong-private-pool",
@@ -86,15 +132,20 @@ curl -s -X POST http://127.0.0.1:3457/api/webhooks/make/bookings \
   }'
 ```
 
-Returns `confirmation_url`. Same `external_ref` is idempotent **per resort** (scoped to `resort_slug`). Empty webhook hash → `503 webhook_not_configured`.
+Same `external_ref` is idempotent per resort. Empty webhook hash returns `503 webhook_not_configured`.
 
-Local-only seed bookings and guessable demo confirmation tokens are not created on published hosts.
+Details: [docs/make-webhooks.md](docs/make-webhooks.md).
 
-## Stack
+## Documentation
 
-Next.js · TypeScript · Tailwind · shadcn/ui · Postgres (PGlite locally, Supabase remotely) · Resend · email/password sessions · scrypt passwords · hashed bot/webhook secrets
+| Guide | Description |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Local run, demos, first admin actions |
+| [Supabase setup](docs/supabase-setup.md) | Connection strings, migrations, RLS |
+| [Make webhooks](docs/make-webhooks.md) | Bot and booking API payloads |
+| [Contributing](CONTRIBUTING.md) | Branch, test, PR checklist |
 
-Specs: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/2026-12-01-bahaylink-multitenant.md`.
+Design notes live under `docs/superpowers/`.
 
 ## Tests
 
@@ -102,3 +153,13 @@ Specs: `docs/superpowers/specs/`. Plan: `docs/superpowers/plans/2026-12-01-bahay
 npm test
 env -u DATABASE_URL npm run build
 ```
+
+## Contributing
+
+1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Open a feature branch from `main`.
+3. Run `npm test` before you open a pull request.
+
+## License
+
+[MIT](LICENSE)

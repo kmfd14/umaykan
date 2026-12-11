@@ -32,6 +32,9 @@ yarn-error.log*
 .env
 .env*.local
 
+# local agent skills (install via npx skills add)
+.cursor/skills/
+
 # vercel
 .vercel
 
