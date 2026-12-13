@@ -82,13 +82,13 @@
   --primary-foreground: #ffffff;
   --secondary: var(--umay-sand);
   --secondary-foreground: var(--umay-ink);
-  --muted: #ebe6d8;
-  --muted-foreground: #4d5c55;
-  --accent: #d9efe9;
+  --muted: #e4dfd0;
+  --muted-foreground: #2f3d37;
+  --accent: #cfe8e2;
   --accent-foreground: var(--umay-lagoon-deep);
   --destructive: var(--umay-danger);
-  --border: color-mix(in oklab, var(--umay-sand-warm) 45%, white);
-  --input: color-mix(in oklab, var(--umay-sand-warm) 45%, white);
+  --border: color-mix(in oklab, var(--umay-sand-warm) 62%, white);
+  --input: color-mix(in oklab, var(--umay-sand-warm) 62%, white);
   --ring: var(--umay-lagoon);
   --chart-1: var(--umay-lagoon);
   --chart-2: var(--umay-palm);
@@ -117,13 +117,29 @@
   html {
     @apply font-sans;
   }
+  ::selection {
+    background: color-mix(in oklab, var(--umay-lagoon) 28%, white);
+    color: var(--umay-ink);
+  }
   h1,
-  h2,
+  h2 {
+    @apply font-heading capitalize tracking-tight text-accent-foreground;
+  }
   h3 {
-    @apply font-heading text-accent-foreground tracking-tight;
+    @apply font-heading tracking-tight text-accent-foreground;
   }
   p {
     @apply text-base leading-relaxed text-foreground;
+  }
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    transition-property: color, background-color, border-color, box-shadow,
+      opacity, transform;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
@@ -135,10 +151,10 @@
     @apply text-[0.7rem] font-medium uppercase tracking-[0.16em] text-muted-foreground;
   }
   .type-display {
-    @apply font-heading text-4xl leading-[1.08] tracking-tight text-accent-foreground sm:text-5xl;
+    @apply font-heading text-4xl leading-[1.08] tracking-tight text-accent-foreground capitalize sm:text-5xl;
   }
   .type-title {
-    @apply font-heading text-2xl leading-snug tracking-tight text-accent-foreground sm:text-3xl;
+    @apply font-heading text-2xl leading-snug tracking-tight text-accent-foreground capitalize sm:text-3xl;
   }
   .type-lede {
     @apply font-heading text-xl leading-snug tracking-tight text-muted-foreground sm:text-2xl;
@@ -306,6 +322,54 @@
   background: color-mix(in oklab, var(--umay-sand-warm) 70%, white);
 }
 
+@keyframes splash-wash {
+  0% {
+    opacity: 0.55;
+    background-position: 15% 40%;
+  }
+  50% {
+    opacity: 0.9;
+    background-position: 70% 55%;
+  }
+  100% {
+    opacity: 0.55;
+    background-position: 15% 40%;
+  }
+}
+
+@keyframes splash-mark-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.splash-atmosphere {
+  background:
+    radial-gradient(
+      900px 420px at 20% 30%,
+      color-mix(in oklab, var(--umay-lagoon) 18%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      700px 360px at 85% 70%,
+      color-mix(in oklab, var(--umay-sand) 55%, transparent),
+      transparent 55%
+    );
+  background-size: 140% 140%;
+  animation: splash-wash 4.5s ease-in-out infinite;
+}
+
+.splash-mark {
+  animation: splash-mark-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal-ready,
   .reveal-ready.reveal-in,
@@ -321,5 +385,9 @@
   }
   .parallax-layer {
     transition: none;
+  }
+  .splash-atmosphere,
+  .splash-mark {
+    animation: none;
   }
 }

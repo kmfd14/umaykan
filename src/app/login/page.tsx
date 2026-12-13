@@ -17,13 +17,23 @@ export default async function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-full w-full max-w-lg flex-1 flex-col justify-center gap-6 px-4 py-12">
-      <div className="flex flex-col gap-2 text-center">
-        <p className="type-eyebrow text-primary">Umaykan</p>
+      <div className="flex flex-col items-center gap-4 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/umaykan-mark.svg"
+          alt="Umaykan"
+          width={220}
+          height={55}
+          className="h-12 w-auto"
+        />
         <h1 className="type-title">Welcome back</h1>
       </div>
       <LoginForm />
       <p className="type-muted text-center">
-        <Link href="/" className="text-primary underline-offset-4 hover:underline">
+        <Link
+          href="/"
+          className="text-primary underline-offset-4 transition-colors hover:underline"
+        >
           Back to home
         </Link>
       </p>

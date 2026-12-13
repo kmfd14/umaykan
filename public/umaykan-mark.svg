@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="title desc">
+  <title id="title">Umaykan</title>
+  <desc id="desc">Umaykan wordmark in lagoon green on a soft sand field</desc>
+  <rect width="640" height="160" rx="24" fill="#F3EDE3"/>
+  <circle cx="72" cy="80" r="36" fill="#0B6E6B"/>
+  <path d="M58 92 V68 h8 l10 16 10-16 h8 v24 h-8 V78 l-10 15-10-15 v14z" fill="#F3EDE3"/>
+  <text x="128" y="98" font-family="Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" fill="#1A2B24">Umaykan</text>
+</svg>

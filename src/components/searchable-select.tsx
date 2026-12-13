@@ -45,7 +45,7 @@ export function SearchableSelect({
         value={open ? query : selected?.label ?? ""}
         disabled={disabled}
         placeholder={placeholder}
-        className="h-11 text-base md:text-base"
+        className="h-11 text-base capitalize md:text-base"
         onFocus={() => {
           setOpen(true);
           setQuery("");
@@ -76,7 +76,7 @@ export function SearchableSelect({
                 <button
                   type="button"
                   className={cn(
-                    "flex w-full px-3 py-2.5 text-left text-sm hover:bg-muted",
+                    "flex w-full px-3 py-2.5 text-left text-sm capitalize transition-colors duration-150 hover:bg-muted",
                     opt.value === value && "bg-muted font-medium",
                   )}
                   onMouseDown={(e) => e.preventDefault()}

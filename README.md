@@ -88,6 +88,8 @@ Purpose: Show the consumer-facing resort landing in one glance.
 
 ## Configuration
 
+Copy [`.env.example`](.env.example) to `.env.local` and fill what you need.
+
 Local PGlite needs no secrets. Production (or any remote Postgres) needs these environment variables:
 
 | Name | Required when | Purpose |

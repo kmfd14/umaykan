@@ -133,13 +133,14 @@ export function OwnerPaymentPanel({
           className="flex flex-col gap-3 border-t border-border/60 pt-4"
           onSubmit={(e) => {
             e.preventDefault();
-            const data = new FormData(e.currentTarget);
+            const form = e.currentTarget;
+            const data = new FormData(form);
             startTransition(async () => {
               const result = await actionUploadPaymentQr(data);
               if (!result.ok) toast.error(result.error);
               else {
                 toast.success("Payment QR uploaded");
-                e.currentTarget.reset();
+                form.reset();
                 if (fileRef.current) fileRef.current.value = "";
               }
             });

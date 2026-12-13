@@ -73,8 +73,8 @@ export function GuestBookFlow({
             key={key}
             className={
               step === key
-                ? "rounded-full bg-primary px-3 py-1 text-primary-foreground"
-                : "rounded-full bg-muted px-3 py-1 text-muted-foreground"
+                ? "rounded-md bg-primary px-3 py-1 text-primary-foreground transition-colors duration-200"
+                : "rounded-md bg-muted px-3 py-1 text-muted-foreground transition-colors duration-200"
             }
           >
             {label}

@@ -101,7 +101,7 @@ export function BookingBoard({
                     <label className="mt-3 block text-[10px] uppercase tracking-wide text-umay-ink/45">
                       Move to
                       <select
-                        className="mt-1 w-full rounded border border-umay-sand-warm/60 bg-white/80 px-2 py-1 text-xs"
+                        className="mt-1 w-full rounded border border-umay-sand-warm/60 bg-white/80 px-2 py-1 text-xs capitalize transition-[border-color,box-shadow] duration-200"
                         value={booking.status}
                         onChange={(e) =>
                           onMove(booking.id, e.target.value as BookingStatus)
