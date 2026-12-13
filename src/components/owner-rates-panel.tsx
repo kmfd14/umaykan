@@ -104,7 +104,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
         </CardContent>
       </Card>
 
-      <div className="rounded-xl border bg-card">
+      <div className="overflow-hidden rounded-xl border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
@@ -117,43 +117,54 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rates.map((rate) => (
-              <TableRow key={rate.id}>
-                <TableCell>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-medium">{rate.name}</span>
-                    {rate.description ? (
-                      <span className="type-muted">{rate.description}</span>
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell>{rate.capacity}</TableCell>
-                <TableCell>{formatPhp(rate.weekday_rate_centavos)}</TableCell>
-                <TableCell>{formatPhp(rate.weekend_rate_centavos)}</TableCell>
-                <TableCell>
-                  <Badge variant={rate.active ? "secondary" : "outline"}>
-                    {rate.active ? "Active" : "Off"}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  {rate.active ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={pending}
-                      onClick={() => {
-                        startTransition(async () => {
-                          await actionDeactivateRate(rate.id);
-                          toast.success("Rate deactivated");
-                        });
-                      }}
-                    >
-                      Deactivate
-                    </Button>
-                  ) : null}
+            {rates.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={6}
+                  className="h-28 whitespace-normal px-4 text-center text-muted-foreground"
+                >
+                  No packages yet. Add a rate above to fill this list.
                 </TableCell>
               </TableRow>
-            ))}
+            ) : (
+              rates.map((rate) => (
+                <TableRow key={rate.id}>
+                  <TableCell>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">{rate.name}</span>
+                      {rate.description ? (
+                        <span className="type-muted">{rate.description}</span>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell>{rate.capacity}</TableCell>
+                  <TableCell>{formatPhp(rate.weekday_rate_centavos)}</TableCell>
+                  <TableCell>{formatPhp(rate.weekend_rate_centavos)}</TableCell>
+                  <TableCell>
+                    <Badge variant={rate.active ? "secondary" : "outline"}>
+                      {rate.active ? "Active" : "Off"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {rate.active ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            await actionDeactivateRate(rate.id);
+                            toast.success("Rate deactivated");
+                          });
+                        }}
+                      >
+                        Deactivate
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

@@ -63,36 +63,52 @@ export default async function AccountingPage() {
           </div>
         </div>
 
-        <div className="mt-8 overflow-x-auto rounded-xl bg-umay-foam">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-umay-sand-warm/40 text-xs uppercase tracking-wide text-umay-ink/45">
-              <tr>
-                <th className="px-4 py-3 font-medium">When</th>
-                <th className="px-4 py-3 font-medium">Guest</th>
-                <th className="px-4 py-3 font-medium">Kind</th>
-                <th className="px-4 py-3 font-medium">Method</th>
-                <th className="px-4 py-3 font-medium text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledger.map((entry) => (
-                <tr
-                  key={entry.id}
-                  className="border-b border-umay-sand/40 last:border-0"
-                >
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    {(entry.paid_at ?? entry.created_at).toString().slice(0, 10)}
-                  </td>
-                  <td className="px-4 py-3">{entry.guest_name}</td>
-                  <td className="px-4 py-3 capitalize">{entry.kind}</td>
-                  <td className="px-4 py-3 uppercase">{entry.method}</td>
-                  <td className="px-4 py-3 text-right font-medium">
-                    {formatPhp(entry.amount_centavos)}
-                  </td>
+        <div className="mt-8 overflow-hidden rounded-xl bg-umay-foam">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="border-b border-umay-sand-warm/40 text-xs uppercase tracking-wide text-umay-ink/45">
+                <tr>
+                  <th className="px-4 py-3 font-medium">When</th>
+                  <th className="px-4 py-3 font-medium">Guest</th>
+                  <th className="px-4 py-3 font-medium">Kind</th>
+                  <th className="px-4 py-3 font-medium">Method</th>
+                  <th className="px-4 py-3 font-medium text-right">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ledger.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-4 py-12 text-center text-sm text-umay-ink/55"
+                    >
+                      No ledger entries yet. Confirmed deposits and balances show
+                      up here.
+                    </td>
+                  </tr>
+                ) : (
+                  ledger.map((entry) => (
+                    <tr
+                      key={entry.id}
+                      className="border-b border-umay-sand/40 last:border-0"
+                    >
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {(entry.paid_at ?? entry.created_at)
+                          .toString()
+                          .slice(0, 10)}
+                      </td>
+                      <td className="px-4 py-3">{entry.guest_name}</td>
+                      <td className="px-4 py-3 capitalize">{entry.kind}</td>
+                      <td className="px-4 py-3 uppercase">{entry.method}</td>
+                      <td className="px-4 py-3 text-right font-medium">
+                        {formatPhp(entry.amount_centavos)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>

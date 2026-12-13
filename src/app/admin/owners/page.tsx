@@ -28,7 +28,7 @@ export default async function AdminOwnersPage() {
           </p>
         </div>
         <CreateOwnerForm />
-        <div className="rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -38,13 +38,24 @@ export default async function AdminOwnersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {owners.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell>{o.name}</TableCell>
-                  <TableCell>{o.email}</TableCell>
-                  <TableCell>{o.active ? "Active" : "Off"}</TableCell>
+              {owners.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={3}
+                    className="h-28 whitespace-normal px-4 text-center text-muted-foreground"
+                  >
+                    No owners yet. Register one with the form above.
+                  </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                owners.map((o) => (
+                  <TableRow key={o.id}>
+                    <TableCell>{o.name}</TableCell>
+                    <TableCell>{o.email}</TableCell>
+                    <TableCell>{o.active ? "Active" : "Off"}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>

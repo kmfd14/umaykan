@@ -1,5 +1,10 @@
 import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
+import {
+  BOOKING_STATUSES,
+  statusLabel,
+  type BookingStatus,
+} from "@/lib/booking-status";
 import { sql } from "@/lib/db";
 import { sendOwnerInviteEmail } from "@/lib/email";
 import { formatLocationLabel } from "@/lib/psgc";
@@ -7,11 +12,111 @@ import { generateToken, hashToken } from "@/lib/secrets";
 import { assertValidSlug } from "@/lib/slugs";
 import type { Resort, User } from "@/lib/types";
 
+export type AdminPlatformOverview = {
+  ownersTotal: number;
+  ownersActive: number;
+  resortsTotal: number;
+  resortsActive: number;
+  bookingsTotal: number;
+  bookingsOpen: number;
+  openBalanceCentavos: number;
+  bookingsByStatus: { status: BookingStatus; label: string; count: number }[];
+  recentOwners: Pick<User, "id" | "name" | "email" | "active" | "created_at">[];
+  recentResorts: Pick<
+    Resort,
+    "id" | "name" | "slug" | "location_label" | "active" | "created_at"
+  >[];
+};
+
 export async function listOwners(): Promise<User[]> {
   return sql<User>(
     `select id, email, name, role, active, created_at
      from users where role = 'owner' order by created_at desc`,
   );
+}
+
+export async function getAdminPlatformOverview(): Promise<AdminPlatformOverview> {
+  const [
+    ownerCounts,
+    resortCounts,
+    bookingCounts,
+    balanceRows,
+    recentOwners,
+    recentResorts,
+  ] = await Promise.all([
+    sql<{ total: string | number; active: string | number }>(
+      `select count(*)::int as total,
+              count(*) filter (where active)::int as active
+       from users where role = 'owner'`,
+    ),
+    sql<{ total: string | number; active: string | number }>(
+      `select count(*)::int as total,
+              count(*) filter (where active)::int as active
+       from resort`,
+    ),
+    sql<{ status: string; count: string | number }>(
+      `select status, count(*)::int as count
+       from bookings
+       group by status`,
+    ),
+    sql<{ open_balance_centavos: string | number }>(
+      `select coalesce(sum(balance), 0)::bigint as open_balance_centavos
+       from (
+         select greatest(
+           b.total_amount_centavos - coalesce(sum(l.amount_centavos), 0),
+           0
+         ) as balance
+         from bookings b
+         left join ledger_entries l
+           on l.booking_id = b.id and l.status = 'cleared'
+         where b.status not in ('cancelled', 'inquiry')
+         group by b.id, b.total_amount_centavos
+       ) t`,
+    ),
+    sql<Pick<User, "id" | "name" | "email" | "active" | "created_at">>(
+      `select id, name, email, active, created_at
+       from users where role = 'owner'
+       order by created_at desc
+       limit 5`,
+    ),
+    sql<
+      Pick<
+        Resort,
+        "id" | "name" | "slug" | "location_label" | "active" | "created_at"
+      >
+    >(
+      `select id, name, slug, location_label, active, created_at
+       from resort
+       order by created_at desc
+       limit 5`,
+    ),
+  ]);
+
+  const byStatus = new Map(
+    bookingCounts.map((row) => [row.status, Number(row.count)]),
+  );
+  const bookingsByStatus = BOOKING_STATUSES.map((status) => ({
+    status,
+    label: statusLabel(status),
+    count: byStatus.get(status) ?? 0,
+  }));
+  const bookingsTotal = bookingsByStatus.reduce((sum, row) => sum + row.count, 0);
+  const bookingsOpen = bookingsByStatus
+    .filter((row) => !["cancelled", "checked_out"].includes(row.status))
+    .reduce((sum, row) => sum + row.count, 0);
+
+  return {
+    ownersTotal: Number(ownerCounts[0]?.total ?? 0),
+    ownersActive: Number(ownerCounts[0]?.active ?? 0),
+    resortsTotal: Number(resortCounts[0]?.total ?? 0),
+    resortsActive: Number(resortCounts[0]?.active ?? 0),
+    bookingsTotal,
+    bookingsOpen,
+    openBalanceCentavos: Number(balanceRows[0]?.open_balance_centavos ?? 0),
+    bookingsByStatus,
+    recentOwners,
+    recentResorts,
+  };
 }
 
 export async function adminCreateOwner(input: {
