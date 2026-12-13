@@ -27,10 +27,26 @@ async function applySchema(): Promise<void> {
     `alter table resort add column if not exists street_address text not null default ''`,
     `alter table resort add column if not exists terms_and_conditions text not null default ''`,
     `alter table resort add column if not exists payment_instructions text not null default ''`,
+    `alter table resort add column if not exists bot_faq text not null default ''`,
+    `alter table resort add column if not exists bot_scope_notes text not null default ''`,
+    `alter table resort add column if not exists bot_markup_bps integer not null default 1000`,
     `alter table bookings add column if not exists booking_number text`,
     `alter table bookings add column if not exists terms_accepted_at timestamptz`,
     `alter table bookings add column if not exists terms_signature text not null default ''`,
     `alter table bookings add column if not exists terms_text_snapshot text not null default ''`,
+    `create table if not exists bot_knowledge_files (
+      id text primary key,
+      resort_id text not null references resort (id) on delete cascade,
+      filename text not null,
+      content_type text not null,
+      bytes bytea not null,
+      byte_size integer not null,
+      status text not null default 'stored'
+        check (status in ('stored', 'indexing', 'ready', 'failed')),
+      created_at timestamptz not null default now()
+    )`,
+    `create index if not exists bot_knowledge_files_resort_idx
+      on bot_knowledge_files (resort_id, created_at desc)`,
   ];
 
   for (const statement of statements) {

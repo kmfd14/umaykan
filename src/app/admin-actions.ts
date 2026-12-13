@@ -11,6 +11,14 @@ import {
   adminUpdateBotProfile,
 } from "@/lib/admin";
 import { requireRole } from "@/lib/auth";
+import {
+  createBotKnowledgeFile,
+  deleteBotKnowledgeFile,
+} from "@/lib/bot-knowledge";
+import {
+  runBotSandboxChat,
+  type SandboxChatMessage,
+} from "@/lib/bot-sandbox";
 
 async function absoluteLoginUrl(): Promise<string> {
   const h = await headers();
@@ -88,12 +96,96 @@ export async function actionCreateResort(formData: FormData) {
 
 export async function actionUpdateBotProfile(formData: FormData) {
   await requireRole(["platform_admin"]);
-  await adminUpdateBotProfile(String(formData.get("resortId") ?? ""), {
-    bot_personality: String(formData.get("bot_personality") ?? ""),
-    bot_presentation_notes: String(formData.get("bot_presentation_notes") ?? ""),
-  });
+  const markupPercent = Number(formData.get("bot_markup_percent") ?? "10");
+  const bot_markup_bps = Number.isFinite(markupPercent)
+    ? Math.round(markupPercent * 100)
+    : 1000;
+  try {
+    await adminUpdateBotProfile(String(formData.get("resortId") ?? ""), {
+      bot_personality: String(formData.get("bot_personality") ?? ""),
+      bot_presentation_notes: String(
+        formData.get("bot_presentation_notes") ?? "",
+      ),
+      bot_faq: String(formData.get("bot_faq") ?? ""),
+      bot_scope_notes: String(formData.get("bot_scope_notes") ?? ""),
+      bot_markup_bps,
+      terms_and_conditions: String(formData.get("terms_and_conditions") ?? ""),
+    });
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionUploadBotKnowledge(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  try {
+    const resortId = String(formData.get("resortId") ?? "");
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { ok: false as const, error: "Choose a PDF or Excel file" };
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const contentType = resolveUploadContentType(file);
+    await createBotKnowledgeFile({
+      resortId,
+      filename: file.name,
+      contentType,
+      bytes,
+    });
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    const message =
+      e instanceof Error && e.message === "unsupported_content_type"
+        ? "Use PDF, Excel (.xls/.xlsx), or CSV"
+        : e instanceof Error && e.message === "file_too_large"
+          ? "File must be under 5 MB"
+          : e instanceof Error
+            ? e.message
+            : "Upload failed";
+    return { ok: false as const, error: message };
+  }
+}
+
+export async function actionDeleteBotKnowledge(fileId: string, resortId: string) {
+  await requireRole(["platform_admin"]);
+  await deleteBotKnowledgeFile(fileId, resortId);
   refresh();
   return { ok: true as const };
+}
+
+export async function actionTestBotChat(input: {
+  resortId: string;
+  message: string;
+  transcript?: SandboxChatMessage[];
+}) {
+  await requireRole(["platform_admin"]);
+  try {
+    const result = await runBotSandboxChat(input);
+    return { ok: true as const, ...result };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Chat failed",
+    };
+  }
+}
+
+function resolveUploadContentType(file: File): string {
+  if (file.type) return file.type;
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".pdf")) return "application/pdf";
+  if (name.endsWith(".csv")) return "text/csv";
+  if (name.endsWith(".xls")) return "application/vnd.ms-excel";
+  if (name.endsWith(".xlsx")) {
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  }
+  return "application/octet-stream";
 }
 
 export async function actionRotateBotKey(resortId: string) {

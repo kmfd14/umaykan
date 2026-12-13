@@ -2,138 +2,548 @@
 
 import { useState, useTransition } from "react";
 import {
+  actionDeleteBotKnowledge,
   actionRotateBotKey,
   actionRotateWebhookSecret,
+  actionTestBotChat,
   actionUpdateBotProfile,
+  actionUploadBotKnowledge,
 } from "@/app/admin-actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { Resort } from "@/lib/types";
+import type { BotKnowledgeFile, Resort } from "@/lib/types";
 import { toast } from "sonner";
 
-export function ResortBotAdmin({ resort }: { resort: Resort }) {
+type ChatTurn = { role: "user" | "assistant"; content: string };
+
+export function ResortBotAdmin({
+  resort,
+  knowledgeFiles,
+}: {
+  resort: Resort;
+  knowledgeFiles: BotKnowledgeFile[];
+}) {
   const [pending, startTransition] = useTransition();
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [chat, setChat] = useState<ChatTurn[]>([]);
+  const [draft, setDraft] = useState("");
+  const [lastMeta, setLastMeta] = useState<{
+    mode: "llm" | "local";
+    groundedSources: string[];
+  } | null>(null);
+
+  const markupPercent = (resort.bot_markup_bps ?? 1000) / 100;
 
   return (
-    <Tabs defaultValue="bot">
-      <TabsList>
-        <TabsTrigger value="bot">Bot personality</TabsTrigger>
-        <TabsTrigger value="secrets">Make secrets</TabsTrigger>
+    <Tabs defaultValue="voice">
+      <TabsList className="flex h-auto flex-wrap gap-1">
+        <TabsTrigger value="voice">Voice</TabsTrigger>
+        <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
+        <TabsTrigger value="sandbox">Sandbox</TabsTrigger>
+        <TabsTrigger value="deploy">Deploy</TabsTrigger>
+        <TabsTrigger value="usage">Usage</TabsTrigger>
       </TabsList>
-      <TabsContent value="bot" className="mt-4">
+
+      <TabsContent value="voice" className="mt-4">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Presentation for AI</CardTitle>
+            <CardTitle className="text-base capitalize">Bot Voice</CardTitle>
+            <CardDescription>
+              Tone and talking points Make (and the sandbox) use for this resort.
+            </CardDescription>
           </CardHeader>
           <CardContent>
+            <ProfileForm
+              resort={resort}
+              markupPercent={markupPercent}
+              pending={pending}
+              startTransition={startTransition}
+              fields="voice"
+            />
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="knowledge" className="mt-4 flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Booking Knowledge</CardTitle>
+            <CardDescription>
+              FAQ and terms ground booking answers. Paste text now; PDF/Excel
+              uploads are stored for indexing later.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileForm
+              resort={resort}
+              markupPercent={markupPercent}
+              pending={pending}
+              startTransition={startTransition}
+              fields="knowledge"
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Source Files</CardTitle>
+            <CardDescription>
+              PDF, Excel, or CSV up to 5 MB. Status stays “Stored” until indexing
+              ships.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
             <form
-              className="flex flex-col gap-4"
+              className="flex flex-col gap-3 sm:flex-row sm:items-end"
               onSubmit={(e) => {
                 e.preventDefault();
-                const fd = new FormData(e.currentTarget);
+                const form = e.currentTarget;
+                const fd = new FormData(form);
                 fd.set("resortId", resort.id);
                 startTransition(async () => {
-                  await actionUpdateBotProfile(fd);
-                  toast.success("Bot profile saved");
+                  const result = await actionUploadBotKnowledge(fd);
+                  if (!result.ok) {
+                    toast.error(result.error);
+                    return;
+                  }
+                  toast.success("File stored");
+                  form.reset();
                 });
               }}
             >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="bot_personality">Personality</FieldLabel>
-                  <Textarea
-                    id="bot_personality"
-                    name="bot_personality"
-                    rows={4}
-                    defaultValue={resort.bot_personality}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="bot_presentation_notes">
-                    Presentation notes
-                  </FieldLabel>
-                  <Textarea
-                    id="bot_presentation_notes"
-                    name="bot_presentation_notes"
-                    rows={4}
-                    defaultValue={resort.bot_presentation_notes}
-                  />
-                </Field>
-              </FieldGroup>
-              <Button
-                type="submit"
-                size="lg"
-                className="h-11 px-5 text-base"
+              <Field className="flex-1">
+                <FieldLabel htmlFor="bot-file">Upload</FieldLabel>
+                <Input
+                  id="bot-file"
+                  name="file"
+                  type="file"
+                  accept=".pdf,.xls,.xlsx,.csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+                  required
+                />
+              </Field>
+              <Button type="submit" disabled={pending}>
+                Store file
+              </Button>
+            </form>
+
+            {knowledgeFiles.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No files yet. Upload a rate sheet or FAQ PDF when you have one.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/50 rounded-lg border">
+                {knowledgeFiles.map((file) => (
+                  <li
+                    key={file.id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{file.filename}</p>
+                      <p className="text-muted-foreground">
+                        {(file.byte_size / 1024).toFixed(1)} KB · {file.content_type}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">Stored — indexing later</Badge>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={pending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            await actionDeleteBotKnowledge(file.id, resort.id);
+                            toast.success("File removed");
+                          });
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="sandbox" className="mt-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Sandbox Chat</CardTitle>
+            <CardDescription>
+              Test booking-only replies before Make posts to the client Facebook
+              Page. This panel is not Facebook.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex max-h-80 min-h-48 flex-col gap-3 overflow-y-auto rounded-lg border bg-muted/20 p-4">
+              {chat.length === 0 ? (
+                <p className="m-auto text-center text-sm text-muted-foreground">
+                  Try “What is the weekday rate?” then “Who won the election?”
+                </p>
+              ) : (
+                chat.map((turn, i) => (
+                  <div
+                    key={`${turn.role}-${i}`}
+                    className={
+                      turn.role === "user"
+                        ? "ml-8 rounded-lg bg-card px-3 py-2 text-sm ring-1 ring-border/60"
+                        : "mr-8 rounded-lg bg-umay-mist px-3 py-2 text-sm text-umay-ink"
+                    }
+                  >
+                    <p className="mb-1 text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
+                      {turn.role === "user" ? "Guest" : "Bot"}
+                    </p>
+                    <p className="whitespace-pre-wrap">{turn.content}</p>
+                  </div>
+                ))
+              )}
+            </div>
+            {lastMeta ? (
+              <p className="type-muted text-xs">
+                Mode: {lastMeta.mode} · Sources:{" "}
+                {lastMeta.groundedSources.join(", ") || "none"}
+              </p>
+            ) : null}
+            <form
+              className="flex flex-col gap-3 sm:flex-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const message = draft.trim();
+                if (!message) return;
+                setDraft("");
+                const nextTranscript = [
+                  ...chat,
+                  { role: "user" as const, content: message },
+                ];
+                setChat(nextTranscript);
+                startTransition(async () => {
+                  const result = await actionTestBotChat({
+                    resortId: resort.id,
+                    message,
+                    transcript: nextTranscript,
+                  });
+                  if (!result.ok) {
+                    toast.error(result.error);
+                    setChat((prev) => [
+                      ...prev,
+                      {
+                        role: "assistant",
+                        content: "Sandbox could not reply. Try again.",
+                      },
+                    ]);
+                    return;
+                  }
+                  setLastMeta({
+                    mode: result.mode,
+                    groundedSources: result.groundedSources,
+                  });
+                  setChat((prev) => [
+                    ...prev,
+                    { role: "assistant", content: result.reply },
+                  ]);
+                });
+              }}
+            >
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="Message as a guest…"
+                className="flex-1"
                 disabled={pending}
+              />
+              <Button type="submit" disabled={pending || !draft.trim()}>
+                Send
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={pending || chat.length === 0}
+                onClick={() => {
+                  setChat([]);
+                  setLastMeta(null);
+                }}
               >
-                Save bot profile
+                Clear
               </Button>
             </form>
           </CardContent>
         </Card>
       </TabsContent>
-      <TabsContent value="secrets" className="mt-4 flex flex-col gap-4">
-        {revealed ? (
-          <Alert>
-            <AlertTitle>Copy now (shown once</AlertTitle>
-            <AlertDescription className="font-mono break-all">
-              {revealed}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        <div className="flex flex-wrap gap-3">
-          <Button
-            type="button"
-            size="lg"
-            className="h-11 px-5 text-base"
-            disabled={pending}
-            onClick={() => {
-              startTransition(async () => {
-                const result = await actionRotateBotKey(resort.id);
-                if (result.ok) {
-                  setRevealed(result.plaintext);
-                  toast.success("Bot API key rotated");
-                }
-              });
-            }}
-          >
-            Generate bot API key
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            variant="secondary"
-            className="h-11 px-5 text-base"
-            disabled={pending}
-            onClick={() => {
-              startTransition(async () => {
-                const result = await actionRotateWebhookSecret(resort.id);
-                if (result.ok) {
-                  setRevealed(result.plaintext);
-                  toast.success("Webhook secret rotated");
-                }
-              });
-            }}
-          >
-            Generate webhook secret
-          </Button>
-        </div>
-        <p className="type-muted">
-          Hashes stored only. Put the plaintext into Make. Keys configured: bot{" "}
-          {resort.bot_api_key_hash ? "yes" : "no"}, webhook{" "}
-          {resort.webhook_secret_hash ? "yes" : "no"}.
-        </p>
+
+      <TabsContent value="deploy" className="mt-4 flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Make Secrets</CardTitle>
+            <CardDescription>
+              Live Facebook delivery stays in Make. Rotate keys here, paste into
+              Make once.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {revealed ? (
+              <Alert>
+                <AlertTitle>Copy now (shown once)</AlertTitle>
+                <AlertDescription className="font-mono break-all">
+                  {revealed}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  startTransition(async () => {
+                    const result = await actionRotateBotKey(resort.id);
+                    if (result.ok) {
+                      setRevealed(result.plaintext);
+                      toast.success("Bot API key rotated");
+                    }
+                  });
+                }}
+              >
+                Generate bot API key
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => {
+                  startTransition(async () => {
+                    const result = await actionRotateWebhookSecret(resort.id);
+                    if (result.ok) {
+                      setRevealed(result.plaintext);
+                      toast.success("Webhook secret rotated");
+                    }
+                  });
+                }}
+              >
+                Generate webhook secret
+              </Button>
+            </div>
+            <p className="type-muted">
+              Hashes stored only. Keys configured: bot{" "}
+              {resort.bot_api_key_hash ? "yes" : "no"}, webhook{" "}
+              {resort.webhook_secret_hash ? "yes" : "no"}.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">
+              Facebook Deploy Checklist
+            </CardTitle>
+            <CardDescription>
+              Make owns the Page connection for this slice. Native Messenger
+              webhooks come later.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground/90">
+              <li>Save Voice + Knowledge, then pass Sandbox checks (rates + off-topic refuse).</li>
+              <li>Generate bot API key and webhook secret; paste into the Make scenario for this resort.</li>
+              <li>
+                In Make, connect the client Facebook Page modules so guest
+                messages hit your scenario (not this Admin sandbox).
+              </li>
+              <li>
+                Call{" "}
+                <code className="rounded bg-muted px-1 text-xs">
+                  GET /api/resorts/{resort.slug ?? "slug"}/bot-profile
+                </code>{" "}
+                and rates with the bot key so Make can read FAQ, terms, and
+                guardrails.
+              </li>
+              <li>
+                Test with a Facebook account that has a role on the Page / Meta
+                app. Public guests need Meta Advanced Access later.
+              </li>
+              <li>
+                When ready for a native Page webhook path, follow Meta Messenger
+                setup:{" "}
+                <a
+                  className="text-primary underline-offset-4 hover:underline"
+                  href="https://developers.facebook.com/docs/messenger-platform/getting-started"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Messenger Platform getting started
+                </a>
+                .
+              </li>
+            </ol>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="usage" className="mt-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Usage Markup</CardTitle>
+            <CardDescription>
+              Platform LLM credits are pooled. Clients are billed with a markup.
+              Metering ledger is not live yet — this stores the rate only.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileForm
+              resort={resort}
+              markupPercent={markupPercent}
+              pending={pending}
+              startTransition={startTransition}
+              fields="usage"
+            />
+          </CardContent>
+        </Card>
       </TabsContent>
     </Tabs>
+  );
+}
+
+function ProfileForm({
+  resort,
+  markupPercent,
+  pending,
+  startTransition,
+  fields,
+}: {
+  resort: Resort;
+  markupPercent: number;
+  pending: boolean;
+  startTransition: (fn: () => void) => void;
+  fields: "voice" | "knowledge" | "usage";
+}) {
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const fd = new FormData(form);
+        fd.set("resortId", resort.id);
+        // Preserve fields not shown on this tab.
+        if (fields !== "voice") {
+          fd.set("bot_personality", resort.bot_personality);
+          fd.set("bot_presentation_notes", resort.bot_presentation_notes);
+        }
+        if (fields !== "knowledge") {
+          fd.set("bot_faq", resort.bot_faq ?? "");
+          fd.set("bot_scope_notes", resort.bot_scope_notes ?? "");
+          fd.set("terms_and_conditions", resort.terms_and_conditions ?? "");
+        }
+        if (fields !== "usage") {
+          fd.set("bot_markup_percent", String(markupPercent));
+        }
+        startTransition(async () => {
+          const result = await actionUpdateBotProfile(fd);
+          if (!result.ok) {
+            toast.error(result.error);
+            return;
+          }
+          toast.success("Bot settings saved");
+        });
+      }}
+    >
+      <FieldGroup>
+        {fields === "voice" ? (
+          <>
+            <Field>
+              <FieldLabel htmlFor="bot_personality">Personality</FieldLabel>
+              <Textarea
+                id="bot_personality"
+                name="bot_personality"
+                rows={4}
+                defaultValue={resort.bot_personality}
+                placeholder="Warm Filipino-English. Confirm dates and pax before quoting."
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="bot_presentation_notes">
+                Presentation Notes
+              </FieldLabel>
+              <Textarea
+                id="bot_presentation_notes"
+                name="bot_presentation_notes"
+                rows={4}
+                defaultValue={resort.bot_presentation_notes}
+                placeholder="Highlight the private pool, weekday discounts, deposit rule…"
+              />
+            </Field>
+          </>
+        ) : null}
+        {fields === "knowledge" ? (
+          <>
+            <Field>
+              <FieldLabel htmlFor="bot_faq">Faq</FieldLabel>
+              <Textarea
+                id="bot_faq"
+                name="bot_faq"
+                rows={6}
+                defaultValue={resort.bot_faq ?? ""}
+                placeholder="Q: What time is check-in?&#10;A: 2:00 PM…"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="terms_and_conditions">
+                Terms And Conditions
+              </FieldLabel>
+              <Textarea
+                id="terms_and_conditions"
+                name="terms_and_conditions"
+                rows={6}
+                defaultValue={resort.terms_and_conditions ?? ""}
+                placeholder="Guest-facing terms the bot may quote."
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="bot_scope_notes">Scope Notes</FieldLabel>
+              <Textarea
+                id="bot_scope_notes"
+                name="bot_scope_notes"
+                rows={3}
+                defaultValue={resort.bot_scope_notes ?? ""}
+                placeholder="Extra stay-on-booking rules for this property."
+              />
+            </Field>
+          </>
+        ) : null}
+        {fields === "usage" ? (
+          <Field>
+            <FieldLabel htmlFor="bot_markup_percent">Markup Percent</FieldLabel>
+            <Input
+              id="bot_markup_percent"
+              name="bot_markup_percent"
+              type="number"
+              min={0}
+              max={100}
+              step={0.1}
+              defaultValue={markupPercent}
+            />
+            <p className="type-muted mt-2 text-xs">
+              Example: 10 means bill the client 10% above pooled API cost.
+            </p>
+          </Field>
+        ) : null}
+      </FieldGroup>
+      <Button type="submit" disabled={pending} className="w-fit">
+        Save
+      </Button>
+    </form>
   );
 }

@@ -36,11 +36,30 @@ export type Resort = {
   slug: string | null;
   bot_personality: string;
   bot_presentation_notes: string;
+  bot_faq: string;
+  bot_scope_notes: string;
+  bot_markup_bps: number;
   webhook_secret_hash: string;
   bot_api_key_hash: string;
   active: boolean;
   terms_and_conditions: string;
   payment_instructions: string;
+  created_at: string;
+};
+
+export type BotKnowledgeStatus =
+  | "stored"
+  | "indexing"
+  | "ready"
+  | "failed";
+
+export type BotKnowledgeFile = {
+  id: string;
+  resort_id: string;
+  filename: string;
+  content_type: string;
+  byte_size: number;
+  status: BotKnowledgeStatus;
   created_at: string;
 };
 

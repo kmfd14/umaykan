@@ -204,11 +204,36 @@ export async function adminCreateResort(input: {
 
 export async function adminUpdateBotProfile(
   resortId: string,
-  input: { bot_personality: string; bot_presentation_notes: string },
+  input: {
+    bot_personality: string;
+    bot_presentation_notes: string;
+    bot_faq: string;
+    bot_scope_notes: string;
+    bot_markup_bps: number;
+    terms_and_conditions: string;
+  },
 ): Promise<void> {
+  const markup = Number.isFinite(input.bot_markup_bps)
+    ? Math.max(0, Math.min(10000, Math.round(input.bot_markup_bps)))
+    : 1000;
   await sql(
-    `update resort set bot_personality = $2, bot_presentation_notes = $3 where id = $1`,
-    [resortId, input.bot_personality, input.bot_presentation_notes],
+    `update resort set
+      bot_personality = $2,
+      bot_presentation_notes = $3,
+      bot_faq = $4,
+      bot_scope_notes = $5,
+      bot_markup_bps = $6,
+      terms_and_conditions = $7
+     where id = $1`,
+    [
+      resortId,
+      input.bot_personality,
+      input.bot_presentation_notes,
+      input.bot_faq,
+      input.bot_scope_notes,
+      markup,
+      input.terms_and_conditions.trim(),
+    ],
   );
 }
 
