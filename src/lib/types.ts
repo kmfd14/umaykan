@@ -85,6 +85,8 @@ export type Booking = {
   terms_accepted_at: string | null;
   terms_signature: string;
   terms_text_snapshot: string;
+  rate_item_id: string | null;
+  addon_snapshot: string;
   created_at: string;
   updated_at: string;
 };
@@ -116,6 +118,13 @@ export type RateItem = {
   description: string;
   capacity: number;
   area_sqm: number;
+  units_count: number;
+  /** Guests beyond base capacity allowed when extra bed add-on is booked. */
+  extra_pax_max: number;
+  /** Per-night fee per extra guest (in addition to the extra-bed add-on). */
+  extra_pax_fee_centavos: number;
+  /** Required add-on rate_item id when booking extra pax; null if none. */
+  extra_bed_addon_id: string | null;
   weekday_rate_centavos: number;
   weekend_rate_centavos: number;
   active: boolean;
@@ -124,12 +133,16 @@ export type RateItem = {
   unit_type: RateUnitType;
 };
 
-export type BookingAddonLine = {
+/** Snapshot line on a booking (stay or add-on). Legacy rows omit `kind` (treat as addon). */
+export type BookingLine = {
+  kind?: "stay" | "addon";
   id: string;
   name: string;
   quantity: number;
   amount_centavos: number;
 };
+
+export type BookingAddonLine = BookingLine;
 
 export type MediaAsset = {
   id: string;

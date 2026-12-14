@@ -41,15 +41,18 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<RateKind>("stay");
   const [unitType, setUnitType] = useState<RateUnitType>("villa");
+  const [extraPaxMax, setExtraPaxMax] = useState(0);
+  const [extraBedAddonId, setExtraBedAddonId] = useState("");
 
   const stays = rates.filter((r) => r.kind !== "addon");
   const addons = rates.filter((r) => r.kind === "addon");
+  const activeAddons = addons.filter((a) => a.active);
 
   return (
     <div className="flex flex-col gap-8">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Add to pricelist</CardTitle>
+          <CardTitle className="text-base">Add to rates</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -59,6 +62,10 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
               const fd = new FormData(e.currentTarget);
               fd.set("kind", kind);
               fd.set("unitType", kind === "addon" ? "" : unitType);
+              if (kind === "stay") {
+                fd.set("extraPaxMax", String(extraPaxMax));
+                fd.set("extraBedAddonId", extraBedAddonId);
+              }
               setError(null);
               startTransition(async () => {
                 const result = await actionCreateRate(fd);
@@ -70,6 +77,8 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                 e.currentTarget.reset();
                 setKind("stay");
                 setUnitType("villa");
+                setExtraPaxMax(0);
+                setExtraBedAddonId("");
               });
             }}
           >
@@ -143,6 +152,80 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
               </Field>
               {kind === "stay" ? (
                 <>
+                  <Field>
+                    <FieldLabel htmlFor="unitsCount">Similar units</FieldLabel>
+                    <Input
+                      id="unitsCount"
+                      name="unitsCount"
+                      type="number"
+                      min={1}
+                      step={1}
+                      defaultValue={1}
+                      required
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="extraPaxMax">
+                      Extra pax (with extra bed)
+                    </FieldLabel>
+                    <Input
+                      id="extraPaxMax"
+                      name="extraPaxMax"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={extraPaxMax}
+                      onChange={(e) =>
+                        setExtraPaxMax(Math.max(0, Number(e.target.value) || 0))
+                      }
+                    />
+                  </Field>
+                  {extraPaxMax > 0 ? (
+                    <>
+                      <Field>
+                        <FieldLabel htmlFor="extraPaxFeePesos">
+                          Extra pax fee ₱ / night
+                        </FieldLabel>
+                        <Input
+                          id="extraPaxFeePesos"
+                          name="extraPaxFeePesos"
+                          type="number"
+                          min={0}
+                          defaultValue={0}
+                          required
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor="extraBedAddonId">
+                          Required extra-bed add-on
+                        </FieldLabel>
+                        {activeAddons.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            Add an Extra mattress (or similar) add-on first,
+                            then set extra pax on this stay.
+                          </p>
+                        ) : (
+                          <Select
+                            value={extraBedAddonId || undefined}
+                            onValueChange={(v) => setExtraBedAddonId(v ?? "")}
+                          >
+                            <SelectTrigger id="extraBedAddonId">
+                              <SelectValue placeholder="Choose add-on" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectGroup>
+                                {activeAddons.map((a) => (
+                                  <SelectItem key={a.id} value={a.id}>
+                                    {a.name}
+                                  </SelectItem>
+                                ))}
+                              </SelectGroup>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </Field>
+                    </>
+                  ) : null}
                   <Field>
                     <FieldLabel htmlFor="areaSqm">Floor area (sq m)</FieldLabel>
                     <Input
@@ -267,8 +350,10 @@ function RateTable({
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            {!addon ? <TableHead>Villa or room</TableHead> : null}
+            {!addon ? <TableHead>Villa or Room</TableHead> : null}
             <TableHead>{addon ? "Max qty" : "Pax"}</TableHead>
+            {!addon ? <TableHead>Units</TableHead> : null}
+            {!addon ? <TableHead>Extra pax</TableHead> : null}
             {!addon ? <TableHead>Sq m</TableHead> : null}
             <TableHead>{addon ? "Price" : "Weekday"}</TableHead>
             {!addon ? <TableHead>Weekend</TableHead> : null}
@@ -280,7 +365,7 @@ function RateTable({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={addon ? 5 : 8}
+                colSpan={addon ? 5 : 10}
                 className="h-24 text-center text-muted-foreground"
               >
                 {empty}
@@ -301,6 +386,12 @@ function RateTable({
                   <TableCell>{unitTypeLabel(r.unit_type)}</TableCell>
                 ) : null}
                 <TableCell>{r.capacity}</TableCell>
+                {!addon ? <TableCell>{r.units_count}</TableCell> : null}
+                {!addon ? (
+                  <TableCell>
+                    {r.extra_pax_max > 0 ? `+${r.extra_pax_max}` : "—"}
+                  </TableCell>
+                ) : null}
                 {!addon ? (
                   <TableCell>{r.area_sqm > 0 ? r.area_sqm : "—"}</TableCell>
                 ) : null}

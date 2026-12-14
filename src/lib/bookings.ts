@@ -11,7 +11,13 @@ import {
   normalizeBookingNumber,
 } from "@/lib/guest-lookup";
 import { pesosToCentavos } from "@/lib/money";
+import { listActiveStays } from "@/lib/rates";
 import { DEMO_RESORT_ID, ensureSeeded } from "@/lib/seed";
+import {
+  assertStayInventory,
+  SERVER_HOLD_STATUSES,
+  type AvailabilityBooking,
+} from "@/lib/stay-availability";
 import type { Booking, BookingWithMoney, LedgerEntry, Resort } from "@/lib/types";
 
 export type WebhookBookingInput = {
@@ -29,6 +35,7 @@ export type WebhookBookingInput = {
   payment_method?: string;
   notes?: string;
   external_ref?: string;
+  rateItemId?: string | null;
 };
 
 function asDateString(value: unknown): string {
@@ -45,6 +52,8 @@ function normalizeBooking(row: Booking): Booking {
     check_in: asDateString(row.check_in),
     check_out: asDateString(row.check_out),
     status: row.status as BookingStatus,
+    rate_item_id: row.rate_item_id ?? null,
+    addon_snapshot: row.addon_snapshot?.trim() ? row.addon_snapshot : "[]",
     terms_accepted_at: row.terms_accepted_at
       ? String(row.terms_accepted_at)
       : null,
@@ -280,18 +289,25 @@ export async function createBookingFromWebhook(
     }
   }
 
-  const overlap = await sql<{ id: string }>(
-    `select id from bookings
-     where resort_id = $1
-       and status not in ('cancelled', 'checked_out')
-       and check_in < $3
-       and check_out > $2
-     limit 1`,
-    [input.resortId, input.check_in, input.check_out],
-  );
-  if (overlap[0]) {
-    throw Object.assign(new Error("dates_overlap_existing_booking"), {
-      status: 409,
+  const stays = await listActiveStays(input.resortId);
+  const rateItemId =
+    input.rateItemId?.trim() ||
+    stays.find((s) => s.name === (input.unit_label ?? "").trim())?.id ||
+    stays[0]?.id ||
+    null;
+  if (rateItemId) {
+    const bookings = await listAvailabilityBookings(
+      input.resortId,
+      input.check_in,
+      input.check_out,
+      [...SERVER_HOLD_STATUSES],
+    );
+    assertStayInventory({
+      stays,
+      stayLines: [{ id: rateItemId, quantity: 1 }],
+      checkIn: input.check_in,
+      checkOut: input.check_out,
+      bookings,
     });
   }
 
@@ -300,14 +316,29 @@ export async function createBookingFromWebhook(
   const bookingNumber = generateBookingNumber();
   const total = pesosToCentavos(input.total_amount);
   const deposit = pesosToCentavos(input.deposit_amount);
+  const stayName =
+    stays.find((s) => s.id === rateItemId)?.name ??
+    input.unit_label ??
+    "Whole villa";
+  const addonSnapshot = rateItemId
+    ? JSON.stringify([
+        {
+          kind: "stay",
+          id: rateItemId,
+          name: stayName,
+          quantity: 1,
+          amount_centavos: total,
+        },
+      ])
+    : "[]";
 
   await sql(
     `insert into bookings (
       id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
       guest_facebook_name, check_in, check_out, guests_count, unit_label,
       total_amount_centavos, deposit_amount_centavos, notes, source,
-      external_ref, board_order
-    ) values ($1,$2,$3,$4,'reserved',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'make',$15,$16)`,
+      external_ref, board_order, rate_item_id, addon_snapshot
+    ) values ($1,$2,$3,$4,'reserved',$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'make',$15,$16,$17,$18)`,
     [
       id,
       input.resortId,
@@ -319,12 +350,14 @@ export async function createBookingFromWebhook(
       input.check_in,
       input.check_out,
       input.guests_count,
-      input.unit_label ?? "Whole villa",
+      stayName,
       total,
       deposit,
       input.notes ?? "",
       externalRef,
       Date.now() % 100000,
+      rateItemId,
+      addonSnapshot,
     ],
   );
 
@@ -337,6 +370,39 @@ export async function createBookingFromWebhook(
 
   const booking = (await getBookingById(id))!;
   return { booking, created: true };
+}
+
+export async function listAvailabilityBookings(
+  resortId: string,
+  checkIn: string,
+  checkOut: string,
+  statuses: readonly string[],
+): Promise<AvailabilityBooking[]> {
+  if (statuses.length === 0) return [];
+  const rows = await sql<{
+    id: string;
+    check_in: string | Date;
+    check_out: string | Date;
+    status: string;
+    rate_item_id: string | null;
+    addon_snapshot: string | null;
+  }>(
+    `select id, check_in, check_out, status, rate_item_id, addon_snapshot
+     from bookings
+     where resort_id = $1
+       and status = any($2::text[])
+       and check_in < $4
+       and check_out > $3`,
+    [resortId, [...statuses], checkIn, checkOut],
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    check_in: asDateString(r.check_in),
+    check_out: asDateString(r.check_out),
+    status: r.status,
+    rate_item_id: r.rate_item_id ?? null,
+    addon_snapshot: r.addon_snapshot?.trim() ? r.addon_snapshot : "[]",
+  }));
 }
 
 export async function createGuestHold(input: {
@@ -354,6 +420,7 @@ export async function createGuestHold(input: {
   rateItemId?: string | null;
   unitLabel?: string;
   addonSnapshot?: string;
+  stayLines?: { id: string; quantity: number }[];
 }): Promise<BookingWithMoney> {
   await ensureSeeded();
   if (!input.guest_name.trim()) {
@@ -382,26 +449,37 @@ export async function createGuestHold(input: {
     });
   }
 
-  const overlap = await sql<{ id: string }>(
-    `select id from bookings
-     where resort_id = $1
-       and status not in ('cancelled', 'checked_out')
-       and check_in < $3
-       and check_out > $2
-     limit 1`,
-    [input.resortId, input.check_in, input.check_out],
-  );
-  if (overlap[0]) {
-    throw Object.assign(new Error("dates_overlap_existing_booking"), {
-      status: 409,
+  const stays = await listActiveStays(input.resortId);
+  const stayLines =
+    input.stayLines?.filter((l) => l.id && l.quantity > 0) ??
+    (input.rateItemId
+      ? [{ id: input.rateItemId, quantity: 1 }]
+      : []);
+  if (stayLines.length === 0) {
+    throw Object.assign(new Error("Choose a room or villa to book"), {
+      status: 400,
     });
   }
+  const bookings = await listAvailabilityBookings(
+    input.resortId,
+    input.check_in,
+    input.check_out,
+    [...SERVER_HOLD_STATUSES],
+  );
+  assertStayInventory({
+    stays,
+    stayLines,
+    checkIn: input.check_in,
+    checkOut: input.check_out,
+    bookings,
+  });
 
   const id = `bk_${nanoid(10)}`;
   const token = nanoid(16);
   const bookingNumber = generateBookingNumber();
   const unitLabel = input.unitLabel?.trim() || "Whole villa";
   const addonSnapshot = input.addonSnapshot?.trim() || "[]";
+  const primaryRateId = stayLines[0]?.id ?? input.rateItemId ?? null;
   await sql(
     `insert into bookings (
       id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
@@ -427,7 +505,7 @@ export async function createGuestHold(input: {
       Date.now() % 100000,
       signature,
       input.terms_text.trim(),
-      input.rateItemId ?? null,
+      primaryRateId,
       addonSnapshot,
     ],
   );

@@ -3,8 +3,15 @@ export function stayFactLines(stay: {
   capacity: number;
   area_sqm?: number | null;
   description?: string | null;
+  extra_pax_max?: number | null;
 }): string[] {
-  const lines: string[] = [`Up to ${stay.capacity} guests`];
+  const extra = Math.max(0, Number(stay.extra_pax_max ?? 0));
+  const lines: string[] =
+    extra > 0
+      ? [
+          `Up to ${stay.capacity} guests (+${extra} with extra bed)`,
+        ]
+      : [`Up to ${stay.capacity} guests`];
   const sqm = Number(stay.area_sqm ?? 0);
   if (sqm > 0) {
     lines.push(`${sqm} sq m`);

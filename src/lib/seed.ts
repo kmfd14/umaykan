@@ -279,10 +279,10 @@ async function ensureRates(resortId: string): Promise<void> {
   if (!existing[0]) {
     await sql(
       `insert into rate_items (
-        id, resort_id, name, description, capacity, area_sqm,
+        id, resort_id, name, description, capacity, area_sqm, units_count,
         weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
         kind, unit_type
-      ) values ($1,$2,$3,$4,$5,$6,$7,$8,true,1,'stay','villa')`,
+      ) values ($1,$2,$3,$4,$5,$6,1,$7,$8,true,1,'stay','villa')`,
       [
         `rate_${nanoid(8)}`,
         resortId,

@@ -8,6 +8,12 @@ function mapRate(r: RateItem): RateItem {
     ...r,
     capacity: Number(r.capacity),
     area_sqm: Math.max(0, Number(r.area_sqm ?? 0)),
+    units_count: Math.max(1, Number(r.units_count ?? 1)),
+    extra_pax_max: Math.max(0, Number(r.extra_pax_max ?? 0)),
+    extra_pax_fee_centavos: Math.max(0, Number(r.extra_pax_fee_centavos ?? 0)),
+    extra_bed_addon_id: r.extra_bed_addon_id?.trim()
+      ? r.extra_bed_addon_id
+      : null,
     weekday_rate_centavos: Number(r.weekday_rate_centavos),
     weekend_rate_centavos: Number(r.weekend_rate_centavos),
     active: Boolean(r.active),
@@ -54,6 +60,10 @@ export async function createRateItem(input: {
   description?: string;
   capacity: number;
   areaSqm?: number;
+  unitsCount?: number;
+  extraPaxMax?: number;
+  extraPaxFeePesos?: number;
+  extraBedAddonId?: string | null;
   weekdayPesos: number;
   weekendPesos: number;
   kind?: RateKind;
@@ -72,12 +82,40 @@ export async function createRateItem(input: {
     kind === "addon" ? weekday : pesosToCentavos(input.weekendPesos);
   const areaSqm =
     kind === "addon" ? 0 : Math.max(0, Math.round(Number(input.areaSqm ?? 0)));
+  const unitsCount =
+    kind === "addon" ? 1 : Math.max(1, Math.round(Number(input.unitsCount ?? 1)));
+  const extraPaxMax =
+    kind === "addon"
+      ? 0
+      : Math.max(0, Math.round(Number(input.extraPaxMax ?? 0)));
+  const extraPaxFee =
+    kind === "addon"
+      ? 0
+      : pesosToCentavos(Math.max(0, Number(input.extraPaxFeePesos ?? 0)));
+  let extraBedAddonId: string | null = null;
+  if (kind === "stay" && extraPaxMax > 0) {
+    const addonId = String(input.extraBedAddonId ?? "").trim();
+    if (!addonId) {
+      throw Object.assign(
+        new Error("Pick an extra-bed add-on when allowing extra guests"),
+        { status: 400 },
+      );
+    }
+    const addon = await getRateItem(addonId, input.resortId);
+    if (!addon || addon.kind !== "addon" || !addon.active) {
+      throw Object.assign(new Error("Extra-bed add-on not found"), {
+        status: 400,
+      });
+    }
+    extraBedAddonId = addon.id;
+  }
   await sql(
     `insert into rate_items (
-      id, resort_id, name, description, capacity, area_sqm,
+      id, resort_id, name, description, capacity, area_sqm, units_count,
+      extra_pax_max, extra_pax_fee_centavos, extra_bed_addon_id,
       weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
       kind, unit_type
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,$10,$11)`,
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true,$13,$14,$15)`,
     [
       id,
       input.resortId,
@@ -85,6 +123,10 @@ export async function createRateItem(input: {
       input.description?.trim() ?? "",
       Math.max(1, input.capacity),
       areaSqm,
+      unitsCount,
+      extraPaxMax,
+      extraPaxFee,
+      extraBedAddonId,
       weekday,
       weekend,
       Date.now() % 1000,

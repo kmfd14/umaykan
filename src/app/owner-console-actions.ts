@@ -29,6 +29,16 @@ export async function actionCreateRate(formData: FormData) {
       capacity: Number(formData.get("capacity") ?? 1),
       areaSqm:
         kind === "addon" ? 0 : Number(formData.get("areaSqm") ?? 0),
+      unitsCount:
+        kind === "addon" ? 1 : Number(formData.get("unitsCount") ?? 1),
+      extraPaxMax:
+        kind === "addon" ? 0 : Number(formData.get("extraPaxMax") ?? 0),
+      extraPaxFeePesos:
+        kind === "addon" ? 0 : Number(formData.get("extraPaxFeePesos") ?? 0),
+      extraBedAddonId:
+        kind === "addon"
+          ? null
+          : String(formData.get("extraBedAddonId") ?? "").trim() || null,
       weekdayPesos,
       weekendPesos:
         kind === "addon"

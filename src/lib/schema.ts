@@ -68,6 +68,10 @@ async function applySchema(): Promise<void> {
     `alter table rate_items add column if not exists kind text not null default 'stay'`,
     `alter table rate_items add column if not exists unit_type text not null default 'villa'`,
     `alter table rate_items add column if not exists area_sqm integer not null default 0`,
+    `alter table rate_items add column if not exists units_count integer not null default 1`,
+    `alter table rate_items add column if not exists extra_pax_max integer not null default 0`,
+    `alter table rate_items add column if not exists extra_pax_fee_centavos integer not null default 0`,
+    `alter table rate_items add column if not exists extra_bed_addon_id text`,
     `alter table media_assets add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists addon_snapshot text not null default '[]'`,
@@ -100,6 +104,47 @@ async function applySchema(): Promise<void> {
     `update rate_items set unit_type = 'villa' where kind = 'stay' and coalesce(unit_type, '') = ''`,
   );
   await sql(`update rate_items set unit_type = '' where kind = 'addon'`);
+  await sql(
+    `update rate_items set units_count = 1 where coalesce(units_count, 0) < 1`,
+  );
+  await sql(
+    `update rate_items set extra_pax_max = 0 where coalesce(extra_pax_max, 0) < 0`,
+  );
+  await sql(
+    `update rate_items
+     set extra_pax_fee_centavos = 0
+     where coalesce(extra_pax_fee_centavos, 0) < 0`,
+  );
+  try {
+    await sql(
+      `alter table rate_items drop constraint if exists rate_items_units_count_check`,
+    );
+    await sql(
+      `alter table rate_items add constraint rate_items_units_count_check check (units_count >= 1)`,
+    );
+  } catch {
+    // Constraint may already match.
+  }
+  try {
+    await sql(
+      `alter table rate_items drop constraint if exists rate_items_extra_pax_max_check`,
+    );
+    await sql(
+      `alter table rate_items add constraint rate_items_extra_pax_max_check check (extra_pax_max >= 0)`,
+    );
+  } catch {
+    // Constraint may already match.
+  }
+  try {
+    await sql(
+      `alter table rate_items drop constraint if exists rate_items_extra_pax_fee_check`,
+    );
+    await sql(
+      `alter table rate_items add constraint rate_items_extra_pax_fee_check check (extra_pax_fee_centavos >= 0)`,
+    );
+  } catch {
+    // Constraint may already match.
+  }
   try {
     await sql(
       `create index if not exists media_assets_rate_item_idx on media_assets (rate_item_id) where rate_item_id is not null`,
