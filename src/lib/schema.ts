@@ -72,6 +72,7 @@ async function applySchema(): Promise<void> {
     `alter table rate_items add column if not exists extra_pax_max integer not null default 0`,
     `alter table rate_items add column if not exists extra_pax_fee_centavos integer not null default 0`,
     `alter table rate_items add column if not exists extra_bed_addon_id text`,
+    `alter table rate_items add column if not exists deleted_at timestamptz`,
     `alter table media_assets add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists addon_snapshot text not null default '[]'`,

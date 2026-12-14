@@ -5,6 +5,7 @@ import { OwnerNav } from "@/components/owner-nav";
 import { OwnerRatesPanel } from "@/components/owner-rates-panel";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
+import { listMediaAssets } from "@/lib/media";
 import { listRateItems } from "@/lib/rates";
 import { getResortForOwner } from "@/lib/resorts";
 
@@ -12,7 +13,12 @@ export default async function OwnerRatesPage() {
   await connection();
   const user = await requireRole(["owner"]);
   const resort = await getResortForOwner(user.id);
-  const rates = resort ? await listRateItems(resort.id) : [];
+  const [rates, media] = resort
+    ? await Promise.all([
+        listRateItems(resort.id),
+        listMediaAssets(resort.id),
+      ])
+    : [[], []];
 
   return (
     <>
@@ -21,7 +27,13 @@ export default async function OwnerRatesPage() {
         <Reveal>
           <h1 className="type-title">Rates</h1>
         </Reveal>
-        {resort ? <OwnerRatesPanel rates={rates} /> : null}
+        {resort ? (
+          <OwnerRatesPanel
+            rates={rates}
+            media={media}
+            resortId={resort.id}
+          />
+        ) : null}
       </main>
     </>
   );

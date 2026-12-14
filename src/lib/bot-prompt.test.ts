@@ -60,6 +60,7 @@ const rates: RateItem[] = [
     sort_order: 1,
     kind: "stay",
     unit_type: "villa",
+    deleted_at: null,
   },
 ];
 

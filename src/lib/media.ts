@@ -103,7 +103,9 @@ export async function createMediaAsset(input: {
       : input.rateItemId?.trim() || null;
   if (rateItemId) {
     const owned = await sql<{ id: string }>(
-      `select id from rate_items where id = $1 and resort_id = $2 and kind = 'stay' limit 1`,
+      `select id from rate_items
+       where id = $1 and resort_id = $2 and kind = 'stay' and deleted_at is null
+       limit 1`,
       [rateItemId, input.resortId],
     );
     if (!owned[0]) {
@@ -148,4 +150,39 @@ export async function deleteMediaAsset(
     id,
     resortId,
   ]);
+}
+
+/** Link or unlink an existing photo to a stay. Does not copy bytes. */
+export async function setMediaRateItem(
+  mediaId: string,
+  resortId: string,
+  rateItemId: string | null,
+): Promise<void> {
+  if (rateItemId) {
+    const owned = await sql<{ id: string }>(
+      `select id from rate_items
+       where id = $1 and resort_id = $2 and kind = 'stay' and deleted_at is null
+       limit 1`,
+      [rateItemId, resortId],
+    );
+    if (!owned[0]) {
+      throw Object.assign(new Error("stay_not_found"), { status: 400 });
+    }
+  }
+  const rows = await sql<{ id: string; section: string }>(
+    `select id, section from media_assets where id = $1 and resort_id = $2 limit 1`,
+    [mediaId, resortId],
+  );
+  const row = rows[0];
+  if (!row) {
+    throw Object.assign(new Error("media_not_found"), { status: 404 });
+  }
+  if (row.section === "bir_seal" || row.section === "payment_qr") {
+    throw Object.assign(new Error("section_not_linkable"), { status: 400 });
+  }
+  await sql(
+    `update media_assets set rate_item_id = $3
+     where id = $1 and resort_id = $2`,
+    [mediaId, resortId, rateItemId],
+  );
 }

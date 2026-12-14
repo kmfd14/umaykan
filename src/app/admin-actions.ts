@@ -11,7 +11,7 @@ import {
   adminUpdateBotProfile,
   adminUpdateResort,
 } from "@/lib/admin";
-import { requireRole } from "@/lib/auth";
+import { requireRole, verifyUserPassword } from "@/lib/auth";
 import {
   createBotKnowledgeFile,
   deleteBotKnowledgeFile,
@@ -20,10 +20,55 @@ import {
   runBotSandboxChat,
   type SandboxChatMessage,
 } from "@/lib/bot-sandbox";
-import { createMediaAsset, deleteMediaAsset } from "@/lib/media";
-import { createRateItem, deactivateRateItem } from "@/lib/rates";
+import {
+  createMediaAsset,
+  deleteMediaAsset,
+  setMediaRateItem,
+} from "@/lib/media";
+import {
+  createRateItem,
+  hardDeleteRateItem,
+  restoreRateItem,
+  setRateItemActive,
+  softDeleteRateItem,
+  updateRateItem,
+  type RateItemInput,
+} from "@/lib/rates";
 import { getResortById, updateResortSiteContent } from "@/lib/resorts";
 import type { SiteAmenity, SiteFact } from "@/lib/types";
+
+function rateInputFromForm(formData: FormData): RateItemInput {
+  const kindRaw = String(formData.get("kind") ?? "stay");
+  const kind = kindRaw === "addon" ? "addon" : "stay";
+  const unitRaw = String(formData.get("unitType") ?? "villa");
+  const unitType =
+    unitRaw === "room" || unitRaw === "other" || unitRaw === "villa"
+      ? unitRaw
+      : "villa";
+  const weekdayPesos = Number(formData.get("weekdayPesos") ?? 0);
+  return {
+    name: String(formData.get("name") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    capacity: Number(formData.get("capacity") ?? 1),
+    areaSqm: kind === "addon" ? 0 : Number(formData.get("areaSqm") ?? 0),
+    unitsCount: kind === "addon" ? 1 : Number(formData.get("unitsCount") ?? 1),
+    extraPaxMax:
+      kind === "addon" ? 0 : Number(formData.get("extraPaxMax") ?? 0),
+    extraPaxFeePesos:
+      kind === "addon" ? 0 : Number(formData.get("extraPaxFeePesos") ?? 0),
+    extraBedAddonId:
+      kind === "addon"
+        ? null
+        : String(formData.get("extraBedAddonId") ?? "").trim() || null,
+    weekdayPesos,
+    weekendPesos:
+      kind === "addon"
+        ? weekdayPesos
+        : Number(formData.get("weekendPesos") ?? 0),
+    kind,
+    unitType: kind === "addon" ? "" : unitType,
+  };
+}
 
 async function absoluteLoginUrl(): Promise<string> {
   const h = await headers();
@@ -161,36 +206,9 @@ export async function actionAdminCreateRate(formData: FormData) {
   const resort = await getResortById(resortId);
   if (!resort) return { ok: false as const, error: "Resort not found" };
   try {
-    const kindRaw = String(formData.get("kind") ?? "stay");
-    const kind = kindRaw === "addon" ? "addon" : "stay";
-    const unitRaw = String(formData.get("unitType") ?? "villa");
-    const unitType =
-      unitRaw === "room" || unitRaw === "other" || unitRaw === "villa"
-        ? unitRaw
-        : "villa";
-    const weekdayPesos = Number(formData.get("weekdayPesos") ?? 0);
     await createRateItem({
       resortId,
-      name: String(formData.get("name") ?? ""),
-      description: String(formData.get("description") ?? ""),
-      capacity: Number(formData.get("capacity") ?? 1),
-      areaSqm: kind === "addon" ? 0 : Number(formData.get("areaSqm") ?? 0),
-      unitsCount: kind === "addon" ? 1 : Number(formData.get("unitsCount") ?? 1),
-      extraPaxMax:
-        kind === "addon" ? 0 : Number(formData.get("extraPaxMax") ?? 0),
-      extraPaxFeePesos:
-        kind === "addon" ? 0 : Number(formData.get("extraPaxFeePesos") ?? 0),
-      extraBedAddonId:
-        kind === "addon"
-          ? null
-          : String(formData.get("extraBedAddonId") ?? "").trim() || null,
-      weekdayPesos,
-      weekendPesos:
-        kind === "addon"
-          ? weekdayPesos
-          : Number(formData.get("weekendPesos") ?? 0),
-      kind,
-      unitType: kind === "addon" ? "" : unitType,
+      ...rateInputFromForm(formData),
     });
     refresh();
     return { ok: true as const };
@@ -202,16 +220,110 @@ export async function actionAdminCreateRate(formData: FormData) {
   }
 }
 
+export async function actionAdminUpdateRate(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const resortId = String(formData.get("resortId") ?? "");
+  const rateId = String(formData.get("rateId") ?? "");
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  if (!rateId) return { ok: false as const, error: "Missing rate" };
+  try {
+    await updateRateItem(rateId, resortId, rateInputFromForm(formData));
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionAdminSetRateActive(
+  rateId: string,
+  resortId: string,
+  active: boolean,
+) {
+  await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  await setRateItemActive(rateId, resortId, active);
+  refresh();
+  return { ok: true as const };
+}
+
+/** @deprecated Prefer actionAdminSetRateActive */
 export async function actionAdminDeactivateRate(
+  rateId: string,
+  resortId: string,
+) {
+  return actionAdminSetRateActive(rateId, resortId, false);
+}
+
+export async function actionAdminSoftDeleteRate(
   rateId: string,
   resortId: string,
 ) {
   await requireRole(["platform_admin"]);
   const resort = await getResortById(resortId);
   if (!resort) return { ok: false as const, error: "Resort not found" };
-  await deactivateRateItem(rateId, resortId);
+  await softDeleteRateItem(rateId, resortId);
   refresh();
   return { ok: true as const };
+}
+
+export async function actionAdminRestoreRate(
+  rateId: string,
+  resortId: string,
+) {
+  await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  await restoreRateItem(rateId, resortId);
+  refresh();
+  return { ok: true as const };
+}
+
+export async function actionAdminHardDeleteRate(
+  rateId: string,
+  resortId: string,
+  password: string,
+) {
+  const user = await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  const ok = await verifyUserPassword(user.id, password);
+  if (!ok) return { ok: false as const, error: "Incorrect password" };
+  try {
+    await hardDeleteRateItem(rateId, resortId);
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionAdminBindMediaToRate(
+  mediaId: string,
+  resortId: string,
+  rateItemId: string | null,
+) {
+  await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  try {
+    await setMediaRateItem(mediaId, resortId, rateItemId);
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
 }
 
 export async function actionAdminUploadMedia(formData: FormData) {

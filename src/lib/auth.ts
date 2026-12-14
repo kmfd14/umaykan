@@ -63,6 +63,19 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+export async function verifyUserPassword(
+  userId: string,
+  password: string,
+): Promise<boolean> {
+  const rows = await sql<{ password_hash: string | null }>(
+    `select password_hash from users where id = $1 and active = true limit 1`,
+    [userId],
+  );
+  const hash = rows[0]?.password_hash;
+  if (!hash) return false;
+  return verifyPassword(password, hash);
+}
+
 export async function requireRole(roles: UserRole[]): Promise<User> {
   const user = await requireUser();
   if (!roles.includes(user.role)) {

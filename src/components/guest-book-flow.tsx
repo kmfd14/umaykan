@@ -143,6 +143,7 @@ export function GuestBookFlow({
           kind: "stay" as const,
           unit_type: (selectedOffers[0].offer.unit_type ||
             "villa") as RateItem["unit_type"],
+          deleted_at: null,
         } satisfies RateItem)
       : null);
 

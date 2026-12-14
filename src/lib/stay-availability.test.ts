@@ -26,6 +26,7 @@ const stay = (overrides: Partial<RateItem> = {}): RateItem => ({
   sort_order: 1,
   kind: "stay",
   unit_type: "room",
+  deleted_at: null,
   ...overrides,
 });
 

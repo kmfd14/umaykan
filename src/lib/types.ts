@@ -145,6 +145,8 @@ export type RateItem = {
   sort_order: number;
   kind: RateKind;
   unit_type: RateUnitType;
+  /** Soft-deleted when set; excluded from guest and owner catalogs. */
+  deleted_at: string | null;
 };
 
 /** Snapshot line on a booking (stay or add-on). Legacy rows omit `kind` (treat as addon). */
