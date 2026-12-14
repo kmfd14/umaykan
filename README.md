@@ -143,6 +143,7 @@ Details: [docs/make-webhooks.md](docs/make-webhooks.md).
 | Guide | Description |
 | --- | --- |
 | [Getting started](docs/getting-started.md) | Local run, demos, first admin actions |
+| [Branding](docs/branding.md) | Colors, Fredoka / Nunito, wordmark assets |
 | [Supabase setup](docs/supabase-setup.md) | Connection strings, migrations, RLS |
 | [Make webhooks](docs/make-webhooks.md) | Bot and booking API payloads |
 | [Contributing](CONTRIBUTING.md) | Branch, test, PR checklist |
