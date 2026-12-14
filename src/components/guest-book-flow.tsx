@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { formatPhp } from "@/lib/money";
 import { unitTypeLabel } from "@/lib/rate-labels";
+import { stayFactLines } from "@/lib/stay-details";
 import type { MediaAsset, RateItem, Resort } from "@/lib/types";
 
 type Step = "stay" | "details" | "terms" | "pay";
@@ -157,18 +158,19 @@ export function GuestBookFlow({
               </p>
             </div>
           )}
-          <div className="bg-umay-ink px-5 py-4 text-white">
-            <p className="text-xs tracking-wide uppercase text-white/70">
+          <div className="bg-umay-ink px-5 py-4 text-white selection:bg-white/25 selection:text-white">
+            <p className="text-xs font-medium tracking-[0.18em] text-white/90 uppercase">
               {stay ? unitTypeLabel(stay.unit_type) : "Stay"}
             </p>
-            <p className="font-heading text-2xl sm:text-3xl">
+            <p className="mt-1 font-heading text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               {stay?.name ?? "Choose a stay"}
             </p>
             {stay ? (
-              <p className="mt-1 text-sm text-white/80">
-                Up to {stay.capacity} guests
-                {stay.description ? ` · ${stay.description}` : ""}
-              </p>
+              <ul className="mt-3 space-y-1 text-sm leading-snug text-white/95">
+                {stayFactLines(stay).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
             ) : null}
           </div>
         </div>
@@ -240,14 +242,18 @@ export function GuestBookFlow({
                         className="w-full"
                       />
                       <div className="min-w-0 flex-1 self-center">
-                        <p className="font-medium">{s.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {unitTypeLabel(s.unit_type)} · {s.capacity} guests
-                          {thumbs.length > 1
-                            ? ` · ${thumbs.length} photos`
-                            : ""}
+                        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                          {unitTypeLabel(s.unit_type)}
                         </p>
-                        <p className="mt-1 text-sm text-umay-lagoon-deep">
+                        <p className="font-heading text-lg text-foreground">
+                          {s.name}
+                        </p>
+                        <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+                          {stayFactLines(s).map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-2 text-sm font-medium text-umay-lagoon-deep">
                           From {formatPhp(s.weekday_rate_centavos)} / night
                         </p>
                       </div>

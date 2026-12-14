@@ -279,19 +279,32 @@ async function ensureRates(resortId: string): Promise<void> {
   if (!existing[0]) {
     await sql(
       `insert into rate_items (
-        id, resort_id, name, description, capacity,
+        id, resort_id, name, description, capacity, area_sqm,
         weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
         kind, unit_type
-      ) values ($1,$2,$3,$4,$5,$6,$7,true,1,'stay','villa')`,
+      ) values ($1,$2,$3,$4,$5,$6,$7,$8,true,1,'stay','villa')`,
       [
         `rate_${nanoid(8)}`,
         resortId,
         "Whole villa",
-        "Private pool · sleeps 12 · grill-ready yard",
+        "Private pool · Grill-ready yard · Whole-house kitchen",
         12,
+        180,
         900_000,
         1_200_000,
       ],
+    );
+  } else {
+    await sql(
+      `update rate_items
+       set area_sqm = case when coalesce(area_sqm, 0) = 0 then 180 else area_sqm end,
+           description = case
+             when description like '%sleeps%'
+               then 'Private pool · Grill-ready yard · Whole-house kitchen'
+             else description
+           end
+       where resort_id = $1 and kind = 'stay' and name = 'Whole villa'`,
+      [resortId],
     );
   }
   if (!useDemoSeed) return;

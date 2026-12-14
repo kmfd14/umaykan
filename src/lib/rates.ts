@@ -7,6 +7,7 @@ function mapRate(r: RateItem): RateItem {
   return {
     ...r,
     capacity: Number(r.capacity),
+    area_sqm: Math.max(0, Number(r.area_sqm ?? 0)),
     weekday_rate_centavos: Number(r.weekday_rate_centavos),
     weekend_rate_centavos: Number(r.weekend_rate_centavos),
     active: Boolean(r.active),
@@ -52,6 +53,7 @@ export async function createRateItem(input: {
   name: string;
   description?: string;
   capacity: number;
+  areaSqm?: number;
   weekdayPesos: number;
   weekendPesos: number;
   kind?: RateKind;
@@ -68,18 +70,21 @@ export async function createRateItem(input: {
   const weekday = pesosToCentavos(input.weekdayPesos);
   const weekend =
     kind === "addon" ? weekday : pesosToCentavos(input.weekendPesos);
+  const areaSqm =
+    kind === "addon" ? 0 : Math.max(0, Math.round(Number(input.areaSqm ?? 0)));
   await sql(
     `insert into rate_items (
-      id, resort_id, name, description, capacity,
+      id, resort_id, name, description, capacity, area_sqm,
       weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
       kind, unit_type
-    ) values ($1,$2,$3,$4,$5,$6,$7,true,$8,$9,$10)`,
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,true,$9,$10,$11)`,
     [
       id,
       input.resortId,
       input.name.trim(),
       input.description?.trim() ?? "",
       Math.max(1, input.capacity),
+      areaSqm,
       weekday,
       weekend,
       Date.now() % 1000,

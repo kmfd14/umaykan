@@ -27,6 +27,8 @@ export async function actionCreateRate(formData: FormData) {
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       capacity: Number(formData.get("capacity") ?? 1),
+      areaSqm:
+        kind === "addon" ? 0 : Number(formData.get("areaSqm") ?? 0),
       weekdayPesos,
       weekendPesos:
         kind === "addon"

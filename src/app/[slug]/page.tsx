@@ -21,6 +21,7 @@ import { listActiveRateItems } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
 import { listPublishedReviews } from "@/lib/reviews";
 import { isReservedSlug } from "@/lib/slugs";
+import { stayFactLines } from "@/lib/stay-details";
 import { formatPhp } from "@/lib/money";
 
 const DUMMY_AMENITIES = [
@@ -260,10 +261,11 @@ export default async function ResortPublicPage({
                       <CardTitle className="font-heading text-xl">
                         {rate.name}
                       </CardTitle>
-                      <CardDescription>
-                        Up to {rate.capacity} guests
-                        {rate.description ? ` · ${rate.description}` : ""}
-                      </CardDescription>
+                      <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
+                        {stayFactLines(rate).map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3 pb-6 text-sm">
                       <p>

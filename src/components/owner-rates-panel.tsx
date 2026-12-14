@@ -130,7 +130,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
               </Field>
               <Field>
                 <FieldLabel htmlFor="capacity">
-                  {kind === "addon" ? "Max quantity" : "Capacity"}
+                  {kind === "addon" ? "Max quantity" : "Pax capacity"}
                 </FieldLabel>
                 <Input
                   id="capacity"
@@ -143,6 +143,18 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
               </Field>
               {kind === "stay" ? (
                 <>
+                  <Field>
+                    <FieldLabel htmlFor="areaSqm">Floor area (sq m)</FieldLabel>
+                    <Input
+                      id="areaSqm"
+                      name="areaSqm"
+                      type="number"
+                      min={0}
+                      step={1}
+                      defaultValue={180}
+                      placeholder="180"
+                    />
+                  </Field>
                   <Field>
                     <FieldLabel htmlFor="weekdayPesos">Weekday ₱</FieldLabel>
                     <Input
@@ -177,8 +189,20 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                 </Field>
               )}
               <Field>
-                <FieldLabel htmlFor="description">Description</FieldLabel>
-                <Input id="description" name="description" />
+                <FieldLabel htmlFor="description">
+                  {kind === "addon"
+                    ? "Description"
+                    : "Description (one perk per line or ·)"}
+                </FieldLabel>
+                <Input
+                  id="description"
+                  name="description"
+                  placeholder={
+                    kind === "addon"
+                      ? "Optional"
+                      : "Private pool · Grill-ready yard · Whole kitchen"
+                  }
+                />
               </Field>
             </FieldGroup>
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
@@ -245,6 +269,7 @@ function RateTable({
             <TableHead>Name</TableHead>
             {!addon ? <TableHead>Villa or room</TableHead> : null}
             <TableHead>{addon ? "Max qty" : "Pax"}</TableHead>
+            {!addon ? <TableHead>Sq m</TableHead> : null}
             <TableHead>{addon ? "Price" : "Weekday"}</TableHead>
             {!addon ? <TableHead>Weekend</TableHead> : null}
             <TableHead>Status</TableHead>
@@ -255,7 +280,7 @@ function RateTable({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={addon ? 5 : 7}
+                colSpan={addon ? 5 : 8}
                 className="h-24 text-center text-muted-foreground"
               >
                 {empty}
@@ -276,6 +301,9 @@ function RateTable({
                   <TableCell>{unitTypeLabel(r.unit_type)}</TableCell>
                 ) : null}
                 <TableCell>{r.capacity}</TableCell>
+                {!addon ? (
+                  <TableCell>{r.area_sqm > 0 ? r.area_sqm : "—"}</TableCell>
+                ) : null}
                 <TableCell>{formatPhp(r.weekday_rate_centavos)}</TableCell>
                 {!addon ? (
                   <TableCell>{formatPhp(r.weekend_rate_centavos)}</TableCell>

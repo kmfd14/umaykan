@@ -67,6 +67,7 @@ async function applySchema(): Promise<void> {
       on bot_usage_events (resort_id, created_at desc)`,
     `alter table rate_items add column if not exists kind text not null default 'stay'`,
     `alter table rate_items add column if not exists unit_type text not null default 'villa'`,
+    `alter table rate_items add column if not exists area_sqm integer not null default 0`,
     `alter table media_assets add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists addon_snapshot text not null default '[]'`,

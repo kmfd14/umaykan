@@ -115,6 +115,7 @@ export type RateItem = {
   name: string;
   description: string;
   capacity: number;
+  area_sqm: number;
   weekday_rate_centavos: number;
   weekend_rate_centavos: number;
   active: boolean;

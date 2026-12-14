@@ -24,6 +24,7 @@ export async function GET(
         id: r.id,
         name: r.name,
         capacity: r.capacity,
+        area_sqm: r.area_sqm,
         weekday_rate: centavosToPesos(r.weekday_rate_centavos),
         weekend_rate: centavosToPesos(r.weekend_rate_centavos),
         description: r.description,

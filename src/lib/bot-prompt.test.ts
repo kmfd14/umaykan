@@ -45,6 +45,7 @@ const rates: RateItem[] = [
     name: "Whole villa",
     description: "Private pool",
     capacity: 12,
+    area_sqm: 180,
     weekday_rate_centavos: 900_000,
     weekend_rate_centavos: 1_200_000,
     active: true,
