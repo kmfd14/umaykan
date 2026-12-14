@@ -29,10 +29,6 @@ export default async function OwnerPaymentPage() {
           <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             Terms & payment
           </h1>
-          <p className="mt-2 text-umay-ink/70">
-            Edit the terms guests digitally sign, plus payment instructions and
-            QR. Holds wait for your deposit confirmation after they accept.
-          </p>
         </Reveal>
         <div className="mt-8">
           <OwnerPaymentPanel resort={resort} paymentQr={paymentQr} />

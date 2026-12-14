@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuestBookFlow } from "@/components/guest-book-flow";
-import { Reveal } from "@/components/reveal";
 import { getPaymentQr, listMediaAssets } from "@/lib/media";
 import { listActiveAddons, listActiveStays } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
@@ -86,13 +85,6 @@ export default async function ResortBookPage({
         </div>
       </div>
       <div className="mx-auto w-full max-w-6xl px-6 py-10">
-        <Reveal>
-          <p className="type-muted mb-8 max-w-2xl">
-            Pick your room or villa, add extras if you like, accept the house
-            terms, then send the deposit. The owner confirms before your stay
-            is reserved.
-          </p>
-        </Reveal>
         <GuestBookFlow
           resort={resort}
           stays={stays}

@@ -40,9 +40,6 @@ export default async function AccountingPage() {
         <h1 className="font-[family-name:var(--font-display)] text-4xl text-umay-lagoon-deep">
           Accounting
         </h1>
-        <p className="mt-2 text-umay-ink/70">
-          Simple peso ledger for deposits, balances, and extras (Asia/Manila).
-        </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl bg-umay-foam p-5">

@@ -27,10 +27,6 @@ export default async function AdminResortsPage() {
       <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 md:px-6">
         <div>
           <h1 className="type-title">Resorts</h1>
-          <p className="type-muted mt-2 text-base">
-            Each resort gets a public slug, PSGC location, and Make credentials.
-            Owners may hold more than one property.
-          </p>
         </div>
         <CreateResortForm owners={owners} />
         <div className="overflow-hidden rounded-xl border bg-card">

@@ -108,11 +108,6 @@ export default async function HomePage() {
             <h2 className="type-title mt-3 max-w-2xl">
               Your page. Your assistant. Your operations.
             </h2>
-            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-              Guests land on each resort’s own URL. You run the board, deposits,
-              and confirmations. The AI assistant handles the chat work you
-              already do on Facebook.
-            </p>
           </Reveal>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[
@@ -160,12 +155,6 @@ export default async function HomePage() {
                 <h2 className="type-title mt-3">
                   Guests accept terms, pay via QR, owners confirm
                 </h2>
-                <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-                  Before a stay is reserved, the resort shows its own terms and
-                  payment QR. The hold sits in Inquiry until the owner confirms
-                  the initial deposit. Then Umaykan issues the confirmation
-                  link and ledger line.
-                </p>
               </div>
             </div>
           </Reveal>
@@ -179,10 +168,6 @@ export default async function HomePage() {
         <div className="mx-auto max-w-3xl">
           <Reveal>
             <h2 className="type-title">Questions owners ask</h2>
-            <p className="mt-3 text-base text-muted-foreground">
-              Straight answers about Facebook sales, your public page, and how
-              booking ops fit together.
-            </p>
           </Reveal>
           <Reveal delayMs={60}>
             <HomeFaq />

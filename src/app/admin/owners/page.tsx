@@ -23,9 +23,6 @@ export default async function AdminOwnersPage() {
       <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 md:px-6">
         <div>
           <h1 className="type-title">Owners</h1>
-          <p className="type-muted mt-2 text-base">
-            Register operators. Each owner can be assigned multiple resorts.
-          </p>
         </div>
         <CreateOwnerForm />
         <div className="overflow-hidden rounded-xl border bg-card">

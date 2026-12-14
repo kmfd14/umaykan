@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -27,10 +26,6 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
     <Card className="rounded-2xl">
       <CardHeader className="gap-2">
         <CardTitle className="font-heading text-2xl">Create resort</CardTitle>
-        <CardDescription className="text-base">
-          One owner can hold multiple resorts. Location uses the official PSGC
-          address hierarchy.
-        </CardDescription>
       </CardHeader>
       <CardContent>
         <form

@@ -414,10 +414,6 @@ export function GuestBookFlow({
             <div className="grid gap-4">
               <div>
                 <p className="font-heading text-xl">Find a stay</p>
-                <p className="type-muted mt-1">
-                  Choose dates and guests, then see rooms and villas that are
-                  free.
-                </p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
@@ -505,7 +501,7 @@ export function GuestBookFlow({
                 <div>
                   <p className="font-heading text-xl">Available stays</p>
                   <p className="type-muted mt-1">
-                    {form.check_in} → {form.check_out} · {guestsNum} guests
+                    {form.check_in} to {form.check_out}, {guestsNum} guests
                   </p>
                 </div>
                 <Button
@@ -762,10 +758,6 @@ export function GuestBookFlow({
             <div className="grid gap-4">
               <div>
                 <p className="font-heading text-xl">House terms</p>
-                <p className="type-muted mt-1">
-                  From {resort.name}. Read, accept, then sign before paying the
-                  deposit.
-                </p>
               </div>
               <div className="max-h-72 overflow-y-auto rounded-xl bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
                 {resort.terms_and_conditions || "Terms not published yet."}
@@ -850,10 +842,7 @@ export function GuestBookFlow({
             >
               <div>
                 <p className="font-heading text-xl">Pay the deposit</p>
-                <p className="type-muted mt-1">
-                  Signed as {signature.trim()}. Send the deposit, then wait for
-                  the owner to confirm before the stay is reserved.
-                </p>
+                <p className="type-muted mt-1">Signed as {signature.trim()}</p>
               </div>
               {quote ? (
                 <p className="rounded-xl bg-muted/60 px-4 py-3 text-sm">

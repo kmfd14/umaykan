@@ -29,11 +29,6 @@ export default async function BoardPage() {
           <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             Reservation Board
           </h1>
-          <p className="mt-2 max-w-2xl text-umay-ink/70">
-            Live bookings from Supabase, inquiry through check-out. Cards with a
-            recorded deposit land in Reserved when Make confirms payment. Drag
-            stickies between columns to update status.
-          </p>
         </Reveal>
         <div className="mt-8">
           <BookingBoard bookings={bookings} />

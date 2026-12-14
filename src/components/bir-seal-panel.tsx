@@ -38,10 +38,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
       >
         <div>
           <p className="font-heading text-xl">Upload BIR badge of seal</p>
-          <p className="type-muted mt-1">
-            JPEG, PNG, or WebP · max 5 MB. Replaces the previous seal. Shown on
-            your public landing under “Registered business”.
-          </p>
+          <p className="type-muted mt-1">JPEG, PNG, or WebP, max 5 MB</p>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="title">Label</Label>
@@ -71,9 +68,6 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
 
       <div className="rounded-2xl border border-border/70 bg-card p-5">
         <p className="font-heading text-xl">Landing preview</p>
-        <p className="type-muted mt-1">
-          How guests will see the seal beside house details.
-        </p>
         <div className="mt-5 rounded-xl bg-muted/50 p-4">
           <p className="type-label">Registered business</p>
           {seal ? (

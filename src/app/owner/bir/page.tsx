@@ -29,10 +29,6 @@ export default async function OwnerBirPage() {
           <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             BIR seal
           </h1>
-          <p className="mt-2 text-umay-ink/70">
-            Upload your BIR badge of seal for the public landing page. Use a
-            clear scan with a transparent or white background.
-          </p>
         </Reveal>
         <div className="mt-8">
           <BirSealPanel seal={seal} />

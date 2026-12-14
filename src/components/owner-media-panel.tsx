@@ -126,7 +126,7 @@ export function OwnerMediaPanel({
         <div>
           <p className="font-heading text-xl">Upload photos</p>
           <p className="type-muted mt-1">
-            JPEG, PNG, or WebP · max 5 MB each · up to {MAX_FILES} at once
+            JPEG, PNG, or WebP, max 5 MB each, up to {MAX_FILES} at once
           </p>
         </div>
         <div className="flex flex-col gap-2">

@@ -21,10 +21,6 @@ export default async function AdminHomePage() {
       <main className="landing-band mx-auto flex max-w-7xl flex-col gap-10 px-4 py-10 md:px-6">
         <Reveal>
           <h1 className="type-title">Control Plane</h1>
-          <p className="type-muted mt-2 max-w-2xl text-base">
-            Live counts across owners, resorts, and bookings. Onboard operators,
-            assign properties, then issue Make credentials from each resort.
-          </p>
         </Reveal>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -76,7 +72,6 @@ export default async function AdminHomePage() {
               <h2 className="font-heading text-xl tracking-tight capitalize">
                 Booking Pipeline
               </h2>
-              <p className="type-muted text-xs">All resorts</p>
             </div>
             <ul className="divide-y divide-border/50">
               {overview.bookingsByStatus.map((row) => (

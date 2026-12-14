@@ -42,9 +42,6 @@ export function ReviewForm({ token }: { token: string }) {
     >
       <div>
         <p className="font-heading text-xl tracking-tight">How was your stay?</p>
-        <p className="type-muted mt-1">
-          Only guests with a checked-out booking can leave a review.
-        </p>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="rating">Rating</Label>

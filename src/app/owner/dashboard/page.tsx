@@ -78,8 +78,7 @@ export default async function DashboardPage() {
             Today at {resort.name}
           </h1>
           <p className="mt-2 text-umay-ink/70">
-            {resort.location_label ? `${resort.location_label}. ` : null}
-            Manila calendar {today}.
+            {[resort.location_label, today].filter(Boolean).join(", ")}
           </p>
         </Reveal>
 
@@ -307,7 +306,7 @@ export default async function DashboardPage() {
                     colSpan={5}
                     className="px-5 py-12 text-center text-sm text-umay-ink/55"
                   >
-                    No bookings yet. Seed demo data or wait for guest inquiries.
+                    No bookings yet.
                   </TableCell>
                 </TableRow>
               ) : (

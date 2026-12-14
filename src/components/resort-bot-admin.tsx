@@ -65,9 +65,6 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Bot Voice</CardTitle>
-            <CardDescription>
-              Tone and talking points Make (and the sandbox) use for this resort.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ProfileForm
@@ -85,10 +82,6 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Booking Knowledge</CardTitle>
-            <CardDescription>
-              FAQ and terms ground booking answers. Paste text now; PDF/Excel
-              uploads are stored for indexing later.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ProfileForm
@@ -104,10 +97,7 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Source Files</CardTitle>
-            <CardDescription>
-              PDF, Excel, or CSV up to 5 MB. Status stays “Stored” until indexing
-              ships.
-            </CardDescription>
+            <CardDescription>PDF, Excel, or CSV up to 5 MB</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <form
@@ -145,7 +135,7 @@ export function ResortBotAdmin({
 
             {knowledgeFiles.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No files yet. Upload a rate sheet or FAQ PDF when you have one.
+                No files yet.
               </p>
             ) : (
               <ul className="divide-y divide-border/50 rounded-lg border">
@@ -161,7 +151,7 @@ export function ResortBotAdmin({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">Stored — indexing later</Badge>
+                      <Badge variant="outline">Stored</Badge>
                       <Button
                         type="button"
                         size="sm"
@@ -189,10 +179,7 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Sandbox Chat</CardTitle>
-            <CardDescription>
-              Test booking-only replies before Make posts to the client Facebook
-              Page. This panel is not Facebook.
-            </CardDescription>
+            <CardDescription>This panel is not Facebook.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="flex max-h-80 min-h-48 flex-col gap-3 overflow-y-auto rounded-lg border bg-muted/20 p-4">
@@ -295,10 +282,6 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Make Secrets</CardTitle>
-            <CardDescription>
-              Live Facebook delivery stays in Make. Rotate keys here, paste into
-              Make once.
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {revealed ? (
@@ -355,10 +338,6 @@ export function ResortBotAdmin({
             <CardTitle className="text-base capitalize">
               Facebook Deploy Checklist
             </CardTitle>
-            <CardDescription>
-              Make owns the Page connection for this slice. Native Messenger
-              webhooks come later.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-foreground/90">
@@ -402,10 +381,6 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Usage Markup</CardTitle>
-            <CardDescription>
-              One pooled cloud model for all resorts. Each sandbox or live turn
-              writes a usage event; client charge = provider cost + markup.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <ProfileForm
@@ -421,10 +396,6 @@ export function ResortBotAdmin({
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Usage Ledger</CardTitle>
-            <CardDescription>
-              Totals refresh after save/navigation. Send Sandbox messages to
-              test billing math.
-            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

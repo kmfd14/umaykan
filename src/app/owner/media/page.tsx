@@ -37,10 +37,6 @@ export default async function OwnerMediaPage() {
           <h1 className="font-heading text-4xl text-umay-lagoon-deep">
             Photos
           </h1>
-          <p className="mt-2 text-umay-ink/70">
-            Upload several photos per room or villa. Guests get a carousel on
-            your public page and while choosing a stay.
-          </p>
         </Reveal>
 
         <div className="mt-8">

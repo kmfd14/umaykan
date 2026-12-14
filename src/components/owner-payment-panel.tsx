@@ -48,10 +48,6 @@ export function OwnerPaymentPanel({
       >
         <div>
           <p className="font-heading text-xl">Terms & payment copy</p>
-          <p className="type-muted mt-1">
-            Guests must check accept and digitally sign this text before
-            deposit. Edit freely for your house.
-          </p>
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -98,9 +94,6 @@ export function OwnerPaymentPanel({
       <div className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-5">
         <div>
           <p className="font-heading text-xl">Payment QR</p>
-          <p className="type-muted mt-1">
-            Guests see this after accepting terms.
-          </p>
         </div>
         {paymentQr ? (
           <div>

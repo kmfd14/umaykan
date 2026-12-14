@@ -53,8 +53,8 @@ export default async function GuestBookingPage({
         {showLocalSamples ? (
           <p className="type-muted mt-6 text-sm">
             Local demo: booking{" "}
-            <span className="font-mono text-foreground">REYES7K2</span> · last
-            name <span className="text-foreground">Reyes</span> · or open{" "}
+            <span className="font-mono text-foreground">REYES7K2</span>, last
+            name <span className="text-foreground">Reyes</span>, or open{" "}
             <Link
               href={`/${DEMO_SLUG}`}
               className="text-primary underline-offset-4 hover:underline"

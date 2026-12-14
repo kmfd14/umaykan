@@ -199,9 +199,6 @@ export default async function ResortPublicPage({
         <div className="mx-auto max-w-5xl">
           <Reveal>
             <h2 className="type-title">Inside & around</h2>
-            <p className="type-muted mt-2 max-w-2xl text-base">
-              What guests ask about most before they book.
-            </p>
           </Reveal>
           <div className="mt-10 grid gap-5 sm:grid-cols-2">
             {DUMMY_AMENITIES.map((item, i) => (
@@ -221,9 +218,6 @@ export default async function ResortPublicPage({
           <div className="mx-auto max-w-5xl">
             <Reveal>
               <h2 className="type-title">Inside the stay</h2>
-              <p className="type-muted mt-2">
-                Tap a photo to open the full gallery.
-              </p>
             </Reveal>
             <Reveal delayMs={40}>
               <StayGallery
@@ -242,9 +236,6 @@ export default async function ResortPublicPage({
         <div className="mx-auto max-w-5xl">
           <Reveal>
             <h2 className="type-title">Rooms and villas</h2>
-            <p className="type-muted mt-2">
-              Pick a stay that fits your barkada. Weekday and weekend prices.
-            </p>
           </Reveal>
           <div
             className={`mt-8 grid gap-5 ${stays.length === 1 ? "md:grid-cols-1 max-w-xl" : "md:grid-cols-2"}`}
@@ -325,9 +316,6 @@ export default async function ResortPublicPage({
             <div className="mt-12">
               <Reveal>
                 <h3 className="font-heading text-2xl">Extras</h3>
-                <p className="type-muted mt-1">
-                  Optional add-ons you can tack onto your stay.
-                </p>
               </Reveal>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {addons.map((addon) => (
@@ -355,11 +343,7 @@ export default async function ResortPublicPage({
           </Reveal>
           {reviews.length === 0 ? (
             <Reveal delayMs={60}>
-              <p className="type-muted mt-4 max-w-2xl">
-                Reviews appear after checked-out stays. Guests leave feedback
-                from their confirmation link once the booking is marked
-                checked out.
-              </p>
+              <p className="type-muted mt-4 max-w-2xl">No reviews yet.</p>
             </Reveal>
           ) : (
             <div className="mt-6 flex flex-col gap-4">

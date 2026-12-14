@@ -298,7 +298,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
 
       <RateTable
         title="Rooms and villas"
-        empty="No stays yet. Add a villa or room guests can book."
+        empty="No stays yet."
         rows={stays}
         pending={pending}
         onDeactivate={(id) => {
@@ -311,7 +311,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
 
       <RateTable
         title="Add-ons"
-        empty="No add-ons yet. Optional extras guests can tack onto a stay."
+        empty="No add-ons yet."
         rows={addons}
         pending={pending}
         addon

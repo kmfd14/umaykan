@@ -48,10 +48,7 @@ export function LandingPhotoPreview({
           </div>
           <div className="grid gap-2 bg-card p-4 sm:grid-cols-3">
             {gallery.length === 0 ? (
-              <p className="type-muted sm:col-span-3">
-                Upload facility or room photos. They appear here in a three-up
-                gallery on your public page.
-              </p>
+              <p className="type-muted sm:col-span-3">No photos yet.</p>
             ) : (
               gallery.slice(0, 6).map((asset) => (
                 // eslint-disable-next-line @next/next/no-img-element
