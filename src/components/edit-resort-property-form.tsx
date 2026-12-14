@@ -140,7 +140,7 @@ export function EditResortPropertyForm({
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" size="sm" disabled={pending || !ownerUserId}>
         {pending ? <Spinner className="mr-2" /> : null}
-        Save property
+        Save Property
       </Button>
     </form>
   );

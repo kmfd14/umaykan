@@ -16,6 +16,7 @@ import {
   actionUpdateRate as ownerUpdateRate,
   actionUploadMedia as ownerUploadMedia,
 } from "@/app/owner-console-actions";
+import { MoreHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -196,11 +204,11 @@ export function OwnerRatesPanel({
   const formTitle =
     formMode === "edit"
       ? kind === "addon"
-        ? "Edit add-on"
-        : "Edit stay"
+        ? "Edit Add-on"
+        : "Edit Stay"
       : kind === "addon"
-        ? "Add add-on"
-        : "Add stay";
+        ? "Add Add-on"
+        : "Add Stay";
 
   return (
     <div className="flex flex-col gap-8">
@@ -294,8 +302,8 @@ export function OwnerRatesPanel({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="stay">Room or villa</SelectItem>
-                          <SelectItem value="addon">Add-on</SelectItem>
+                      <SelectItem value="stay">Room or Villa</SelectItem>
+                      <SelectItem value="addon">Add-on</SelectItem>
                         </SelectGroup>
                       </SelectContent>
                     </Select>
@@ -304,13 +312,13 @@ export function OwnerRatesPanel({
                   <Field>
                     <FieldLabel>Type</FieldLabel>
                     <p className="text-sm text-muted-foreground">
-                      {kind === "addon" ? "Add-on" : "Room or villa"}
+                      {kind === "addon" ? "Add-on" : "Room or Villa"}
                     </p>
                   </Field>
                 )}
                 {kind === "stay" ? (
                   <Field>
-                    <FieldLabel htmlFor="unitType">Villa or room</FieldLabel>
+                    <FieldLabel htmlFor="unitType">Villa or Room</FieldLabel>
                     <Select
                       value={unitType || "villa"}
                       onValueChange={(v) => {
@@ -326,7 +334,7 @@ export function OwnerRatesPanel({
                         <SelectGroup>
                           <SelectItem value="villa">Villa</SelectItem>
                           <SelectItem value="room">Room</SelectItem>
-                          <SelectItem value="other">Other stay</SelectItem>
+                          <SelectItem value="other">Other Stay</SelectItem>
                         </SelectGroup>
                       </SelectContent>
                     </Select>
@@ -340,13 +348,13 @@ export function OwnerRatesPanel({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={
-                      kind === "addon" ? "Extra mattress" : "Garden villa"
+                      kind === "addon" ? "Extra Mattress" : "Garden Villa"
                     }
                   />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="capacity">
-                    {kind === "addon" ? "Max quantity" : "Pax capacity"}
+                    {kind === "addon" ? "Max Quantity" : "Pax Capacity"}
                   </FieldLabel>
                   <Input
                     id="capacity"
@@ -362,7 +370,7 @@ export function OwnerRatesPanel({
                 {kind === "stay" ? (
                   <>
                     <Field>
-                      <FieldLabel htmlFor="unitsCount">Similar units</FieldLabel>
+                      <FieldLabel htmlFor="unitsCount">Similar Units</FieldLabel>
                       <Input
                         id="unitsCount"
                         type="number"
@@ -379,7 +387,7 @@ export function OwnerRatesPanel({
                     </Field>
                     <Field>
                       <FieldLabel htmlFor="extraPaxMax">
-                        Extra pax (with extra bed)
+                        Extra Pax (With Extra Bed)
                       </FieldLabel>
                       <Input
                         id="extraPaxMax"
@@ -398,7 +406,7 @@ export function OwnerRatesPanel({
                       <>
                         <Field>
                           <FieldLabel htmlFor="extraPaxFeePesos">
-                            Extra pax fee ₱ / night
+                            Extra Pax Fee ₱ / Night
                           </FieldLabel>
                           <Input
                             id="extraPaxFeePesos"
@@ -413,12 +421,12 @@ export function OwnerRatesPanel({
                         </Field>
                         <Field>
                           <FieldLabel htmlFor="extraBedAddonId">
-                            Required extra-bed add-on
+                            Required Extra-Bed Add-on
                           </FieldLabel>
                           {activeAddons.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
-                              Add an Extra mattress (or similar) add-on first,
-                              then set extra pax on this stay.
+                              Add an Extra Mattress (or similar) add-on first,
+                              then set Extra Pax on this stay.
                             </p>
                           ) : (
                             <Select
@@ -431,7 +439,7 @@ export function OwnerRatesPanel({
                                 id="extraBedAddonId"
                                 className="w-full"
                               >
-                                <SelectValue placeholder="Choose add-on" />
+                                <SelectValue placeholder="Choose Add-on" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectGroup>
@@ -448,7 +456,7 @@ export function OwnerRatesPanel({
                       </>
                     ) : null}
                     <Field>
-                      <FieldLabel htmlFor="areaSqm">Floor area (sq m)</FieldLabel>
+                      <FieldLabel htmlFor="areaSqm">Floor Area (Sq M)</FieldLabel>
                       <Input
                         id="areaSqm"
                         type="number"
@@ -532,10 +540,10 @@ export function OwnerRatesPanel({
                 {pending
                   ? "Saving…"
                   : formMode === "edit"
-                    ? "Save changes"
+                    ? "Save Changes"
                     : kind === "addon"
-                      ? "Add add-on"
-                      : "Add stay"}
+                      ? "Add Add-on"
+                      : "Add Stay"}
               </Button>
             </form>
           </CardContent>
@@ -543,11 +551,11 @@ export function OwnerRatesPanel({
       ) : null}
 
       <RateTable
-        title="Rooms and villas"
+        title="Rooms and Villas"
         empty="No stays yet."
         rows={stays}
         pending={pending}
-        addLabel="Add stay"
+        addLabel="Add Stay"
         onAdd={() => openCreate("stay")}
         onEdit={openEdit}
         onSetActive={(id, active) => {
@@ -575,7 +583,7 @@ export function OwnerRatesPanel({
         rows={addons}
         pending={pending}
         addon
-        addLabel="Add add-on"
+        addLabel="Add Add-on"
         onAdd={() => openCreate("addon")}
         onEdit={openEdit}
         onSetActive={(id, active) => {
@@ -601,7 +609,7 @@ export function OwnerRatesPanel({
       {canHardDelete && deletedRates.length > 0 ? (
         <div className="overflow-hidden rounded-xl border border-destructive/30 bg-card">
           <div className="border-b px-4 py-3">
-            <h2 className="font-heading text-xl">Removed rates</h2>
+            <h2 className="font-heading text-xl">Removed Rates</h2>
           </div>
           <Table>
             <TableHeader>
@@ -614,7 +622,7 @@ export function OwnerRatesPanel({
             <TableBody>
               {deletedRates.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
+                  <TableCell className="font-medium capitalize">{r.name}</TableCell>
                   <TableCell>
                     {r.kind === "addon" ? "Add-on" : unitTypeLabel(r.unit_type)}
                   </TableCell>
@@ -643,7 +651,7 @@ export function OwnerRatesPanel({
                             <Input
                               type="password"
                               autoComplete="current-password"
-                              placeholder="Admin password"
+                              placeholder="Admin Password"
                               className="w-40"
                               value={hardDeletePassword}
                               onChange={(e) =>
@@ -671,7 +679,7 @@ export function OwnerRatesPanel({
                                 });
                               }}
                             >
-                              Confirm delete
+                              Confirm Delete
                             </Button>
                             <Button
                               type="button"
@@ -696,7 +704,7 @@ export function OwnerRatesPanel({
                               setHardDeletePassword("");
                             }}
                           >
-                            Hard delete
+                            Hard Delete
                           </Button>
                         )
                       ) : null}
@@ -741,7 +749,7 @@ function RatePhotoBinder({
 
   return (
     <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-      <p className="font-heading text-lg">Photos for this stay</p>
+      <p className="font-heading text-lg">Photos for This Stay</p>
       <p className="mt-1 text-xs text-muted-foreground">
         Link existing Photos library images or upload new ones. Uploads appear
         on the Photos page too.
@@ -806,7 +814,7 @@ function RatePhotoBinder({
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <div className="flex min-w-[12rem] flex-1 flex-col gap-2">
-          <FieldLabel htmlFor="rate-photo-file">Upload to this stay</FieldLabel>
+          <FieldLabel htmlFor="rate-photo-file">Upload to This Stay</FieldLabel>
           <Input
             ref={photoFileRef}
             id="rate-photo-file"
@@ -884,14 +892,16 @@ function RateTable({
           <TableRow>
             <TableHead>Name</TableHead>
             {!addon ? <TableHead>Villa or Room</TableHead> : null}
-            <TableHead>{addon ? "Max qty" : "Pax"}</TableHead>
+            <TableHead>{addon ? "Max Qty" : "Pax"}</TableHead>
             {!addon ? <TableHead>Units</TableHead> : null}
-            {!addon ? <TableHead>Extra pax</TableHead> : null}
-            {!addon ? <TableHead>Sq m</TableHead> : null}
+            {!addon ? <TableHead>Extra Pax</TableHead> : null}
+            {!addon ? <TableHead>Sq M</TableHead> : null}
             <TableHead>{addon ? "Price" : "Weekday"}</TableHead>
             {!addon ? <TableHead>Weekend</TableHead> : null}
             <TableHead>Status</TableHead>
-            <TableHead className="text-right"> </TableHead>
+            <TableHead className="w-12 text-right">
+              <span className="sr-only">Actions</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -908,7 +918,7 @@ function RateTable({
             rows.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>
-                  <p className="font-medium">{r.name}</p>
+                  <p className="font-medium capitalize">{r.name}</p>
                   {r.description ? (
                     <p className="whitespace-pre-line text-xs text-muted-foreground">
                       {r.description}
@@ -916,7 +926,9 @@ function RateTable({
                   ) : null}
                 </TableCell>
                 {!addon ? (
-                  <TableCell>{unitTypeLabel(r.unit_type)}</TableCell>
+                  <TableCell className="capitalize">
+                    {unitTypeLabel(r.unit_type)}
+                  </TableCell>
                 ) : null}
                 <TableCell>{r.capacity}</TableCell>
                 {!addon ? <TableCell>{r.units_count}</TableCell> : null}
@@ -938,35 +950,37 @@ function RateTable({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={pending}
-                      onClick={() => onEdit(r)}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={pending}
-                      onClick={() => onSetActive(r.id, !r.active)}
-                    >
-                      {r.active ? "Inactive" : "Activate"}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={pending}
-                      onClick={() => onSoftDelete(r.id)}
-                    >
-                      Remove
-                    </Button>
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="size-8 p-0"
+                        disabled={pending}
+                        aria-label="Actions"
+                      >
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => onEdit(r)}>
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => onSetActive(r.id, !r.active)}
+                      >
+                        {r.active ? "Inactive" : "Activate"}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => onSoftDelete(r.id)}
+                      >
+                        Remove
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </TableCell>
               </TableRow>
             ))

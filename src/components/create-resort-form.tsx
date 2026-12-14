@@ -25,7 +25,7 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
   return (
     <Card className="rounded-2xl">
       <CardHeader className="gap-2">
-        <CardTitle className="font-heading text-2xl">Create resort</CardTitle>
+        <CardTitle className="font-heading text-2xl">Create Resort</CardTitle>
       </CardHeader>
       <CardContent>
         <form
@@ -92,7 +92,7 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
             disabled={pending || !ownerUserId}
           >
             {pending ? <Spinner data-icon="inline-start" /> : null}
-            Create resort
+            Create Resort
           </Button>
         </form>
       </CardContent>

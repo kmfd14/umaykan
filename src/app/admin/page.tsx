@@ -32,7 +32,7 @@ export default async function AdminHomePage() {
                 : `${overview.ownersActive} active`
             }
             href="/admin/owners"
-            action="Manage owners"
+            action="Manage Owners"
           />
           <Stat
             label="Resorts"
@@ -43,7 +43,7 @@ export default async function AdminHomePage() {
                 : `${overview.resortsActive} active`
             }
             href="/admin/resorts"
-            action="Manage resorts"
+            action="Manage Resorts"
           />
         </div>
 

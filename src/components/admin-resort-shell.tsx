@@ -5,10 +5,10 @@ import type { Resort } from "@/lib/types";
 
 const tabs = [
   { id: "property", label: "Property", suffix: "" },
-  { id: "page", label: "Public page", suffix: "/site" },
+  { id: "page", label: "Public Page", suffix: "/site" },
   { id: "rates", label: "Rates", suffix: "/rates" },
   { id: "photos", label: "Photos", suffix: "/photos" },
-  { id: "assistant", label: "AI assistant", suffix: "/assistant" },
+  { id: "assistant", label: "AI Assistant", suffix: "/assistant" },
 ] as const;
 
 export function AdminResortShell({
@@ -34,7 +34,7 @@ export function AdminResortShell({
         {resort.slug ? (
           <Button asChild size="sm" variant="outline">
             <Link href={`/${resort.slug}`} target="_blank" rel="noreferrer">
-              View live site
+              View Live Site
             </Link>
           </Button>
         ) : null}

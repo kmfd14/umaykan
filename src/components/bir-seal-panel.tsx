@@ -37,7 +37,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
         }}
       >
         <div>
-          <p className="font-heading text-xl">Upload BIR badge of seal</p>
+          <p className="font-heading text-xl">Upload BIR Badge of Seal</p>
           <p className="type-muted mt-1">JPEG, PNG, or WebP, max 5 MB</p>
         </div>
         <div className="flex flex-col gap-2">
@@ -50,7 +50,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="file">Seal image</Label>
+          <Label htmlFor="file">Seal Image</Label>
           <Input
             ref={fileRef}
             id="file"
@@ -62,7 +62,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
         </div>
         <Button type="submit" disabled={pending}>
           {pending ? <Spinner className="mr-2" /> : null}
-          Save seal
+          Save Seal
         </Button>
       </form>
 
@@ -91,7 +91,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
                   });
                 }}
               >
-                Remove seal
+                Remove Seal
               </Button>
             </>
           ) : (

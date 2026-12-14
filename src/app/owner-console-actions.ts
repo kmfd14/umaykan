@@ -172,7 +172,7 @@ export async function actionUploadMedia(formData: FormData) {
   } catch (e) {
     return {
       ok: false as const,
-      error: e instanceof Error ? e.message : "Upload failed",
+      error: e instanceof Error ? e.message : "Upload Failed",
     };
   }
 }

@@ -22,7 +22,7 @@ export function CreateOwnerForm() {
   return (
     <Card className="rounded-2xl">
       <CardHeader className="gap-2">
-        <CardTitle className="font-heading text-2xl">Create owner</CardTitle>
+        <CardTitle className="font-heading text-2xl">Create Owner</CardTitle>
         <CardDescription className="text-base">
           A temporary password is generated and emailed via Resend when{" "}
           <code className="text-xs">RESEND_API_KEY</code> is set. Locally, the
@@ -72,7 +72,7 @@ export function CreateOwnerForm() {
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button type="submit" size="sm" disabled={pending}>
             {pending ? <Spinner data-icon="inline-start" /> : null}
-            Create owner &amp; send invite
+            Create Owner &amp; Send Invite
           </Button>
         </form>
       </CardContent>

@@ -87,7 +87,7 @@ export function OwnerPaymentPanel({
         </div>
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Spinner className="mr-2" /> : null}
-          Save copy
+          Save Copy
         </Button>
       </form>
 

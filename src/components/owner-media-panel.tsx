@@ -217,7 +217,7 @@ export function OwnerMediaPanel({
         ) : null}
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Spinner className="mr-2" /> : null}
-          {pending ? "Uploading…" : "Upload photos"}
+          {pending ? "Uploading…" : "Upload Photos"}
         </Button>
         {stays.length === 0 ? (
           <p className="text-xs text-muted-foreground">

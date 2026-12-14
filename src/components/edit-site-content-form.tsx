@@ -120,7 +120,7 @@ export function EditSiteContentForm({
             variant="outline"
             onClick={() => setFacts((rows) => [...rows, { label: "", detail: "" }])}
           >
-            Add fact
+            Add Fact
           </Button>
         </div>
         <ul className="space-y-3">
@@ -177,7 +177,7 @@ export function EditSiteContentForm({
               setAmenities((rows) => [...rows, { title: "", body: "" }])
             }
           >
-            Add amenity
+            Add Amenity
           </Button>
         </div>
         <ul className="space-y-4">
@@ -226,7 +226,7 @@ export function EditSiteContentForm({
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? <Spinner className="mr-2" /> : null}
-        Save public page
+        Save Public Page
       </Button>
     </form>
   );

@@ -436,7 +436,7 @@ export async function actionUploadBotKnowledge(formData: FormData) {
           ? "File must be under 5 MB"
           : e instanceof Error
             ? e.message
-            : "Upload failed";
+            : "Upload Failed";
     return { ok: false as const, error: message };
   }
 }
