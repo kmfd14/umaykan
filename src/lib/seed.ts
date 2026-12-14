@@ -26,10 +26,20 @@ export const DEMO_BOOKING_NUMBERS: Record<string, string> = {
 const isPublishedHost = Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
 );
-/** PGlite-only sample accounts and guessable demo bookings. */
-const useLocalDemoData = !isRemotePostgres() && !isPublishedHost;
+/**
+ * Demo owner + Silong + sample bookings.
+ * - PGlite: always on (local).
+ * - Supabase/Postgres: only when UMAYKAN_SEED_DEMO=1 and not a published host.
+ * Published (CURSOR_APP_ID / VERCEL) never seeds guessable demo accounts.
+ */
+const useDemoSeed =
+  !isPublishedHost &&
+  (!isRemotePostgres() || process.env.UMAYKAN_SEED_DEMO?.trim() === "1");
 /** Published hosts and any Supabase/Postgres URL need an explicit admin. */
 const requireBootstrapAdmin = isRemotePostgres() || isPublishedHost;
+
+export const DEMO_OWNER_EMAIL = "owner@silong.local";
+export const DEMO_OWNER_PASSWORD = "Owner123!local";
 
 export async function ensureSeeded(): Promise<void> {
   await ensureSchema();
@@ -38,8 +48,8 @@ export async function ensureSeeded(): Promise<void> {
 }
 
 async function ensureUsersAndSilong(): Promise<void> {
-  const existing = await sql<{ id: string; slug: string | null }>(
-    "select id, slug from resort where id = $1 limit 1",
+  const existing = await sql<{ id: string; slug: string | null; owner_user_id: string }>(
+    "select id, slug, owner_user_id from resort where id = $1 limit 1",
     [DEMO_RESORT_ID],
   );
 
@@ -74,15 +84,15 @@ async function ensureUsersAndSilong(): Promise<void> {
 
   const ownerRows = await sql<{ id: string }>(
     `select id from users where email = $1 limit 1`,
-    ["owner@silong.local"],
+    [DEMO_OWNER_EMAIL],
   );
   if (ownerRows[0]) {
     ownerId = ownerRows[0].id;
-  } else if (useLocalDemoData) {
+  } else if (useDemoSeed) {
     const owner = await createUser({
-      email: "owner@silong.local",
+      email: DEMO_OWNER_EMAIL,
       name: "Silong Owner",
-      password: "Owner123!local",
+      password: DEMO_OWNER_PASSWORD,
       role: "owner",
     });
     ownerId = owner.id;
@@ -93,10 +103,12 @@ async function ensureUsersAndSilong(): Promise<void> {
   void adminId;
 
   if (existing[0]) {
-    if (!existing[0].slug) {
+    const needsOwnerLink =
+      useDemoSeed && existing[0].owner_user_id !== ownerId;
+    if (!existing[0].slug || needsOwnerLink) {
       await sql(
         `update resort set
-          slug = $2,
+          slug = coalesce(nullif(slug, ''), $2),
           owner_user_id = $3,
           bot_personality = coalesce(nullif(bot_personality, ''), $4),
           bot_presentation_notes = coalesce(nullif(bot_presentation_notes, ''), $5),
@@ -112,14 +124,17 @@ async function ensureUsersAndSilong(): Promise<void> {
       );
     }
     await ensureRates(DEMO_RESORT_ID);
-    await ensureLocalBotHashes(DEMO_RESORT_ID);
+    await ensureDemoBotHashes(DEMO_RESORT_ID);
     await ensurePaymentCopy(DEMO_RESORT_ID);
     await ensureSilongPsgc(DEMO_RESORT_ID);
+    if (useDemoSeed) {
+      await seedBookings();
+    }
     return;
   }
 
-  const webhookHash = useLocalDemoData ? hashToken(generateToken()) : "";
-  const botHash = useLocalDemoData ? hashToken(generateToken()) : "";
+  const webhookHash = useDemoSeed ? hashToken(generateToken()) : "";
+  const botHash = useDemoSeed ? hashToken(generateToken()) : "";
 
   await sql(
     `insert into resort (
@@ -153,7 +168,7 @@ async function ensureUsersAndSilong(): Promise<void> {
   await ensureRates(DEMO_RESORT_ID);
   await ensurePaymentCopy(DEMO_RESORT_ID);
   await ensureSilongPsgc(DEMO_RESORT_ID);
-  if (useLocalDemoData) {
+  if (useDemoSeed) {
     await seedBookings();
   }
 }
@@ -186,7 +201,8 @@ async function ensureSilongPsgc(resortId: string): Promise<void> {
 }
 
 async function scrubPublishedDemoBookings(): Promise<void> {
-  if (useLocalDemoData) return;
+  // Keep seeded demo rows whenever demo seed is on (incl. Supabase testing).
+  if (useDemoSeed) return;
   const demoTokens = [DEMO_CONFIRMATION_TOKEN, DEMO_REVIEW_TOKEN];
   await sql(
     `delete from reviews
@@ -236,8 +252,8 @@ async function ensurePaymentCopy(resortId: string): Promise<void> {
   }
 }
 
-async function ensureLocalBotHashes(resortId: string): Promise<void> {
-  if (!useLocalDemoData) return;
+async function ensureDemoBotHashes(resortId: string): Promise<void> {
+  if (!useDemoSeed) return;
   const rows = await sql<{ webhook_secret_hash: string; bot_api_key_hash: string }>(
     `select webhook_secret_hash, bot_api_key_hash from resort where id = $1`,
     [resortId],
@@ -260,20 +276,44 @@ async function ensureRates(resortId: string): Promise<void> {
     `select id from rate_items where resort_id = $1 limit 1`,
     [resortId],
   );
-  if (existing[0]) return;
+  if (!existing[0]) {
+    await sql(
+      `insert into rate_items (
+        id, resort_id, name, description, capacity,
+        weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
+        kind, unit_type
+      ) values ($1,$2,$3,$4,$5,$6,$7,true,1,'stay','villa')`,
+      [
+        `rate_${nanoid(8)}`,
+        resortId,
+        "Whole villa",
+        "Private pool · sleeps 12 · grill-ready yard",
+        12,
+        900_000,
+        1_200_000,
+      ],
+    );
+  }
+  if (!useDemoSeed) return;
+  const addon = await sql<{ id: string }>(
+    `select id from rate_items where resort_id = $1 and kind = 'addon' limit 1`,
+    [resortId],
+  );
+  if (addon[0]) return;
   await sql(
     `insert into rate_items (
       id, resort_id, name, description, capacity,
-      weekday_rate_centavos, weekend_rate_centavos, active, sort_order
-    ) values ($1,$2,$3,$4,$5,$6,$7,true,1)`,
+      weekday_rate_centavos, weekend_rate_centavos, active, sort_order,
+      kind, unit_type
+    ) values ($1,$2,$3,$4,$5,$6,$7,true,2,'addon','')`,
     [
       `rate_${nanoid(8)}`,
       resortId,
-      "Whole villa",
-      "Private pool · sleeps 12 · grill-ready yard",
-      12,
-      900_000,
-      1_200_000,
+      "Extra mattress",
+      "Per mattress for the whole stay",
+      4,
+      50_000,
+      50_000,
     ],
   );
 }

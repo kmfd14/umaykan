@@ -49,6 +49,22 @@ On first boot against an empty remote database, set:
 
 `ensureSeeded()` creates that platform admin. Local PGlite still uses `admin@umaykan.local` / `Admin123!local`.
 
+## Demo owner + sample bookings (testing)
+
+To exercise the web app against Supabase (owner login, board, rates API), set in `.env.local`:
+
+```bash
+UMAYKAN_SEED_DEMO=1
+```
+
+Then run:
+
+```bash
+npm run seed:demo
+```
+
+That creates `owner@silong.local` / `Owner123!local`, links Silong Private Pool, and inserts sample bookings. Never set `UMAYKAN_SEED_DEMO` on Cursor/Vercel published hosts.
+
 ## Verify
 
 ```bash

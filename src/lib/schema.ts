@@ -65,10 +65,46 @@ async function applySchema(): Promise<void> {
     )`,
     `create index if not exists bot_usage_events_resort_created_idx
       on bot_usage_events (resort_id, created_at desc)`,
+    `alter table rate_items add column if not exists kind text not null default 'stay'`,
+    `alter table rate_items add column if not exists unit_type text not null default 'villa'`,
+    `alter table media_assets add column if not exists rate_item_id text`,
+    `alter table bookings add column if not exists rate_item_id text`,
+    `alter table bookings add column if not exists addon_snapshot text not null default '[]'`,
   ];
 
   for (const statement of statements) {
     await sql(statement);
+  }
+
+  try {
+    await sql(`alter table rate_items drop constraint if exists rate_items_kind_check`);
+    await sql(
+      `alter table rate_items add constraint rate_items_kind_check check (kind in ('stay', 'addon'))`,
+    );
+  } catch {
+    // Constraint may already match.
+  }
+  try {
+    await sql(
+      `alter table rate_items drop constraint if exists rate_items_unit_type_check`,
+    );
+    await sql(
+      `alter table rate_items add constraint rate_items_unit_type_check check (unit_type in ('villa', 'room', 'other', ''))`,
+    );
+  } catch {
+    // Constraint may already match.
+  }
+  await sql(`update rate_items set kind = 'stay' where coalesce(kind, '') = ''`);
+  await sql(
+    `update rate_items set unit_type = 'villa' where kind = 'stay' and coalesce(unit_type, '') = ''`,
+  );
+  await sql(`update rate_items set unit_type = '' where kind = 'addon'`);
+  try {
+    await sql(
+      `create index if not exists media_assets_rate_item_idx on media_assets (rate_item_id) where rate_item_id is not null`,
+    );
+  } catch {
+    // Index may already exist.
   }
 
   await sql(

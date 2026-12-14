@@ -2,7 +2,6 @@ export const instant = false;
 
 import { connection } from "next/server";
 import { BookingBoard } from "@/components/booking-board";
-import { MockDashboardPreview } from "@/components/mock-screenshot";
 import { OwnerNav } from "@/components/owner-nav";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
@@ -26,21 +25,15 @@ export default async function BoardPage() {
     <div className="min-h-full bg-umay-mist">
       <OwnerNav current="/owner/board" resortName={resort.name} />
       <main className="landing-band mx-auto max-w-[1400px] px-4 py-8">
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_0.8fr] lg:items-start">
-          <Reveal>
-            <h1 className="font-heading text-4xl text-umay-lagoon-deep">
-              Reservation board
-            </h1>
-            <p className="mt-2 max-w-2xl text-umay-ink/70">
-              Post-it style flow from Facebook inquiry through check-out. Cards
-              with a recorded deposit land in Reserved when Make confirms
-              payment.
-            </p>
-          </Reveal>
-          <Reveal variant="right" delayMs={80}>
-            <MockDashboardPreview />
-          </Reveal>
-        </div>
+        <Reveal>
+          <h1 className="font-heading text-4xl text-umay-lagoon-deep">
+            Reservation board
+          </h1>
+          <p className="mt-2 max-w-2xl text-umay-ink/70">
+            Live bookings from Supabase — inquiry through check-out. Cards with
+            a recorded deposit land in Reserved when Make confirms payment.
+          </p>
+        </Reveal>
         <div className="mt-8">
           <BookingBoard bookings={bookings} />
         </div>

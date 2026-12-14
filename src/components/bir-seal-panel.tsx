@@ -39,7 +39,7 @@ export function BirSealPanel({ seal }: { seal: MediaAsset | null }) {
         <div>
           <p className="font-heading text-xl">Upload BIR badge of seal</p>
           <p className="type-muted mt-1">
-            JPEG, PNG, or WebP · max 2 MB. Replaces the previous seal. Shown on
+            JPEG, PNG, or WebP · max 5 MB. Replaces the previous seal. Shown on
             your public landing under “Registered business”.
           </p>
         </div>

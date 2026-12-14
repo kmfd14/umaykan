@@ -16,6 +16,14 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -24,18 +32,24 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatPhp } from "@/lib/money";
-import type { RateItem } from "@/lib/types";
+import { unitTypeLabel } from "@/lib/rate-labels";
+import type { RateItem, RateKind, RateUnitType } from "@/lib/types";
 import { toast } from "sonner";
 
 export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<RateKind>("stay");
+  const [unitType, setUnitType] = useState<RateUnitType>("villa");
+
+  const stays = rates.filter((r) => r.kind !== "addon");
+  const addons = rates.filter((r) => r.kind === "addon");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Add rate</CardTitle>
+          <CardTitle className="text-base">Add to pricelist</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -43,6 +57,8 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
+              fd.set("kind", kind);
+              fd.set("unitType", kind === "addon" ? "" : unitType);
               setError(null);
               startTransition(async () => {
                 const result = await actionCreateRate(fd);
@@ -50,47 +66,116 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                   setError(result.error);
                   return;
                 }
-                toast.success("Rate added");
+                toast.success(kind === "addon" ? "Add-on saved" : "Stay saved");
                 e.currentTarget.reset();
+                setKind("stay");
+                setUnitType("villa");
               });
             }}
           >
             <FieldGroup>
               <Field>
+                <FieldLabel htmlFor="kind">Type</FieldLabel>
+                <Select
+                  value={kind}
+                  onValueChange={(v) => {
+                    if (v === "stay" || v === "addon") setKind(v);
+                  }}
+                >
+                  <SelectTrigger id="kind">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="stay">Room or villa</SelectItem>
+                      <SelectItem value="addon">Add-on</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+              {kind === "stay" ? (
+                <Field>
+                  <FieldLabel htmlFor="unitType">Villa or room</FieldLabel>
+                  <Select
+                    value={unitType || "villa"}
+                    onValueChange={(v) => {
+                      if (v === "villa" || v === "room" || v === "other") {
+                        setUnitType(v);
+                      }
+                    }}
+                  >
+                    <SelectTrigger id="unitType">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value="villa">Villa</SelectItem>
+                        <SelectItem value="room">Room</SelectItem>
+                        <SelectItem value="other">Other stay</SelectItem>
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : null}
+              <Field>
                 <FieldLabel htmlFor="name">Name</FieldLabel>
-                <Input id="name" name="name" required />
+                <Input
+                  id="name"
+                  name="name"
+                  required
+                  placeholder={
+                    kind === "addon" ? "Extra mattress" : "Garden villa"
+                  }
+                />
               </Field>
               <Field>
-                <FieldLabel htmlFor="capacity">Capacity</FieldLabel>
+                <FieldLabel htmlFor="capacity">
+                  {kind === "addon" ? "Max quantity" : "Capacity"}
+                </FieldLabel>
                 <Input
                   id="capacity"
                   name="capacity"
                   type="number"
                   min={1}
-                  defaultValue={12}
+                  defaultValue={kind === "addon" ? 3 : 12}
                   required
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="weekdayPesos">Weekday ₱</FieldLabel>
-                <Input
-                  id="weekdayPesos"
-                  name="weekdayPesos"
-                  type="number"
-                  min={0}
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="weekendPesos">Weekend ₱</FieldLabel>
-                <Input
-                  id="weekendPesos"
-                  name="weekendPesos"
-                  type="number"
-                  min={0}
-                  required
-                />
-              </Field>
+              {kind === "stay" ? (
+                <>
+                  <Field>
+                    <FieldLabel htmlFor="weekdayPesos">Weekday ₱</FieldLabel>
+                    <Input
+                      id="weekdayPesos"
+                      name="weekdayPesos"
+                      type="number"
+                      min={0}
+                      required
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor="weekendPesos">Weekend ₱</FieldLabel>
+                    <Input
+                      id="weekendPesos"
+                      name="weekendPesos"
+                      type="number"
+                      min={0}
+                      required
+                    />
+                  </Field>
+                </>
+              ) : (
+                <Field>
+                  <FieldLabel htmlFor="weekdayPesos">Price ₱</FieldLabel>
+                  <Input
+                    id="weekdayPesos"
+                    name="weekdayPesos"
+                    type="number"
+                    min={0}
+                    required
+                  />
+                </Field>
+              )}
               <Field>
                 <FieldLabel htmlFor="description">Description</FieldLabel>
                 <Input id="description" name="description" />
@@ -98,76 +183,126 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
             </FieldGroup>
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button type="submit" disabled={pending}>
-              Add rate
+              {pending ? "Saving…" : kind === "addon" ? "Add add-on" : "Add stay"}
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <Table>
-          <TableHeader>
+      <RateTable
+        title="Rooms and villas"
+        empty="No stays yet. Add a villa or room guests can book."
+        rows={stays}
+        pending={pending}
+        onDeactivate={(id) => {
+          startTransition(async () => {
+            await actionDeactivateRate(id);
+            toast.success("Stay turned off");
+          });
+        }}
+      />
+
+      <RateTable
+        title="Add-ons"
+        empty="No add-ons yet. Optional extras guests can tack onto a stay."
+        rows={addons}
+        pending={pending}
+        addon
+        onDeactivate={(id) => {
+          startTransition(async () => {
+            await actionDeactivateRate(id);
+            toast.success("Add-on turned off");
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+function RateTable({
+  title,
+  empty,
+  rows,
+  pending,
+  addon,
+  onDeactivate,
+}: {
+  title: string;
+  empty: string;
+  rows: RateItem[];
+  pending: boolean;
+  addon?: boolean;
+  onDeactivate: (id: string) => void;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border bg-card">
+      <div className="border-b px-4 py-3">
+        <h2 className="font-heading text-xl">{title}</h2>
+      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            {!addon ? <TableHead>Villa or room</TableHead> : null}
+            <TableHead>{addon ? "Max qty" : "Pax"}</TableHead>
+            <TableHead>{addon ? "Price" : "Weekday"}</TableHead>
+            {!addon ? <TableHead>Weekend</TableHead> : null}
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right"> </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 ? (
             <TableRow>
-              <TableHead>Package</TableHead>
-              <TableHead>Pax</TableHead>
-              <TableHead>Weekday</TableHead>
-              <TableHead>Weekend</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead />
+              <TableCell
+                colSpan={addon ? 5 : 7}
+                className="h-24 text-center text-muted-foreground"
+              >
+                {empty}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rates.length === 0 ? (
-              <TableRow className="hover:bg-transparent">
-                <TableCell
-                  colSpan={6}
-                  className="h-28 whitespace-normal px-4 text-center text-muted-foreground"
-                >
-                  No packages yet. Add a rate above to fill this list.
+          ) : (
+            rows.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell>
+                  <p className="font-medium">{r.name}</p>
+                  {r.description ? (
+                    <p className="text-xs text-muted-foreground">
+                      {r.description}
+                    </p>
+                  ) : null}
+                </TableCell>
+                {!addon ? (
+                  <TableCell>{unitTypeLabel(r.unit_type)}</TableCell>
+                ) : null}
+                <TableCell>{r.capacity}</TableCell>
+                <TableCell>{formatPhp(r.weekday_rate_centavos)}</TableCell>
+                {!addon ? (
+                  <TableCell>{formatPhp(r.weekend_rate_centavos)}</TableCell>
+                ) : null}
+                <TableCell>
+                  <Badge variant={r.active ? "secondary" : "outline"}>
+                    {r.active ? "On" : "Off"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  {r.active ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={pending}
+                      onClick={() => onDeactivate(r.id)}
+                    >
+                      Turn off
+                    </Button>
+                  ) : null}
                 </TableCell>
               </TableRow>
-            ) : (
-              rates.map((rate) => (
-                <TableRow key={rate.id}>
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-medium">{rate.name}</span>
-                      {rate.description ? (
-                        <span className="type-muted">{rate.description}</span>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell>{rate.capacity}</TableCell>
-                  <TableCell>{formatPhp(rate.weekday_rate_centavos)}</TableCell>
-                  <TableCell>{formatPhp(rate.weekend_rate_centavos)}</TableCell>
-                  <TableCell>
-                    <Badge variant={rate.active ? "secondary" : "outline"}>
-                      {rate.active ? "Active" : "Off"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {rate.active ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={pending}
-                        onClick={() => {
-                          startTransition(async () => {
-                            await actionDeactivateRate(rate.id);
-                            toast.success("Rate deactivated");
-                          });
-                        }}
-                      >
-                        Deactivate
-                      </Button>
-                    ) : null}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }

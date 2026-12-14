@@ -3,18 +3,40 @@ import { sql } from "@/lib/db";
 import type { MediaAsset } from "@/lib/types";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_BYTES = 2_000_000;
+const MAX_BYTES = 5_000_000;
 
 export type MediaSection = MediaAsset["section"];
 
+function mapMedia(row: MediaAsset): MediaAsset {
+  return {
+    ...row,
+    rate_item_id: row.rate_item_id ?? null,
+  };
+}
+
 export async function listMediaAssets(resortId: string): Promise<MediaAsset[]> {
-  return sql<MediaAsset>(
-    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at
+  const rows = await sql<MediaAsset>(
+    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at, rate_item_id
      from media_assets
      where resort_id = $1
      order by sort_order asc, created_at asc`,
     [resortId],
   );
+  return rows.map(mapMedia);
+}
+
+export async function listMediaForRateItem(
+  resortId: string,
+  rateItemId: string,
+): Promise<MediaAsset[]> {
+  const rows = await sql<MediaAsset>(
+    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at, rate_item_id
+     from media_assets
+     where resort_id = $1 and rate_item_id = $2
+     order by sort_order asc, created_at asc`,
+    [resortId, rateItemId],
+  );
+  return rows.map(mapMedia);
 }
 
 export async function getMediaBytes(
@@ -44,14 +66,14 @@ async function getMediaBySection(
   section: MediaSection,
 ): Promise<MediaAsset | null> {
   const rows = await sql<MediaAsset>(
-    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at
+    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at, rate_item_id
      from media_assets
      where resort_id = $1 and section = $2
      order by created_at desc
      limit 1`,
     [resortId, section],
   );
-  return rows[0] ?? null;
+  return rows[0] ? mapMedia(rows[0]) : null;
 }
 
 export async function createMediaAsset(input: {
@@ -61,6 +83,7 @@ export async function createMediaAsset(input: {
   caption: string;
   contentType: string;
   bytes: Uint8Array;
+  rateItemId?: string | null;
 }): Promise<MediaAsset> {
   if (!ALLOWED.has(input.contentType)) {
     throw Object.assign(new Error("unsupported_content_type"), { status: 400 });
@@ -74,6 +97,19 @@ export async function createMediaAsset(input: {
       [input.resortId, input.section],
     );
   }
+  const rateItemId =
+    input.section === "bir_seal" || input.section === "payment_qr"
+      ? null
+      : input.rateItemId?.trim() || null;
+  if (rateItemId) {
+    const owned = await sql<{ id: string }>(
+      `select id from rate_items where id = $1 and resort_id = $2 and kind = 'stay' limit 1`,
+      [rateItemId, input.resortId],
+    );
+    if (!owned[0]) {
+      throw Object.assign(new Error("stay_not_found"), { status: 400 });
+    }
+  }
   const id = `media_${nanoid(10)}`;
   const sortRows = await sql<{ n: number }>(
     `select coalesce(max(sort_order), 0) + 1 as n from media_assets where resort_id = $1`,
@@ -81,8 +117,8 @@ export async function createMediaAsset(input: {
   );
   await sql(
     `insert into media_assets (
-      id, resort_id, section, title, caption, content_type, bytes, byte_size, sort_order
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      id, resort_id, section, title, caption, content_type, bytes, byte_size, sort_order, rate_item_id
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [
       id,
       input.resortId,
@@ -93,14 +129,15 @@ export async function createMediaAsset(input: {
       input.bytes,
       input.bytes.byteLength,
       Number(sortRows[0]?.n ?? 1),
+      rateItemId,
     ],
   );
   const rows = await sql<MediaAsset>(
-    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at
+    `select id, resort_id, section, title, caption, content_type, byte_size, sort_order, created_at, rate_item_id
      from media_assets where id = $1`,
     [id],
   );
-  return rows[0]!;
+  return mapMedia(rows[0]!);
 }
 
 export async function deleteMediaAsset(

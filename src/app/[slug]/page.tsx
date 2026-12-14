@@ -1,6 +1,7 @@
 export const instant = false;
 
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ParallaxHero } from "@/components/parallax-hero";
+import { PhotoCarousel } from "@/components/photo-carousel";
 import { Reveal } from "@/components/reveal";
 import { getBirSeal, listMediaAssets } from "@/lib/media";
+import { unitTypeLabel } from "@/lib/rate-labels";
 import { listActiveRateItems } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
 import { listPublishedReviews } from "@/lib/reviews";
@@ -39,6 +42,35 @@ const DUMMY_AMENITIES = [
   },
 ];
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  if (isReservedSlug(slug)) return {};
+  const resort = await getResortBySlug(slug);
+  if (!resort) return {};
+  const media = await listMediaAssets(resort.id);
+  const hero = media.find((m) => m.section === "hero");
+  const ogImage = hero
+    ? `/api/media/${hero.id}`
+    : resort.hero_image_url || undefined;
+  return {
+    title: `${resort.name} · ${resort.location_label}`,
+    description:
+      resort.tagline ||
+      resort.description.slice(0, 160) ||
+      `Book ${resort.name}`,
+    openGraph: {
+      title: resort.name,
+      description: resort.tagline || resort.description.slice(0, 140),
+      images: ogImage ? [{ url: ogImage }] : undefined,
+      type: "website",
+    },
+  };
+}
+
 export default async function ResortPublicPage({
   params,
 }: {
@@ -56,6 +88,8 @@ export default async function ResortPublicPage({
     listMediaAssets(resort.id),
     getBirSeal(resort.id),
   ]);
+  const stays = rates.filter((r) => r.kind !== "addon");
+  const addons = rates.filter((r) => r.kind === "addon");
   const gallery = media.filter(
     (m) =>
       m.section !== "hero" &&
@@ -189,44 +223,97 @@ export default async function ResortPublicPage({
       <section className="px-6 py-16">
         <div className="mx-auto max-w-5xl">
           <Reveal>
-            <h2 className="type-title">Rates</h2>
+            <h2 className="type-title">Rooms and villas</h2>
             <p className="type-muted mt-2">
-              Weekday vs weekend. Amounts shown as the bot will quote them.
+              Pick a stay that fits your barkada. Weekday and weekend prices.
             </p>
           </Reveal>
           <div
-            className={`mt-8 grid gap-4 ${rates.length === 1 ? "md:grid-cols-1 max-w-xl" : "md:grid-cols-2"}`}
+            className={`mt-8 grid gap-5 ${stays.length === 1 ? "md:grid-cols-1 max-w-xl" : "md:grid-cols-2"}`}
           >
-            {rates.map((rate, i) => (
-              <Reveal key={rate.id} delayMs={i * 80}>
-                <Card className="rounded-2xl">
-                  <CardHeader>
-                    <CardTitle className="font-heading text-xl">
-                      {rate.name}
-                    </CardTitle>
-                    <CardDescription>
-                      Up to {rate.capacity} guests
-                      {rate.description ? ` · ${rate.description}` : ""}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-1 text-sm">
-                    <p>
-                      Weekday{" "}
-                      <span className="font-medium">
-                        {formatPhp(rate.weekday_rate_centavos)}
-                      </span>
-                    </p>
-                    <p>
-                      Weekend{" "}
-                      <span className="font-medium">
-                        {formatPhp(rate.weekend_rate_centavos)}
-                      </span>
-                    </p>
-                  </CardContent>
-                </Card>
-              </Reveal>
-            ))}
+            {stays.map((rate, i) => {
+              const linked = media.filter((m) => m.rate_item_id === rate.id);
+              const stayPhotos =
+                linked.length > 0
+                  ? linked
+                  : gallery[0]
+                    ? [gallery[0]]
+                    : [];
+              return (
+                <Reveal key={rate.id} delayMs={i * 80}>
+                  <Card className="overflow-hidden rounded-[1.5rem] border-border/60 py-0">
+                    {stayPhotos.length > 0 ? (
+                      <PhotoCarousel
+                        photos={stayPhotos.map((m) => ({
+                          id: m.id,
+                          title: m.title,
+                        }))}
+                        alt={rate.name}
+                        roundedClass="rounded-none"
+                        aspectClass="aspect-[16/10]"
+                      />
+                    ) : null}
+                    <CardHeader>
+                      <p className="text-xs tracking-wide text-muted-foreground uppercase">
+                        {unitTypeLabel(rate.unit_type)}
+                      </p>
+                      <CardTitle className="font-heading text-xl">
+                        {rate.name}
+                      </CardTitle>
+                      <CardDescription>
+                        Up to {rate.capacity} guests
+                        {rate.description ? ` · ${rate.description}` : ""}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-3 pb-6 text-sm">
+                      <p>
+                        Weekday{" "}
+                        <span className="font-medium">
+                          {formatPhp(rate.weekday_rate_centavos)}
+                        </span>
+                      </p>
+                      <p>
+                        Weekend{" "}
+                        <span className="font-medium">
+                          {formatPhp(rate.weekend_rate_centavos)}
+                        </span>
+                      </p>
+                      <Button asChild className="mt-1 w-fit">
+                        <Link href={`/${resort.slug}/book?stay=${rate.id}`}>
+                          Book this stay
+                        </Link>
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </Reveal>
+              );
+            })}
           </div>
+
+          {addons.length > 0 ? (
+            <div className="mt-12">
+              <Reveal>
+                <h3 className="font-heading text-2xl">Extras</h3>
+                <p className="type-muted mt-1">
+                  Optional add-ons you can tack onto your stay.
+                </p>
+              </Reveal>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {addons.map((addon) => (
+                  <div
+                    key={addon.id}
+                    className="rounded-2xl border border-border/60 bg-card px-4 py-3"
+                  >
+                    <p className="font-medium">{addon.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {formatPhp(addon.weekday_rate_centavos)}
+                      {addon.description ? ` · ${addon.description}` : ""}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

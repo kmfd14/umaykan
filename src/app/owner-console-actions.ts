@@ -14,13 +14,26 @@ export async function actionCreateRate(formData: FormData) {
   const resort = await getResortForOwner(user.id);
   if (!resort) return { ok: false as const, error: "No resort" };
   try {
+    const kindRaw = String(formData.get("kind") ?? "stay");
+    const kind = kindRaw === "addon" ? "addon" : "stay";
+    const unitRaw = String(formData.get("unitType") ?? "villa");
+    const unitType =
+      unitRaw === "room" || unitRaw === "other" || unitRaw === "villa"
+        ? unitRaw
+        : "villa";
+    const weekdayPesos = Number(formData.get("weekdayPesos") ?? 0);
     await createRateItem({
       resortId: resort.id,
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
       capacity: Number(formData.get("capacity") ?? 1),
-      weekdayPesos: Number(formData.get("weekdayPesos") ?? 0),
-      weekendPesos: Number(formData.get("weekendPesos") ?? 0),
+      weekdayPesos,
+      weekendPesos:
+        kind === "addon"
+          ? weekdayPesos
+          : Number(formData.get("weekendPesos") ?? 0),
+      kind,
+      unitType: kind === "addon" ? "" : unitType,
     });
     refresh();
     return { ok: true as const };
@@ -59,6 +72,7 @@ export async function actionUploadMedia(formData: FormData) {
   }
   try {
     const buffer = new Uint8Array(await file.arrayBuffer());
+    const rateItemRaw = String(formData.get("rateItemId") ?? "").trim();
     await createMediaAsset({
       resortId: resort.id,
       section: section as
@@ -72,6 +86,7 @@ export async function actionUploadMedia(formData: FormData) {
       caption: String(formData.get("caption") ?? ""),
       contentType: file.type || "image/jpeg",
       bytes: buffer,
+      rateItemId: rateItemRaw || null,
     });
     refresh();
     return { ok: true as const };

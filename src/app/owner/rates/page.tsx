@@ -1,7 +1,6 @@
 export const instant = false;
 
 import { connection } from "next/server";
-import { MockRatesPreview } from "@/components/mock-screenshot";
 import { OwnerNav } from "@/components/owner-nav";
 import { OwnerRatesPanel } from "@/components/owner-rates-panel";
 import { Reveal } from "@/components/reveal";
@@ -22,15 +21,11 @@ export default async function OwnerRatesPage() {
         <Reveal>
           <h1 className="type-title">Pricelist</h1>
           <p className="type-muted mt-2">
-            Live rates your Make bot reads for {resort?.name ?? "your resort"}.
+            Rooms, villas, and add-ons guests can book at{" "}
+            {resort?.name ?? "your place"}.
           </p>
         </Reveal>
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>{resort ? <OwnerRatesPanel rates={rates} /> : null}</div>
-          <Reveal variant="right" delayMs={60}>
-            <MockRatesPreview />
-          </Reveal>
-        </div>
+        {resort ? <OwnerRatesPanel rates={rates} /> : null}
       </main>
     </>
   );

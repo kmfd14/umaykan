@@ -6,6 +6,7 @@
     "dev": "next dev -p 3457",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start -p 3457",
+    "seed:demo": "npx --yes tsx --env-file=.env.local scripts/seed-demo.ts",
     "lint": "eslint",
     "test": "vitest run"
   },

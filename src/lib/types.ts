@@ -106,6 +106,9 @@ export type BookingWithMoney = Booking & {
   balance_due_centavos: number;
 };
 
+export type RateKind = "stay" | "addon";
+export type RateUnitType = "villa" | "room" | "other" | "";
+
 export type RateItem = {
   id: string;
   resort_id: string;
@@ -116,6 +119,15 @@ export type RateItem = {
   weekend_rate_centavos: number;
   active: boolean;
   sort_order: number;
+  kind: RateKind;
+  unit_type: RateUnitType;
+};
+
+export type BookingAddonLine = {
+  id: string;
+  name: string;
+  quantity: number;
+  amount_centavos: number;
 };
 
 export type MediaAsset = {
@@ -128,6 +140,7 @@ export type MediaAsset = {
   byte_size: number;
   sort_order: number;
   created_at: string;
+  rate_item_id: string | null;
 };
 
 export type Review = {

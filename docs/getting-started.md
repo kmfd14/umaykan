@@ -25,16 +25,18 @@ env -u DATABASE_URL npm run dev
 
 You should see the platform home at `/`.
 
-## Sign in (local seed)
+## Sign in (seeded demo)
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Platform admin | `admin@umaykan.local` | `Admin123!local` |
 | Resort owner | `owner@silong.local` | `Owner123!local` |
 
+PGlite seeds these automatically. Against Supabase, set `UMAYKAN_SEED_DEMO=1` then `npm run seed:demo`.
+
 1. Open `/login`.
-2. Sign in as platform admin.
-3. You land on `/admin`.
+2. Sign in as platform admin or the demo owner.
+3. Admin → `/admin`. Owner → `/owner/dashboard` (live bookings from the DB).
 
 ## Try one guest path
 

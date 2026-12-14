@@ -7,6 +7,7 @@ import { OwnerNav } from "@/components/owner-nav";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
 import { listMediaAssets } from "@/lib/media";
+import { listActiveStays } from "@/lib/rates";
 import { getResortForOwner } from "@/lib/resorts";
 
 export default async function OwnerMediaPage() {
@@ -20,7 +21,10 @@ export default async function OwnerMediaPage() {
       </div>
     );
   }
-  const assets = await listMediaAssets(resort.id);
+  const [assets, stays] = await Promise.all([
+    listMediaAssets(resort.id),
+    listActiveStays(resort.id),
+  ]);
   const galleryAssets = assets.filter(
     (a) => a.section !== "bir_seal" && a.section !== "payment_qr",
   );
@@ -34,8 +38,8 @@ export default async function OwnerMediaPage() {
             Photos
           </h1>
           <p className="mt-2 text-umay-ink/70">
-            Facility and room shots shown on your public page. Preview updates
-            as you upload.
+            Upload several photos per room or villa. Guests get a carousel on
+            your public page and while choosing a stay.
           </p>
         </Reveal>
 
@@ -49,7 +53,7 @@ export default async function OwnerMediaPage() {
         </div>
 
         <div className="mt-10">
-          <OwnerMediaPanel assets={galleryAssets} />
+          <OwnerMediaPanel assets={galleryAssets} stays={stays} />
         </div>
       </main>
     </div>

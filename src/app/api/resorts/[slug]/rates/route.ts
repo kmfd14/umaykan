@@ -27,6 +27,8 @@ export async function GET(
         weekday_rate: centavosToPesos(r.weekday_rate_centavos),
         weekend_rate: centavosToPesos(r.weekend_rate_centavos),
         description: r.description,
+        kind: r.kind,
+        unit_type: r.unit_type,
       })),
     },
     { headers: { "cache-control": "no-store" } },

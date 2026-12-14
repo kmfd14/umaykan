@@ -2,7 +2,6 @@ export const instant = false;
 
 import { connection } from "next/server";
 import Link from "next/link";
-import { MockBoardPreview } from "@/components/mock-screenshot";
 import { OwnerNav } from "@/components/owner-nav";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
@@ -86,19 +85,23 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <section className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <div className="mb-3 flex items-end justify-between">
-              <h2 className="font-heading text-2xl">Recent bookings</h2>
-              <Link
-                href="/owner/board"
-                className="text-sm text-umay-lagoon underline-offset-4 hover:underline"
-              >
-                Open board
-              </Link>
-            </div>
-            <ul className="divide-y divide-umay-sand-warm/40 rounded-xl bg-umay-foam">
-              {recent.map((b) => (
+        <section className="mt-10">
+          <div className="mb-3 flex items-end justify-between">
+            <h2 className="font-heading text-2xl">Recent bookings</h2>
+            <Link
+              href="/owner/board"
+              className="text-sm text-umay-lagoon underline-offset-4 hover:underline"
+            >
+              Open board
+            </Link>
+          </div>
+          <ul className="divide-y divide-umay-sand-warm/40 rounded-xl bg-umay-foam">
+            {recent.length === 0 ? (
+              <li className="px-4 py-6 text-sm text-umay-ink/60">
+                No bookings yet. Seed demo data or wait for Make / guest inquiries.
+              </li>
+            ) : (
+              recent.map((b) => (
                 <li
                   key={b.id}
                   className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
@@ -113,12 +116,9 @@ export default async function DashboardPage() {
                     {formatPhp(b.balance_due_centavos)} due
                   </p>
                 </li>
-              ))}
-            </ul>
-          </div>
-          <Reveal variant="right" delayMs={80}>
-            <MockBoardPreview />
-          </Reveal>
+              ))
+            )}
+          </ul>
         </section>
       </main>
     </div>

@@ -49,6 +49,8 @@ const rates: RateItem[] = [
     weekend_rate_centavos: 1_200_000,
     active: true,
     sort_order: 1,
+    kind: "stay",
+    unit_type: "villa",
   },
 ];
 

@@ -351,6 +351,9 @@ export async function createGuestHold(input: {
   notes?: string;
   terms_signature: string;
   terms_text: string;
+  rateItemId?: string | null;
+  unitLabel?: string;
+  addonSnapshot?: string;
 }): Promise<BookingWithMoney> {
   await ensureSeeded();
   if (!input.guest_name.trim()) {
@@ -397,13 +400,16 @@ export async function createGuestHold(input: {
   const id = `bk_${nanoid(10)}`;
   const token = nanoid(16);
   const bookingNumber = generateBookingNumber();
+  const unitLabel = input.unitLabel?.trim() || "Whole villa";
+  const addonSnapshot = input.addonSnapshot?.trim() || "[]";
   await sql(
     `insert into bookings (
       id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
       guest_facebook_name, check_in, check_out, guests_count, unit_label,
       total_amount_centavos, deposit_amount_centavos, notes, source,
-      external_ref, board_order, terms_accepted_at, terms_signature, terms_text_snapshot
-    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,'Whole villa',$10,$11,$12,'web',null,$13,now(),$14,$15)`,
+      external_ref, board_order, terms_accepted_at, terms_signature, terms_text_snapshot,
+      rate_item_id, addon_snapshot
+    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,$10,$11,$12,$13,'web',null,$14,now(),$15,$16,$17,$18)`,
     [
       id,
       input.resortId,
@@ -414,12 +420,15 @@ export async function createGuestHold(input: {
       input.check_in,
       input.check_out,
       input.guests_count,
+      unitLabel,
       pesosToCentavos(input.total_amount),
       pesosToCentavos(input.deposit_amount),
       input.notes?.trim() || "Awaiting owner deposit confirmation",
       Date.now() % 100000,
       signature,
       input.terms_text.trim(),
+      input.rateItemId ?? null,
+      addonSnapshot,
     ],
   );
   return (await getBookingById(id))!;

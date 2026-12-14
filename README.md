@@ -55,7 +55,7 @@ env -u DATABASE_URL npm run dev
    * Email: `admin@umaykan.local`
    * Password: `Admin123!local`
 2. Open `/admin` or the sample resort `/silong-private-pool`.
-3. Owner demo login: `owner@silong.local` / `Owner123!local`.
+3. Owner demo login: `owner@silong.local` / `Owner123!local` (PGlite auto; Supabase: `UMAYKAN_SEED_DEMO=1` then `npm run seed:demo`).
 
 | Goal | Path |
 | --- | --- |
