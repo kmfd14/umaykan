@@ -16,7 +16,7 @@ const fredoka = Fredoka({
 export const metadata: Metadata = {
   title: "Umaykan",
   description:
-    "Umaykan (“come over”). Booking ops for Philippine home resorts: confirmation links, boards, rates, and peso ledgers.",
+    "Operations software for Philippine home resorts. Your public page, AI assistant for guest chat, and ops for boards, deposits, rates, and confirmations.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

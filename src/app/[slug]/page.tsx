@@ -15,6 +15,7 @@ import {
 import { ParallaxHero } from "@/components/parallax-hero";
 import { PhotoCarousel } from "@/components/photo-carousel";
 import { Reveal } from "@/components/reveal";
+import { StayGallery } from "@/components/stay-gallery";
 import { getBirSeal, listMediaAssets } from "@/lib/media";
 import { unitTypeLabel } from "@/lib/rate-labels";
 import { listActiveRateItems } from "@/lib/rates";
@@ -203,20 +204,20 @@ export default async function ResortPublicPage({
         <section className="landing-band px-6 py-16">
           <div className="mx-auto max-w-5xl">
             <Reveal>
-              <h2 className="type-title">Inside the house</h2>
+              <h2 className="type-title">Inside the stay</h2>
+              <p className="type-muted mt-2">
+                Tap a photo to open the full gallery.
+              </p>
             </Reveal>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-              {gallery.map((asset, i) => (
-                <Reveal key={asset.id} delayMs={(i % 3) * 60} variant="scale">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/media/${asset.id}`}
-                    alt={asset.title || asset.section}
-                    className="aspect-video w-full rounded-2xl object-cover shadow-sm"
-                  />
-                </Reveal>
-              ))}
-            </div>
+            <Reveal delayMs={40}>
+              <StayGallery
+                resortName={resort.name}
+                photos={gallery.map((m) => ({
+                  id: m.id,
+                  title: m.title || undefined,
+                }))}
+              />
+            </Reveal>
           </div>
         </section>
       ) : null}
@@ -258,7 +259,7 @@ export default async function ResortPublicPage({
                       <p className="text-xs tracking-wide text-muted-foreground uppercase">
                         {unitTypeLabel(rate.unit_type)}
                       </p>
-                      <CardTitle className="font-heading text-xl">
+                      <CardTitle className="font-heading text-xl text-umay-lagoon-deep">
                         {rate.name}
                       </CardTitle>
                       <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
@@ -267,20 +268,32 @@ export default async function ResortPublicPage({
                         ))}
                       </ul>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-3 pb-6 text-sm">
-                      <p>
-                        Weekday{" "}
-                        <span className="font-medium">
-                          {formatPhp(rate.weekday_rate_centavos)}
-                        </span>
-                      </p>
-                      <p>
-                        Weekend{" "}
-                        <span className="font-medium">
-                          {formatPhp(rate.weekend_rate_centavos)}
-                        </span>
-                      </p>
-                      <Button asChild className="mt-1 w-fit">
+                    <CardContent className="flex flex-col gap-4 pb-6 text-sm">
+                      <div className="grid grid-cols-2 overflow-hidden rounded-xl bg-umay-mist ring-1 ring-border/60">
+                        <div className="px-3 py-3">
+                          <p className="text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                            Weekday
+                          </p>
+                          <p className="mt-1 font-heading text-xl text-umay-lagoon-deep tabular-nums">
+                            {formatPhp(rate.weekday_rate_centavos)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            per night
+                          </p>
+                        </div>
+                        <div className="border-l border-border/60 bg-card/50 px-3 py-3">
+                          <p className="text-[0.65rem] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                            Weekend
+                          </p>
+                          <p className="mt-1 font-heading text-xl text-umay-lagoon-deep tabular-nums">
+                            {formatPhp(rate.weekend_rate_centavos)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            per night
+                          </p>
+                        </div>
+                      </div>
+                      <Button asChild className="w-fit">
                         <Link href={`/${resort.slug}/book?stay=${rate.id}`}>
                           Book this stay
                         </Link>
