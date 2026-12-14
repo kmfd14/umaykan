@@ -141,10 +141,10 @@ export default async function ResortPublicPage({
       </ParallaxHero>
 
       <section className="landing-band px-6 py-16">
-        <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
           <Reveal variant="left">
             <p className="type-eyebrow text-primary">The stay</p>
-            <h2 className="type-title mt-3">About this house</h2>
+            <h2 className="type-title mt-3">About this stay</h2>
             <p className="type-body mt-4 text-muted-foreground text-lg">
               {resort.description}
             </p>
@@ -157,12 +157,28 @@ export default async function ResortPublicPage({
           <Reveal variant="right" delayMs={80}>
             <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
               <p className="type-label">Good to know</p>
-              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
-                <li>· Max 12 guests · whole villa only</li>
-                <li>· Check-in 2:00 PM · check-out 12:00 NN (Manila)</li>
-                <li>· Deposit via GCash / bank · balance on arrival</li>
-                <li>· Quiet hours after 10 PM for neighbors</li>
-              </ul>
+              <dl className="mt-4 divide-y divide-border/60">
+                {[
+                  { label: "Guests", detail: "Up to 12, whole villa only" },
+                  { label: "Check-in", detail: "2:00 PM" },
+                  { label: "Check-out", detail: "12:00 NN (Manila)" },
+                  { label: "Deposit", detail: "GCash or bank transfer" },
+                  { label: "Balance", detail: "Due on arrival" },
+                  { label: "Quiet hours", detail: "After 10 PM for neighbors" },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="grid grid-cols-[7.5rem_1fr] gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8.5rem_1fr]"
+                  >
+                    <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {row.label}
+                    </dt>
+                    <dd className="text-sm leading-snug text-foreground">
+                      {row.detail}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               {birSeal ? (
                 <div className="mt-6 border-t border-border/60 pt-5">
                   <p className="type-label">Registered business</p>
