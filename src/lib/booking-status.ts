@@ -13,8 +13,8 @@ export const BOARD_COLUMNS: { status: BookingStatus; label: string }[] = [
   { status: "inquiry", label: "Inquiry" },
   { status: "reserved", label: "Reserved" },
   { status: "confirmed", label: "Confirmed" },
-  { status: "checked_in", label: "Checked in" },
-  { status: "checked_out", label: "Checked out" },
+  { status: "checked_in", label: "Checked In" },
+  { status: "checked_out", label: "Checked Out" },
 ];
 
 const ACTIVE: BookingStatus[] = [

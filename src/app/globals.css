@@ -216,12 +216,34 @@
   border: 1px solid color-mix(in oklab, var(--umay-sand-warm) 55%, white);
   padding: 0.85rem;
   box-shadow: 0 1px 0 color-mix(in oklab, var(--umay-sand-warm) 35%, transparent);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
 }
 
 .sticky-note:hover {
-  transform: translateY(-3px) rotate(0deg) !important;
+  cursor: grab;
+  transform: translateY(-2px);
   box-shadow: 0 10px 24px color-mix(in oklab, var(--umay-ink) 12%, transparent);
+}
+
+.sticky-note:active {
+  cursor: grabbing;
+}
+
+.sticky-note button,
+.sticky-note [data-slot="select-trigger"],
+.sticky-note [data-no-drag] {
+  cursor: pointer;
+  user-select: auto;
+  touch-action: auto;
+}
+
+.board-column[data-drop-active="true"] {
+  outline: 2px solid color-mix(in oklab, var(--umay-lagoon) 65%, white);
+  outline-offset: 2px;
+  background: color-mix(in oklab, var(--umay-foam) 55%, white);
 }
 
 @keyframes reveal-up {

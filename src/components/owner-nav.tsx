@@ -7,8 +7,8 @@ const links = [
   { href: "/owner/accounting", label: "Accounting" },
   { href: "/owner/rates", label: "Rates" },
   { href: "/owner/media", label: "Photos" },
-  { href: "/owner/payment", label: "Terms & pay" },
-  { href: "/owner/bir", label: "BIR seal" },
+  { href: "/owner/payment", label: "Terms & Payment" },
+  { href: "/owner/bir", label: "BIR Seal" },
 ];
 
 export function OwnerNav({

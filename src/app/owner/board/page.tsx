@@ -27,11 +27,12 @@ export default async function BoardPage() {
       <main className="landing-band mx-auto max-w-[1400px] px-4 py-8">
         <Reveal>
           <h1 className="font-heading text-4xl text-umay-lagoon-deep">
-            Reservation board
+            Reservation Board
           </h1>
           <p className="mt-2 max-w-2xl text-umay-ink/70">
-            Live bookings from Supabase — inquiry through check-out. Cards with
-            a recorded deposit land in Reserved when Make confirms payment.
+            Live bookings from Supabase, inquiry through check-out. Cards with a
+            recorded deposit land in Reserved when Make confirms payment. Drag
+            stickies between columns to update status.
           </p>
         </Reveal>
         <div className="mt-8">
