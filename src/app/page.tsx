@@ -5,13 +5,38 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { HomeFaq } from "@/components/home-faq";
 import {
-  MockAdminPreview,
   MockBoardPreview,
+  MockBotPreview,
   MockDashboardPreview,
+  MockOnboardPreview,
+  MockProductionPreview,
   MockRatesPreview,
 } from "@/components/mock-screenshot";
 import { Reveal } from "@/components/reveal";
 import { DEMO_SLUG } from "@/lib/seed";
+
+const OWNER_FLOW = [
+  {
+    title: "Onboard you",
+    body: "Platform admin creates your owner account and links your resort slug.",
+    visual: "onboard" as const,
+  },
+  {
+    title: "Setup operations",
+    body: "Publish rates, photos, terms, and payment QR. Run arrivals on the reservation board.",
+    visual: "operations" as const,
+  },
+  {
+    title: "Setup AI assistant",
+    body: "Set bot voice and knowledge, then hand Make the API key and webhook secret.",
+    visual: "bot" as const,
+  },
+  {
+    title: "Production",
+    body: "Guests book on your public page, pay the deposit, and you confirm before the stay is reserved.",
+    visual: "production" as const,
+  },
+];
 
 const showLocalSamples = !Boolean(
   process.env.CURSOR_APP_ID?.trim() || process.env.VERCEL?.trim(),
@@ -139,25 +164,51 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="bg-umay-foam px-6 py-16 text-umay-ink">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
-          <Reveal variant="left">
-            <MockBoardPreview />
+      <section
+        id="flow"
+        className="scroll-mt-8 bg-umay-foam px-6 py-16 text-umay-ink"
+      >
+        <div className="mx-auto max-w-6xl">
+          <Reveal>
+            <h2 className="type-title max-w-2xl">
+              How owners go from signup to live bookings
+            </h2>
           </Reveal>
-          <Reveal variant="right" delayMs={60}>
-            <MockRatesPreview />
-          </Reveal>
-          <Reveal variant="left" delayMs={40} className="lg:col-span-2">
-            <div className="grid gap-8 lg:grid-cols-2">
-              <MockAdminPreview />
-              <div className="flex flex-col justify-center rounded-2xl border border-border/70 bg-umay-mist p-8">
-                <p className="type-eyebrow text-primary">Deposit-first holds</p>
-                <h2 className="type-title mt-3">
-                  Guests accept terms, pay via QR, owners confirm
-                </h2>
-              </div>
-            </div>
-          </Reveal>
+
+          <ol className="mt-12 space-y-14">
+            {OWNER_FLOW.map((step, index) => (
+              <Reveal key={step.title} delayMs={index * 50}>
+                <li className="grid gap-6 lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:gap-10">
+                  <div className="lg:pt-2">
+                    <p className="font-heading text-sm tabular-nums text-umay-lagoon">
+                      {index + 1} of {OWNER_FLOW.length}
+                    </p>
+                    <h3 className="mt-2 font-heading text-2xl text-umay-lagoon-deep">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-umay-ink/70">
+                      {step.body}
+                    </p>
+                  </div>
+                  <div>
+                    {step.visual === "onboard" ? (
+                      <MockOnboardPreview />
+                    ) : null}
+                    {step.visual === "operations" ? (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <MockBoardPreview />
+                        <MockRatesPreview />
+                      </div>
+                    ) : null}
+                    {step.visual === "bot" ? <MockBotPreview /> : null}
+                    {step.visual === "production" ? (
+                      <MockProductionPreview />
+                    ) : null}
+                  </div>
+                </li>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 
