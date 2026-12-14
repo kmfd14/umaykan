@@ -31,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { formatPhp } from "@/lib/money";
 import { unitTypeLabel } from "@/lib/rate-labels";
 import type { RateItem, RateKind, RateUnitType } from "@/lib/types";
@@ -100,7 +101,7 @@ export function OwnerRatesPanel({
               });
             }}
           >
-            <FieldGroup>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="kind">Type</FieldLabel>
                 <Select
@@ -109,7 +110,7 @@ export function OwnerRatesPanel({
                     if (v === "stay" || v === "addon") setKind(v);
                   }}
                 >
-                  <SelectTrigger id="kind">
+                  <SelectTrigger id="kind" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -131,7 +132,7 @@ export function OwnerRatesPanel({
                       }
                     }}
                   >
-                    <SelectTrigger id="unitType">
+                    <SelectTrigger id="unitType" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -144,7 +145,7 @@ export function OwnerRatesPanel({
                   </Select>
                 </Field>
               ) : null}
-              <Field>
+              <Field className="sm:col-span-2">
                 <FieldLabel htmlFor="name">Name</FieldLabel>
                 <Input
                   id="name"
@@ -227,7 +228,10 @@ export function OwnerRatesPanel({
                             value={extraBedAddonId || undefined}
                             onValueChange={(v) => setExtraBedAddonId(v ?? "")}
                           >
-                            <SelectTrigger id="extraBedAddonId">
+                            <SelectTrigger
+                              id="extraBedAddonId"
+                              className="w-full"
+                            >
                               <SelectValue placeholder="Choose add-on" />
                             </SelectTrigger>
                             <SelectContent>
@@ -289,25 +293,22 @@ export function OwnerRatesPanel({
                   />
                 </Field>
               )}
-              <Field>
-                <FieldLabel htmlFor="description">
-                  {kind === "addon"
-                    ? "Description"
-                    : "Description (one perk per line or ·)"}
-                </FieldLabel>
-                <Input
+              <Field className="sm:col-span-2">
+                <FieldLabel htmlFor="description">Description</FieldLabel>
+                <Textarea
                   id="description"
                   name="description"
+                  rows={4}
                   placeholder={
                     kind === "addon"
-                      ? "Optional"
-                      : "Private pool · Grill-ready yard · Whole kitchen"
+                      ? "Optional notes, one detail per line"
+                      : "Private pool\nGrill-ready yard\nWhole kitchen"
                   }
                 />
               </Field>
             </FieldGroup>
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Saving…" : kind === "addon" ? "Add add-on" : "Add stay"}
             </Button>
           </form>
@@ -395,7 +396,7 @@ function RateTable({
                 <TableCell>
                   <p className="font-medium">{r.name}</p>
                   {r.description ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="whitespace-pre-line text-xs text-muted-foreground">
                       {r.description}
                     </p>
                   ) : null}

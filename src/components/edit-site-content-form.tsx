@@ -72,41 +72,43 @@ export function EditSiteContentForm({
 
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">
         <h2 className="font-heading text-xl">Hero and about</h2>
-        <Field>
-          <FieldLabel htmlFor="tagline">Tagline</FieldLabel>
-          <Input
-            id="tagline"
-            value={tagline}
-            onChange={(e) => setTagline(e.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="hero_support">Hero support line</FieldLabel>
-          <Textarea
-            id="hero_support"
-            rows={2}
-            value={heroSupport}
-            onChange={(e) => setHeroSupport(e.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="description">About</FieldLabel>
-          <Textarea
-            id="description"
-            rows={5}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="about_extra">About extra</FieldLabel>
-          <Textarea
-            id="about_extra"
-            rows={3}
-            value={aboutExtra}
-            onChange={(e) => setAboutExtra(e.target.value)}
-          />
-        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field className="sm:col-span-2">
+            <FieldLabel htmlFor="tagline">Tagline</FieldLabel>
+            <Input
+              id="tagline"
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+            />
+          </Field>
+          <Field className="sm:col-span-2">
+            <FieldLabel htmlFor="hero_support">Hero support line</FieldLabel>
+            <Textarea
+              id="hero_support"
+              rows={2}
+              value={heroSupport}
+              onChange={(e) => setHeroSupport(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="description">About</FieldLabel>
+            <Textarea
+              id="description"
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="about_extra">About extra</FieldLabel>
+            <Textarea
+              id="about_extra"
+              rows={5}
+              value={aboutExtra}
+              onChange={(e) => setAboutExtra(e.target.value)}
+            />
+          </Field>
+        </div>
       </section>
 
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-5">

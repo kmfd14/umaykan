@@ -18,7 +18,7 @@ export function stayFactLines(stay: {
   }
   const bits = String(stay.description ?? "")
     .split(/\s*[·•|;]\s*|\n+/)
-    .map((s) => s.trim())
+    .map((s) => s.replace(/^[-*•]\s+/, "").trim())
     .filter(Boolean);
   for (const bit of bits) {
     if (/^(up to\s+)?\d+\s+(guests?|pax)$/i.test(bit)) continue;

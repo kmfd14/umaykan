@@ -59,29 +59,18 @@ export function CreateOwnerForm() {
             });
           }}
         >
-          <FieldGroup>
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor="name">Name</FieldLabel>
-              <Input
-                id="name"
-                name="name"
-                required
-                className="h-11 text-base md:text-base"
-              />
+              <Input id="name" name="name" required />
             </Field>
             <Field>
               <FieldLabel htmlFor="email">Email</FieldLabel>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                required
-                className="h-11 text-base md:text-base"
-              />
+              <Input id="email" name="email" type="email" required />
             </Field>
           </FieldGroup>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
-          <Button type="submit" size="lg" className="h-11 px-5 text-base" disabled={pending}>
+          <Button type="submit" size="sm" disabled={pending}>
             {pending ? <Spinner data-icon="inline-start" /> : null}
             Create owner &amp; send invite
           </Button>

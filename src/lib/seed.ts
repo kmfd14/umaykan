@@ -331,7 +331,7 @@ async function ensureRates(resortId: string): Promise<void> {
         `rate_${nanoid(8)}`,
         resortId,
         "Whole villa",
-        "Private pool · Grill-ready yard · Whole-house kitchen",
+        "Private pool\nGrill-ready yard\nWhole-house kitchen",
         12,
         180,
         900_000,
@@ -344,7 +344,7 @@ async function ensureRates(resortId: string): Promise<void> {
        set area_sqm = case when coalesce(area_sqm, 0) = 0 then 180 else area_sqm end,
            description = case
              when description like '%sleeps%'
-               then 'Private pool · Grill-ready yard · Whole-house kitchen'
+               then E'Private pool\nGrill-ready yard\nWhole-house kitchen'
              else description
            end
        where resort_id = $1 and kind = 'stay' and name = 'Whole villa'`,

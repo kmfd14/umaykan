@@ -85,7 +85,7 @@ export function OwnerPaymentPanel({
             placeholder="GCash name, account number, what to put in the notes…"
           />
         </div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" size="sm" disabled={pending}>
           {pending ? <Spinner className="mr-2" /> : null}
           Save copy
         </Button>

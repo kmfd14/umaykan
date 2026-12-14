@@ -45,8 +45,8 @@ export function EditResortPropertyForm({
       }}
     >
       <h2 className="font-heading text-xl">Property</h2>
-      <FieldGroup>
-        <Field>
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <Field className="sm:col-span-2">
           <FieldLabel>Owner</FieldLabel>
           <SearchableSelect
             options={owners.map((o) => ({
@@ -78,7 +78,7 @@ export function EditResortPropertyForm({
             className="font-mono"
           />
         </Field>
-        <Field>
+        <Field className="sm:col-span-2">
           <FieldLabel htmlFor="tagline">Tagline</FieldLabel>
           <Input
             id="tagline"
@@ -86,7 +86,7 @@ export function EditResortPropertyForm({
             defaultValue={resort.tagline}
           />
         </Field>
-        <Field>
+        <Field className="sm:col-span-2">
           <FieldLabel htmlFor="description">About</FieldLabel>
           <Textarea
             id="description"
@@ -111,7 +111,7 @@ export function EditResortPropertyForm({
             defaultValue={resort.contact_phone}
           />
         </Field>
-        <Field>
+        <Field className="sm:col-span-2">
           <FieldLabel>Status</FieldLabel>
           <label className="flex items-center gap-2 text-sm">
             <input

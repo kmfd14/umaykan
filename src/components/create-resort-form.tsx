@@ -46,8 +46,8 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
             });
           }}
         >
-          <FieldGroup>
-            <Field>
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+            <Field className="sm:col-span-2">
               <FieldLabel>Owner</FieldLabel>
               <SearchableSelect
                 options={owners.map((o) => ({
@@ -62,12 +62,7 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
             </Field>
             <Field>
               <FieldLabel htmlFor="name">Resort name</FieldLabel>
-              <Input
-                id="name"
-                name="name"
-                required
-                className="h-11 text-base md:text-base"
-              />
+              <Input id="name" name="name" required />
             </Field>
             <Field>
               <FieldLabel htmlFor="slug">Slug</FieldLabel>
@@ -76,16 +71,12 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
                 name="slug"
                 placeholder="silong-private-pool"
                 required
-                className="h-11 font-mono text-base md:text-base"
+                className="font-mono"
               />
             </Field>
-            <Field>
+            <Field className="sm:col-span-2">
               <FieldLabel htmlFor="tagline">Tagline</FieldLabel>
-              <Input
-                id="tagline"
-                name="tagline"
-                className="h-11 text-base md:text-base"
-              />
+              <Input id="tagline" name="tagline" />
             </Field>
           </FieldGroup>
 
@@ -97,8 +88,7 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button
             type="submit"
-            size="lg"
-            className="h-11 px-5 text-base"
+            size="sm"
             disabled={pending || !ownerUserId}
           >
             {pending ? <Spinner data-icon="inline-start" /> : null}

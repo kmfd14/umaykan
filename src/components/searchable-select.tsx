@@ -45,7 +45,7 @@ export function SearchableSelect({
         value={open ? query : selected?.label ?? ""}
         disabled={disabled}
         placeholder={placeholder}
-        className="h-11 text-base capitalize md:text-base"
+        className="capitalize"
         onFocus={() => {
           setOpen(true);
           setQuery("");

@@ -158,7 +158,7 @@ export function PsgcAddressFields({
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-4 sm:grid-cols-2">
       <input type="hidden" name="region_code" value={regionCode} />
       <input type="hidden" name="region_name" value={regionName} />
       <input type="hidden" name="province_code" value={provinceCode} />
@@ -209,18 +209,19 @@ export function PsgcAddressFields({
           disabled={!cityCode}
         />
       </Field>
-      <Field>
+      <Field className="sm:col-span-2">
         <FieldLabel htmlFor="street_address">Street / landmark</FieldLabel>
         <Input
           id="street_address"
           name="street_address"
           value={street}
           onChange={(e) => setStreet(e.target.value)}
-          className="h-11 text-base md:text-base"
           placeholder="Subdivision, street, or landmark"
         />
       </Field>
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <p className="text-sm text-destructive sm:col-span-2">{error}</p>
+      ) : null}
     </div>
   );
 }
