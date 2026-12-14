@@ -2,6 +2,11 @@ import { buildBotSystemPrompt } from "@/lib/bot-prompt";
 import { formatPhp } from "@/lib/money";
 import { listActiveRateItems } from "@/lib/rates";
 import { getResortById } from "@/lib/resorts";
+import {
+  estimateTokens,
+  recordBotUsageEvent,
+  type BotUsageEvent,
+} from "@/lib/bot-usage";
 import type { RateItem, Resort } from "@/lib/types";
 
 export type SandboxChatMessage = {
@@ -13,6 +18,7 @@ export type SandboxChatResult = {
   reply: string;
   groundedSources: string[];
   mode: "llm" | "local";
+  usage: BotUsageEvent;
 };
 
 const OFF_TOPIC =
@@ -21,18 +27,31 @@ const OFF_TOPIC =
 const BOOKING_TOPIC =
   /book|rate|price|peso|₱|pax|guest|check.?in|check.?out|deposit|gcash|pay|term|rule|faq|avail|vacanc|weekend|weekday|pool|villa|room|stay|night|cancel|location|address|how much|slot|date/i;
 
+const GEMINI_OPENAI_BASE =
+  "https://generativelanguage.googleapis.com/v1beta/openai";
+
 function llmConfigured(): {
   baseUrl: string;
   apiKey: string;
   model: string;
 } | null {
-  const baseUrl = process.env.UMAYKAN_LLM_BASE_URL?.trim();
-  const apiKey = process.env.UMAYKAN_LLM_API_KEY?.trim();
-  if (!baseUrl || !apiKey) return null;
+  // Google docs: GEMINI_API_KEY or GOOGLE_API_KEY (GOOGLE wins if both set).
+  const apiKey =
+    process.env.UMAYKAN_LLM_API_KEY?.trim() ||
+    process.env.GOOGLE_API_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const baseUrl = (
+    process.env.UMAYKAN_LLM_BASE_URL?.trim() || GEMINI_OPENAI_BASE
+  ).replace(/\/$/, "");
+  const isGeminiHost = /generativelanguage\.googleapis\.com/i.test(baseUrl);
   return {
-    baseUrl: baseUrl.replace(/\/$/, ""),
+    baseUrl,
     apiKey,
-    model: process.env.UMAYKAN_LLM_MODEL?.trim() || "gpt-4o-mini",
+    model:
+      process.env.UMAYKAN_LLM_MODEL?.trim() ||
+      (isGeminiHost ? "gemini-2.5-flash" : "gpt-4o-mini"),
   };
 }
 
@@ -48,10 +67,16 @@ function localReply(
   if (OFF_TOPIC.test(text) && !BOOKING_TOPIC.test(text)) {
     return `I only help with booking ${resort.name} — rates, dates, deposits, and house rules. What dates are you looking at?`;
   }
-  if (!BOOKING_TOPIC.test(text) && !/hi|hello|hey|good (morning|afternoon|evening)/i.test(text)) {
+  if (
+    !BOOKING_TOPIC.test(text) &&
+    !/hi|hello|hey|good (morning|afternoon|evening)/i.test(text)
+  ) {
     return `I stay on booking topics for ${resort.name}. Ask about weekday/weekend rates, capacity, deposits, or terms.`;
   }
-  if (/hi|hello|hey|good (morning|afternoon|evening)/i.test(text) && !BOOKING_TOPIC.test(text)) {
+  if (
+    /hi|hello|hey|good (morning|afternoon|evening)/i.test(text) &&
+    !BOOKING_TOPIC.test(text)
+  ) {
     return `Hello! I can help you book ${resort.name}. Ask about rates, available dates, or how deposits work.`;
   }
   if (/rate|price|how much|peso|₱|weekday|weekend/i.test(text)) {
@@ -88,12 +113,19 @@ function localReply(
   return `I can help you book ${resort.name}: rates, dates, deposits, and house rules. What would you like to know?`;
 }
 
+type LlmResult = {
+  content: string;
+  promptTokens: number;
+  completionTokens: number;
+  model: string;
+};
+
 async function llmReply(
   system: string,
   transcript: SandboxChatMessage[],
   message: string,
   cfg: { baseUrl: string; apiKey: string; model: string },
-): Promise<string> {
+): Promise<LlmResult> {
   const messages = [
     { role: "system" as const, content: system },
     ...transcript.slice(-8).map((m) => ({
@@ -119,11 +151,26 @@ async function llmReply(
     throw new Error(`llm_failed:${res.status}:${body.slice(0, 200)}`);
   }
   const data = (await res.json()) as {
+    model?: string;
+    usage?: {
+      prompt_tokens?: number;
+      completion_tokens?: number;
+    };
     choices?: { message?: { content?: string } }[];
   };
   const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("llm_empty");
-  return content;
+  const promptTokens =
+    data.usage?.prompt_tokens ??
+    estimateTokens(messages.map((m) => m.content).join("\n"));
+  const completionTokens =
+    data.usage?.completion_tokens ?? estimateTokens(content);
+  return {
+    content,
+    promptTokens,
+    completionTokens,
+    model: data.model || cfg.model,
+  };
 }
 
 export async function runBotSandboxChat(input: {
@@ -139,22 +186,48 @@ export async function runBotSandboxChat(input: {
   const { system, groundedSources } = buildBotSystemPrompt(resort, rates);
   const message = input.message.trim().slice(0, 2000);
   const cfg = llmConfigured();
+  let reply: string;
+  let mode: "llm" | "local" = "local";
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let model = "local-heuristic";
+
   if (cfg) {
     try {
-      const reply = await llmReply(
+      const llm = await llmReply(
         system,
         input.transcript ?? [],
         message,
         cfg,
       );
-      return { reply, groundedSources, mode: "llm" };
+      reply = llm.content;
+      mode = "llm";
+      promptTokens = llm.promptTokens;
+      completionTokens = llm.completionTokens;
+      model = llm.model;
     } catch {
-      // Fall through to local so Admin can still test.
+      reply = localReply(resort, rates, message);
+      promptTokens = estimateTokens(system) + estimateTokens(message);
+      completionTokens = estimateTokens(reply);
+      model = "local-heuristic";
     }
+  } else {
+    reply = localReply(resort, rates, message);
+    promptTokens = estimateTokens(system) + estimateTokens(message);
+    completionTokens = estimateTokens(reply);
   }
-  return {
-    reply: localReply(resort, rates, message),
-    groundedSources,
-    mode: "local",
-  };
+
+  // Sandbox is billable so you can test markup math before Make goes live.
+  const usage = await recordBotUsageEvent({
+    resortId: resort.id,
+    channel: "sandbox",
+    mode,
+    model,
+    promptTokens,
+    completionTokens,
+    markupBps: resort.bot_markup_bps ?? 1000,
+    billable: true,
+  });
+
+  return { reply, groundedSources, mode, usage };
 }

@@ -23,6 +23,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { formatPhp } from "@/lib/money";
+import type { BotUsageSummary } from "@/lib/bot-usage";
 import type { BotKnowledgeFile, Resort } from "@/lib/types";
 import { toast } from "sonner";
 
@@ -31,9 +33,11 @@ type ChatTurn = { role: "user" | "assistant"; content: string };
 export function ResortBotAdmin({
   resort,
   knowledgeFiles,
+  usageSummary,
 }: {
   resort: Resort;
   knowledgeFiles: BotKnowledgeFile[];
+  usageSummary: BotUsageSummary;
 }) {
   const [pending, startTransition] = useTransition();
   const [revealed, setRevealed] = useState<string | null>(null);
@@ -42,6 +46,7 @@ export function ResortBotAdmin({
   const [lastMeta, setLastMeta] = useState<{
     mode: "llm" | "local";
     groundedSources: string[];
+    chargeLabel: string;
   } | null>(null);
 
   const markupPercent = (resort.bot_markup_bps ?? 1000) / 100;
@@ -215,7 +220,7 @@ export function ResortBotAdmin({
             </div>
             {lastMeta ? (
               <p className="type-muted text-xs">
-                Mode: {lastMeta.mode} · Sources:{" "}
+                Mode: {lastMeta.mode} · {lastMeta.chargeLabel} · Sources:{" "}
                 {lastMeta.groundedSources.join(", ") || "none"}
               </p>
             ) : null}
@@ -251,6 +256,7 @@ export function ResortBotAdmin({
                   setLastMeta({
                     mode: result.mode,
                     groundedSources: result.groundedSources,
+                    chargeLabel: `${formatPhp(result.usage.client_charge_centavos)} billed (${result.usage.prompt_tokens}+${result.usage.completion_tokens} tok)`,
                   });
                   setChat((prev) => [
                     ...prev,
@@ -392,13 +398,13 @@ export function ResortBotAdmin({
         </Card>
       </TabsContent>
 
-      <TabsContent value="usage" className="mt-4">
+      <TabsContent value="usage" className="mt-4 flex flex-col gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="text-base capitalize">Usage Markup</CardTitle>
             <CardDescription>
-              Platform LLM credits are pooled. Clients are billed with a markup.
-              Metering ledger is not live yet — this stores the rate only.
+              One pooled cloud model for all resorts. Each sandbox or live turn
+              writes a usage event; client charge = provider cost + markup.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -411,8 +417,92 @@ export function ResortBotAdmin({
             />
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base capitalize">Usage Ledger</CardTitle>
+            <CardDescription>
+              Totals refresh after save/navigation. Send Sandbox messages to
+              test billing math.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <UsageStat label="Events" value={String(usageSummary.events)} />
+              <UsageStat
+                label="Tokens"
+                value={`${usageSummary.prompt_tokens + usageSummary.completion_tokens}`}
+                detail={`${usageSummary.prompt_tokens} in · ${usageSummary.completion_tokens} out`}
+              />
+              <UsageStat
+                label="Provider Cost"
+                value={formatPhp(usageSummary.provider_cost_centavos)}
+              />
+              <UsageStat
+                label="Client Charge"
+                value={formatPhp(usageSummary.client_charge_centavos)}
+                detail={`Markup ${markupPercent}%`}
+              />
+            </div>
+            {usageSummary.recent.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No events yet. Open Sandbox, send a message, then reload this
+                page.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/50 rounded-lg border text-sm">
+                {usageSummary.recent.map((event) => (
+                  <li
+                    key={event.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+                  >
+                    <div>
+                      <p className="font-medium capitalize">
+                        {event.channel} · {event.mode}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {event.prompt_tokens}+{event.completion_tokens} tok ·{" "}
+                        {event.model || "—"} ·{" "}
+                        {String(event.created_at).slice(0, 19).replace("T", " ")}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-medium">
+                        {formatPhp(event.client_charge_centavos)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        cost {formatPhp(event.provider_cost_centavos)} +{" "}
+                        {(event.markup_bps / 100).toFixed(1)}%
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </TabsContent>
     </Tabs>
+  );
+}
+
+function UsageStat({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+}) {
+  return (
+    <div className="rounded-lg border bg-muted/20 px-4 py-3">
+      <p className="text-[0.7rem] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 font-heading text-2xl text-accent-foreground">{value}</p>
+      {detail ? <p className="type-muted mt-1 text-xs">{detail}</p> : null}
+    </div>
   );
 }
 

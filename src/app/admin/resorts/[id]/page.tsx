@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AdminNav } from "@/components/admin-nav";
 import { ResortBotAdmin } from "@/components/resort-bot-admin";
 import { listBotKnowledgeFiles } from "@/lib/bot-knowledge";
+import { getBotUsageSummary } from "@/lib/bot-usage";
 import { getResortById } from "@/lib/resorts";
 
 export default async function AdminResortDetailPage({
@@ -16,7 +17,10 @@ export default async function AdminResortDetailPage({
   const { id } = await params;
   const resort = await getResortById(id);
   if (!resort) notFound();
-  const knowledgeFiles = await listBotKnowledgeFiles(resort.id);
+  const [knowledgeFiles, usageSummary] = await Promise.all([
+    listBotKnowledgeFiles(resort.id),
+    getBotUsageSummary(resort.id),
+  ]);
 
   return (
     <>
@@ -27,7 +31,11 @@ export default async function AdminResortDetailPage({
           <h1 className="type-title mt-2">{resort.name}</h1>
           <p className="type-muted mt-2">{resort.location_label}</p>
         </div>
-        <ResortBotAdmin resort={resort} knowledgeFiles={knowledgeFiles} />
+        <ResortBotAdmin
+          resort={resort}
+          knowledgeFiles={knowledgeFiles}
+          usageSummary={usageSummary}
+        />
       </main>
     </>
   );

@@ -16,21 +16,63 @@ Live guest messages still go **Facebook Page → Make → Umaykan APIs**. This s
 
 `GET /api/resorts/{slug}/bot-profile` (Bearer bot API key) now includes `bot_faq`, `bot_scope_notes`, `terms_and_conditions`, `payment_instructions`, and `guardrails`.
 
-## Optional LLM
+## Gemini API key (Google docs)
 
-Set in `.env.local`:
+Source: [Using Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key) and [OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai).
+
+### 1. Create the key
+
+1. Open [Google AI Studio → API keys](https://aistudio.google.com/app/apikey).
+2. Sign in → **Create API key** (or copy an existing one).
+3. Copy the key once. Treat it like a password.
+
+### 2. Put it in `.env.local` (this project)
+
+Edit **`.env.local`** in the project root (gitignored). Do **not** put the key in Admin UI or git.
+
+**Option A — Umaykan names (already wired):**
 
 ```bash
-UMAYKAN_LLM_BASE_URL=https://api.openai.com/v1
-UMAYKAN_LLM_API_KEY=…
-UMAYKAN_LLM_MODEL=gpt-4o-mini
+UMAYKAN_LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+UMAYKAN_LLM_API_KEY=paste-your-gemini-key-here
+UMAYKAN_LLM_MODEL=gemini-2.5-flash
 ```
 
-Any OpenAI-compatible `/chat/completions` host works. If unset (or the call fails), the sandbox uses a local heuristic so you can still test.
+**Option B — Google’s env name:**
 
-## Markup
+```bash
+GEMINI_API_KEY=paste-your-gemini-key-here
+```
 
-**Usage** stores a client markup percent (`bot_markup_bps`). Platform API credits are pooled; metering ledger is not built yet.
+(`GOOGLE_API_KEY` also works; if both Google names are set, `GOOGLE_API_KEY` wins per Google’s docs.)
+
+Sandbox calls Gemini’s **OpenAI-compatible** endpoint:
+
+`POST …/v1beta/openai/chat/completions` with `Authorization: Bearer <key>`.
+
+Native Gemini REST uses header `x-goog-api-key` instead; we use the OpenAI-compat path so the existing client stays simple.
+
+### 3. Restart
+
+Restart `npm run dev` after changing `.env.local`.
+
+If the key is missing or the call fails, sandbox falls back to the local heuristic and still writes usage events.
+
+| Env var | What it is |
+| --- | --- |
+| `UMAYKAN_LLM_API_KEY` / `GEMINI_API_KEY` / `GOOGLE_API_KEY` | Gemini **API key** from AI Studio |
+| `UMAYKAN_LLM_MODEL` | Model id (default `gemini-2.5-flash` on Gemini host) |
+| `UMAYKAN_LLM_BASE_URL` | Host before `/chat/completions` (Gemini OpenAI-compat URL above) |
+
+Never commit keys. If a key leaked, create a new one in AI Studio, update `.env.local`, then disable the old key.
+
+## Usage events + markup
+
+Each Sandbox send inserts a `bot_usage_events` row for that resort:
+
+`client_charge = provider_cost × (1 + markup_bps/10000)`
+
+Open **Usage** on the resort page for totals and the last 10 events. Reload after chatting to refresh server totals.
 
 ## Later: native Messenger
 

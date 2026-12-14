@@ -11,6 +11,9 @@ describe("runBotSandboxChat local mode", () => {
     });
     expect(rate.mode).toBe("local");
     expect(rate.reply.toLowerCase()).toMatch(/rate|₱|peso|publish/);
+    expect(rate.usage.channel).toBe("sandbox");
+    expect(rate.usage.billable).toBe(true);
+    expect(rate.usage.client_charge_centavos).toBeGreaterThanOrEqual(0);
 
     const off = await runBotSandboxChat({
       resortId: DEMO_RESORT_ID,
@@ -18,5 +21,6 @@ describe("runBotSandboxChat local mode", () => {
     });
     expect(off.mode).toBe("local");
     expect(off.reply).toMatch(/booking|rates|dates|deposits|house rules/i);
+    expect(off.usage.id).toBeTruthy();
   }, 20_000);
 });
