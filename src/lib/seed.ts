@@ -7,6 +7,14 @@ import {
 } from "@/lib/default-terms";
 import { ensureSchema } from "@/lib/schema";
 import { generateToken, hashToken } from "@/lib/secrets";
+import {
+  DEFAULT_ABOUT_EXTRA,
+  DEFAULT_HERO_SUPPORT,
+  DEFAULT_SITE_AMENITIES,
+  DEFAULT_SITE_FACTS,
+  siteAmenitiesToJson,
+  siteFactsToJson,
+} from "@/lib/site-content";
 
 export const DEMO_RESORT_ID = "resort_silong";
 export const DEMO_CONFIRMATION_TOKEN = "demo-silong-reyes";
@@ -127,6 +135,7 @@ async function ensureUsersAndSilong(): Promise<void> {
     await ensureDemoBotHashes(DEMO_RESORT_ID);
     await ensurePaymentCopy(DEMO_RESORT_ID);
     await ensureSilongPsgc(DEMO_RESORT_ID);
+    await ensureSiteContent(DEMO_RESORT_ID);
     if (useDemoSeed) {
       await seedBookings();
     }
@@ -168,9 +177,44 @@ async function ensureUsersAndSilong(): Promise<void> {
   await ensureRates(DEMO_RESORT_ID);
   await ensurePaymentCopy(DEMO_RESORT_ID);
   await ensureSilongPsgc(DEMO_RESORT_ID);
+  await ensureSiteContent(DEMO_RESORT_ID);
   if (useDemoSeed) {
     await seedBookings();
   }
+}
+
+async function ensureSiteContent(resortId: string): Promise<void> {
+  await sql(
+    `update resort set
+      hero_support = case
+        when coalesce(hero_support, '') = '' then $2 else hero_support
+      end,
+      about_extra = case
+        when coalesce(about_extra, '') = '' then $3 else about_extra
+      end,
+      site_facts = case
+        when site_facts is null
+          or site_facts = '[]'::jsonb
+          or site_facts::text = '[]'
+        then $4::jsonb
+        else site_facts
+      end,
+      site_amenities = case
+        when site_amenities is null
+          or site_amenities = '[]'::jsonb
+          or site_amenities::text = '[]'
+        then $5::jsonb
+        else site_amenities
+      end
+     where id = $1`,
+    [
+      resortId,
+      DEFAULT_HERO_SUPPORT,
+      DEFAULT_ABOUT_EXTRA,
+      siteFactsToJson(DEFAULT_SITE_FACTS),
+      siteAmenitiesToJson(DEFAULT_SITE_AMENITIES),
+    ],
+  );
 }
 
 async function ensureSilongPsgc(resortId: string): Promise<void> {

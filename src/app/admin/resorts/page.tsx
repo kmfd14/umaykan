@@ -66,12 +66,7 @@ export default async function AdminResortsPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        asChild
-                        size="lg"
-                        variant="outline"
-                        className="h-10 px-4"
-                      >
+                      <Button asChild size="sm" variant="outline">
                         <Link href={`/admin/resorts/${r.id}`}>Open</Link>
                       </Button>
                     </TableCell>

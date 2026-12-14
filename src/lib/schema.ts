@@ -75,6 +75,10 @@ async function applySchema(): Promise<void> {
     `alter table media_assets add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists rate_item_id text`,
     `alter table bookings add column if not exists addon_snapshot text not null default '[]'`,
+    `alter table resort add column if not exists hero_support text not null default ''`,
+    `alter table resort add column if not exists about_extra text not null default ''`,
+    `alter table resort add column if not exists site_facts jsonb not null default '[]'::jsonb`,
+    `alter table resort add column if not exists site_amenities jsonb not null default '[]'::jsonb`,
   ];
 
   for (const statement of statements) {

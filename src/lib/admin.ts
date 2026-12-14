@@ -151,6 +151,81 @@ export async function adminCreateResort(input: {
   return rows[0]!;
 }
 
+export async function adminUpdateResort(
+  resortId: string,
+  input: {
+    ownerUserId: string;
+    name: string;
+    slug: string;
+    tagline: string;
+    description: string;
+    facebook_url: string;
+    contact_phone: string;
+    active: boolean;
+    region_code?: string;
+    region_name?: string;
+    province_code?: string;
+    province_name?: string;
+    city_code?: string;
+    city_name?: string;
+    barangay_code?: string;
+    barangay_name?: string;
+    street_address?: string;
+  },
+): Promise<void> {
+  const slug = assertValidSlug(input.slug);
+  const location_label = formatLocationLabel({
+    street_address: input.street_address,
+    barangay_name: input.barangay_name,
+    city_name: input.city_name,
+    province_name: input.province_name,
+    region_name: input.region_name,
+  });
+  await sql(
+    `update resort set
+      owner_user_id = $2,
+      name = $3,
+      slug = $4,
+      tagline = $5,
+      description = $6,
+      facebook_url = $7,
+      contact_phone = $8,
+      active = $9,
+      location_label = $10,
+      region_code = $11,
+      region_name = $12,
+      province_code = $13,
+      province_name = $14,
+      city_code = $15,
+      city_name = $16,
+      barangay_code = $17,
+      barangay_name = $18,
+      street_address = $19
+     where id = $1`,
+    [
+      resortId,
+      input.ownerUserId,
+      input.name.trim(),
+      slug,
+      input.tagline.trim(),
+      input.description.trim(),
+      input.facebook_url.trim(),
+      input.contact_phone.trim(),
+      input.active,
+      location_label,
+      input.region_code?.trim() ?? "",
+      input.region_name?.trim() ?? "",
+      input.province_code?.trim() ?? "",
+      input.province_name?.trim() ?? "",
+      input.city_code?.trim() ?? "",
+      input.city_name?.trim() ?? "",
+      input.barangay_code?.trim() ?? "",
+      input.barangay_name?.trim() ?? "",
+      input.street_address?.trim() ?? "",
+    ],
+  );
+}
+
 export async function adminUpdateBotProfile(
   resortId: string,
   input: {

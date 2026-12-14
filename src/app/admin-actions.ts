@@ -9,6 +9,7 @@ import {
   adminRotateWebhookSecret,
   adminSetResortActive,
   adminUpdateBotProfile,
+  adminUpdateResort,
 } from "@/lib/admin";
 import { requireRole } from "@/lib/auth";
 import {
@@ -19,6 +20,10 @@ import {
   runBotSandboxChat,
   type SandboxChatMessage,
 } from "@/lib/bot-sandbox";
+import { createMediaAsset, deleteMediaAsset } from "@/lib/media";
+import { createRateItem, deactivateRateItem } from "@/lib/rates";
+import { getResortById, updateResortSiteContent } from "@/lib/resorts";
+import type { SiteAmenity, SiteFact } from "@/lib/types";
 
 async function absoluteLoginUrl(): Promise<string> {
   const h = await headers();
@@ -92,6 +97,178 @@ export async function actionCreateResort(formData: FormData) {
       error: e instanceof Error ? e.message : "Failed",
     };
   }
+}
+
+export async function actionUpdateResort(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  try {
+    await adminUpdateResort(String(formData.get("resortId") ?? ""), {
+      ownerUserId: String(formData.get("ownerUserId") ?? ""),
+      name: String(formData.get("name") ?? ""),
+      slug: String(formData.get("slug") ?? ""),
+      tagline: String(formData.get("tagline") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      facebook_url: String(formData.get("facebook_url") ?? ""),
+      contact_phone: String(formData.get("contact_phone") ?? ""),
+      active: String(formData.get("active") ?? "1") === "1",
+      region_code: String(formData.get("region_code") ?? ""),
+      region_name: String(formData.get("region_name") ?? ""),
+      province_code: String(formData.get("province_code") ?? ""),
+      province_name: String(formData.get("province_name") ?? ""),
+      city_code: String(formData.get("city_code") ?? ""),
+      city_name: String(formData.get("city_name") ?? ""),
+      barangay_code: String(formData.get("barangay_code") ?? ""),
+      barangay_name: String(formData.get("barangay_name") ?? ""),
+      street_address: String(formData.get("street_address") ?? ""),
+    });
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionAdminUpdateSiteContent(input: {
+  resortId: string;
+  tagline: string;
+  description: string;
+  hero_support: string;
+  about_extra: string;
+  site_facts: SiteFact[];
+  site_amenities: SiteAmenity[];
+}) {
+  await requireRole(["platform_admin"]);
+  try {
+    const resort = await getResortById(input.resortId);
+    if (!resort) return { ok: false as const, error: "Resort not found" };
+    await updateResortSiteContent(input.resortId, input);
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionAdminCreateRate(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const resortId = String(formData.get("resortId") ?? "");
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  try {
+    const kindRaw = String(formData.get("kind") ?? "stay");
+    const kind = kindRaw === "addon" ? "addon" : "stay";
+    const unitRaw = String(formData.get("unitType") ?? "villa");
+    const unitType =
+      unitRaw === "room" || unitRaw === "other" || unitRaw === "villa"
+        ? unitRaw
+        : "villa";
+    const weekdayPesos = Number(formData.get("weekdayPesos") ?? 0);
+    await createRateItem({
+      resortId,
+      name: String(formData.get("name") ?? ""),
+      description: String(formData.get("description") ?? ""),
+      capacity: Number(formData.get("capacity") ?? 1),
+      areaSqm: kind === "addon" ? 0 : Number(formData.get("areaSqm") ?? 0),
+      unitsCount: kind === "addon" ? 1 : Number(formData.get("unitsCount") ?? 1),
+      extraPaxMax:
+        kind === "addon" ? 0 : Number(formData.get("extraPaxMax") ?? 0),
+      extraPaxFeePesos:
+        kind === "addon" ? 0 : Number(formData.get("extraPaxFeePesos") ?? 0),
+      extraBedAddonId:
+        kind === "addon"
+          ? null
+          : String(formData.get("extraBedAddonId") ?? "").trim() || null,
+      weekdayPesos,
+      weekendPesos:
+        kind === "addon"
+          ? weekdayPesos
+          : Number(formData.get("weekendPesos") ?? 0),
+      kind,
+      unitType: kind === "addon" ? "" : unitType,
+    });
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
+}
+
+export async function actionAdminDeactivateRate(
+  rateId: string,
+  resortId: string,
+) {
+  await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  await deactivateRateItem(rateId, resortId);
+  refresh();
+  return { ok: true as const };
+}
+
+export async function actionAdminUploadMedia(formData: FormData) {
+  await requireRole(["platform_admin"]);
+  const resortId = String(formData.get("resortId") ?? "");
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false as const, error: "Choose an image file" };
+  }
+  const section = String(formData.get("section") ?? "facility");
+  if (
+    !["hero", "room", "facility", "other", "bir_seal", "payment_qr"].includes(
+      section,
+    )
+  ) {
+    return { ok: false as const, error: "Invalid section" };
+  }
+  try {
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    const rateItemRaw = String(formData.get("rateItemId") ?? "").trim();
+    await createMediaAsset({
+      resortId,
+      section: section as
+        | "hero"
+        | "room"
+        | "facility"
+        | "other"
+        | "bir_seal"
+        | "payment_qr",
+      title: String(formData.get("title") ?? ""),
+      caption: String(formData.get("caption") ?? ""),
+      contentType: file.type || "image/jpeg",
+      bytes: buffer,
+      rateItemId: rateItemRaw || null,
+    });
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Upload failed",
+    };
+  }
+}
+
+export async function actionAdminDeleteMedia(
+  mediaId: string,
+  resortId: string,
+) {
+  await requireRole(["platform_admin"]);
+  const resort = await getResortById(resortId);
+  if (!resort) return { ok: false as const, error: "Resort not found" };
+  await deleteMediaAsset(mediaId, resortId);
+  refresh();
+  return { ok: true as const };
 }
 
 export async function actionUpdateBotProfile(formData: FormData) {

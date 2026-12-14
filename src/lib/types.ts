@@ -11,11 +11,25 @@ export type User = {
   created_at: string;
 };
 
+export type SiteFact = {
+  label: string;
+  detail: string;
+};
+
+export type SiteAmenity = {
+  title: string;
+  body: string;
+};
+
 export type Resort = {
   id: string;
   name: string;
   tagline: string;
   description: string;
+  hero_support: string;
+  about_extra: string;
+  site_facts: SiteFact[];
+  site_amenities: SiteAmenity[];
   location_label: string;
   region_code: string;
   region_name: string;

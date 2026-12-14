@@ -25,25 +25,6 @@ import { isReservedSlug } from "@/lib/slugs";
 import { stayFactLines } from "@/lib/stay-details";
 import { formatPhp } from "@/lib/money";
 
-const DUMMY_AMENITIES = [
-  {
-    title: "Private pool",
-    body: "Salt-friendly lounge chairs, shallow step for kids, night lights for tropa photos.",
-  },
-  {
-    title: "Grill-ready yard",
-    body: "Charcoal grill, outdoor sink, and a long table that seats the whole barkada.",
-  },
-  {
-    title: "Whole house",
-    body: "No shared lobby. Bedrooms, kitchen, and living room are yours for the stay.",
-  },
-  {
-    title: "Quiet cul-de-sac",
-    body: "Easy Grab drop-off, parking for two cars, walkable sari-sari for ice.",
-  },
-];
-
 export async function generateMetadata({
   params,
 }: {
@@ -117,10 +98,11 @@ export default async function ResortPublicPage({
             <p className="mt-4 max-w-xl font-heading text-2xl leading-snug text-secondary">
               {resort.tagline}
             </p>
-            <p className="mt-4 max-w-lg text-base text-white/90">
-              A whole-house staycation made for barkada weekends: private
-              water, long meals, and no hotel lobby energy.
-            </p>
+            {resort.hero_support ? (
+              <p className="mt-4 max-w-lg text-base text-white/90">
+                {resort.hero_support}
+              </p>
+            ) : null}
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" variant="secondary">
                 <Link href={`/${resort.slug}/book`}>Book this house</Link>
@@ -145,73 +127,82 @@ export default async function ResortPublicPage({
           <Reveal variant="left">
             <p className="type-eyebrow text-primary">The stay</p>
             <h2 className="type-title mt-3">About this stay</h2>
-            <p className="type-body mt-4 text-muted-foreground text-lg">
-              {resort.description}
-            </p>
-            <p className="type-body mt-4 text-muted-foreground">
-              Mornings start slow by the pool, afternoons are for inihaw, nights
-              stay cool under the acacia. House rules and inclusions are
-              confirmed in Facebook chat before deposit.
-            </p>
+            {resort.description ? (
+              <p className="type-body mt-4 text-muted-foreground text-lg">
+                {resort.description}
+              </p>
+            ) : null}
+            {resort.about_extra ? (
+              <p className="type-body mt-4 text-muted-foreground">
+                {resort.about_extra}
+              </p>
+            ) : null}
           </Reveal>
-          <Reveal variant="right" delayMs={80}>
-            <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
-              <p className="type-label">Good to know</p>
-              <dl className="mt-4 divide-y divide-border/60">
-                {[
-                  { label: "Guests", detail: "Up to 12, whole villa only" },
-                  { label: "Check-in", detail: "2:00 PM" },
-                  { label: "Check-out", detail: "12:00 NN (Manila)" },
-                  { label: "Deposit", detail: "GCash or bank transfer" },
-                  { label: "Balance", detail: "Due on arrival" },
-                  { label: "Quiet hours", detail: "After 10 PM for neighbors" },
-                ].map((row) => (
+          {resort.site_facts.length > 0 || birSeal ? (
+            <Reveal variant="right" delayMs={80}>
+              <div className="rounded-2xl bg-card p-6 ring-1 ring-border/70">
+                {resort.site_facts.length > 0 ? (
+                  <>
+                    <p className="type-label">Good to know</p>
+                    <dl className="mt-4 divide-y divide-border/60">
+                      {resort.site_facts.map((row) => (
+                        <div
+                          key={`${row.label}-${row.detail}`}
+                          className="grid grid-cols-[7.5rem_1fr] gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8.5rem_1fr]"
+                        >
+                          <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                            {row.label}
+                          </dt>
+                          <dd className="text-sm leading-snug text-foreground">
+                            {row.detail}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                ) : null}
+                {birSeal ? (
                   <div
-                    key={row.label}
-                    className="grid grid-cols-[7.5rem_1fr] gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8.5rem_1fr]"
+                    className={
+                      resort.site_facts.length > 0
+                        ? "mt-6 border-t border-border/60 pt-5"
+                        : undefined
+                    }
                   >
-                    <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {row.label}
-                    </dt>
-                    <dd className="text-sm leading-snug text-foreground">
-                      {row.detail}
-                    </dd>
+                    <p className="type-label">Registered business</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/api/media/${birSeal.id}`}
+                      alt="BIR badge of seal"
+                      className="mt-3 max-h-28 w-auto object-contain"
+                    />
                   </div>
-                ))}
-              </dl>
-              {birSeal ? (
-                <div className="mt-6 border-t border-border/60 pt-5">
-                  <p className="type-label">Registered business</p>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/media/${birSeal.id}`}
-                    alt="BIR badge of seal"
-                    className="mt-3 max-h-28 w-auto object-contain"
-                  />
-                </div>
-              ) : null}
-            </div>
-          </Reveal>
+                ) : null}
+              </div>
+            </Reveal>
+          ) : null}
         </div>
       </section>
 
-      <section className="px-6 py-16">
-        <div className="mx-auto max-w-5xl">
-          <Reveal>
-            <h2 className="type-title">Inside & around</h2>
-          </Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
-            {DUMMY_AMENITIES.map((item, i) => (
-              <Reveal key={item.title} delayMs={i * 70} variant="scale">
-                <div className="rounded-2xl bg-card p-5 ring-1 ring-border/60">
-                  <h3 className="font-heading text-xl">{item.title}</h3>
-                  <p className="type-muted mt-2">{item.body}</p>
-                </div>
-              </Reveal>
-            ))}
+      {resort.site_amenities.length > 0 ? (
+        <section className="px-6 py-16">
+          <div className="mx-auto max-w-5xl">
+            <Reveal>
+              <h2 className="type-title">Inside & around</h2>
+            </Reveal>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2">
+              {resort.site_amenities.map((item, i) => (
+                <Reveal key={item.title} delayMs={i * 70} variant="scale">
+                  <div className="rounded-2xl bg-card p-5 ring-1 ring-border/60">
+                    <h3 className="font-heading text-xl">{item.title}</h3>
+                    <p className="type-muted mt-2">{item.body}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {gallery.length > 0 ? (
         <section className="landing-band px-6 py-16">

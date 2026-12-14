@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  actionDeleteMedia,
-  actionUploadMedia,
+  actionDeleteMedia as ownerDeleteMedia,
+  actionUploadMedia as ownerUploadMedia,
 } from "@/app/owner-console-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,13 +29,25 @@ const PLACES = [
 
 const MAX_FILES = 12;
 
+type ActionResult = { ok: true } | { ok: false; error: string };
+
 export function OwnerMediaPanel({
   assets,
   stays,
+  resortId,
+  onUpload,
+  onDelete,
 }: {
   assets: MediaAsset[];
   stays: RateItem[];
+  resortId?: string;
+  onUpload?: (formData: FormData) => Promise<ActionResult>;
+  onDelete?: (mediaId: string) => Promise<ActionResult>;
 }) {
+  const uploadMedia = onUpload ?? ownerUploadMedia;
+  const deleteMedia =
+    onDelete ?? (async (mediaId: string) => ownerDeleteMedia(mediaId));
+
   const [section, setSection] = useState<string>("room");
   const [stayId, setStayId] = useState<string>(stays[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
@@ -95,7 +107,8 @@ export function OwnerMediaPanel({
         );
         data.set("caption", caption);
         if (linkStay) data.set("rateItemId", linkStay);
-        const result = await actionUploadMedia(data);
+        if (resortId) data.set("resortId", resortId);
+        const result = await uploadMedia(data);
         if (!result.ok) {
           toast.error(result.error || `Could not upload ${file.name}`);
           setProgress(null);
@@ -223,6 +236,7 @@ export function OwnerMediaPanel({
               subtitle={`${list.length} photo${list.length === 1 ? "" : "s"}`}
               assets={list}
               pending={pending}
+              onDelete={deleteMedia}
             />
           );
         })}
@@ -231,6 +245,7 @@ export function OwnerMediaPanel({
           subtitle="Cover and shared shots not linked to a stay"
           assets={grouped.shared}
           pending={pending}
+          onDelete={deleteMedia}
         />
       </div>
     </div>
@@ -242,11 +257,13 @@ function StayPhotoGroup({
   subtitle,
   assets,
   pending,
+  onDelete,
 }: {
   title: string;
   subtitle: string;
   assets: MediaAsset[];
   pending: boolean;
+  onDelete: (mediaId: string) => Promise<ActionResult>;
 }) {
   return (
     <section className="rounded-2xl border border-border/60 bg-card/80 p-4">
@@ -290,7 +307,7 @@ function StayPhotoGroup({
                   disabled={pending}
                   onClick={() => {
                     void (async () => {
-                      const result = await actionDeleteMedia(asset.id);
+                      const result = await onDelete(asset.id);
                       if (!result.ok) toast.error(result.error);
                       else toast.success("Removed");
                     })();

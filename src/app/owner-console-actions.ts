@@ -7,7 +7,9 @@ import { createRateItem, deactivateRateItem } from "@/lib/rates";
 import {
   getResortForOwner,
   updateResortPaymentProfile,
+  updateResortSiteContent,
 } from "@/lib/resorts";
+import type { SiteAmenity, SiteFact } from "@/lib/types";
 
 export async function actionCreateRate(formData: FormData) {
   const user = await requireRole(["owner"]);
@@ -132,6 +134,29 @@ export async function actionSavePaymentProfile(formData: FormData) {
   });
   refresh();
   return { ok: true as const };
+}
+
+export async function actionOwnerUpdateSiteContent(input: {
+  tagline: string;
+  description: string;
+  hero_support: string;
+  about_extra: string;
+  site_facts: SiteFact[];
+  site_amenities: SiteAmenity[];
+}) {
+  const user = await requireRole(["owner"]);
+  const resort = await getResortForOwner(user.id);
+  if (!resort) return { ok: false as const, error: "No resort" };
+  try {
+    await updateResortSiteContent(resort.id, input);
+    refresh();
+    return { ok: true as const };
+  } catch (e) {
+    return {
+      ok: false as const,
+      error: e instanceof Error ? e.message : "Failed",
+    };
+  }
 }
 
 export async function actionDeleteMedia(mediaId: string) {

@@ -1,6 +1,12 @@
 import { sql } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
-import type { Resort } from "@/lib/types";
+import {
+  parseSiteAmenities,
+  parseSiteFacts,
+  siteAmenitiesToJson,
+  siteFactsToJson,
+} from "@/lib/site-content";
+import type { Resort, SiteAmenity, SiteFact } from "@/lib/types";
 
 function normalizeResort(row: Resort): Resort {
   return {
@@ -26,6 +32,10 @@ function normalizeResort(row: Resort): Resort {
     barangay_code: row.barangay_code ?? "",
     barangay_name: row.barangay_name ?? "",
     street_address: row.street_address ?? "",
+    hero_support: row.hero_support ?? "",
+    about_extra: row.about_extra ?? "",
+    site_facts: parseSiteFacts(row.site_facts),
+    site_amenities: parseSiteAmenities(row.site_amenities),
   };
 }
 
@@ -42,6 +52,38 @@ export async function updateResortPaymentProfile(
       resortId,
       input.terms_and_conditions.trim(),
       input.payment_instructions.trim(),
+    ],
+  );
+}
+
+export async function updateResortSiteContent(
+  resortId: string,
+  input: {
+    tagline: string;
+    description: string;
+    hero_support: string;
+    about_extra: string;
+    site_facts: SiteFact[];
+    site_amenities: SiteAmenity[];
+  },
+): Promise<void> {
+  await sql(
+    `update resort set
+      tagline = $2,
+      description = $3,
+      hero_support = $4,
+      about_extra = $5,
+      site_facts = $6::jsonb,
+      site_amenities = $7::jsonb
+     where id = $1`,
+    [
+      resortId,
+      input.tagline.trim(),
+      input.description.trim(),
+      input.hero_support.trim(),
+      input.about_extra.trim(),
+      siteFactsToJson(input.site_facts),
+      siteAmenitiesToJson(input.site_amenities),
     ],
   );
 }

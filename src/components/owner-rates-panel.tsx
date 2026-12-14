@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import {
-  actionCreateRate,
-  actionDeactivateRate,
+  actionCreateRate as ownerCreateRate,
+  actionDeactivateRate as ownerDeactivateRate,
 } from "@/app/owner-console-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,13 +36,30 @@ import { unitTypeLabel } from "@/lib/rate-labels";
 import type { RateItem, RateKind, RateUnitType } from "@/lib/types";
 import { toast } from "sonner";
 
-export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
+type ActionResult = { ok: true } | { ok: false; error: string };
+
+export function OwnerRatesPanel({
+  rates,
+  resortId,
+  onCreate,
+  onDeactivate,
+}: {
+  rates: RateItem[];
+  resortId?: string;
+  onCreate?: (formData: FormData) => Promise<ActionResult>;
+  onDeactivate?: (rateId: string) => Promise<ActionResult>;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [kind, setKind] = useState<RateKind>("stay");
   const [unitType, setUnitType] = useState<RateUnitType>("villa");
   const [extraPaxMax, setExtraPaxMax] = useState(0);
   const [extraBedAddonId, setExtraBedAddonId] = useState("");
+
+  const createRate = onCreate ?? ownerCreateRate;
+  const deactivateRate =
+    onDeactivate ??
+    (async (rateId: string) => ownerDeactivateRate(rateId));
 
   const stays = rates.filter((r) => r.kind !== "addon");
   const addons = rates.filter((r) => r.kind === "addon");
@@ -68,7 +85,8 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
               }
               setError(null);
               startTransition(async () => {
-                const result = await actionCreateRate(fd);
+                if (resortId) fd.set("resortId", resortId);
+                const result = await createRate(fd);
                 if (!result.ok) {
                   setError(result.error);
                   return;
@@ -303,7 +321,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
         pending={pending}
         onDeactivate={(id) => {
           startTransition(async () => {
-            await actionDeactivateRate(id);
+            await deactivateRate(id);
             toast.success("Stay turned off");
           });
         }}
@@ -317,7 +335,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
         addon
         onDeactivate={(id) => {
           startTransition(async () => {
-            await actionDeactivateRate(id);
+            await deactivateRate(id);
             toast.success("Add-on turned off");
           });
         }}
