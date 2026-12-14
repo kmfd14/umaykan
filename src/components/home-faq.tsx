@@ -17,7 +17,7 @@ const FAQS = [
   {
     question: "Who is this for?",
     answer:
-      "Philippine home resort and private-pool owners (for now) who already sell stays on Facebook and need ops for boards, deposits, pricelists, and guest confirmation.",
+      "Philippine home resort and private-pool owners (for now) who already sell stays on Facebook and need ops for boards, deposits, rates, and guest confirmation.",
   },
   {
     question: "Can I use the platform when I am just starting?",

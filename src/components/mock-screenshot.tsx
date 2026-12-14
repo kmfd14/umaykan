@@ -138,7 +138,7 @@ export function MockRatesPreview() {
   return (
     <MockScreenshot
       title="umaykan.ai/owner/rates"
-      caption="Live pricelist your Facebook bot reads in Make."
+      caption="Live rates your Facebook bot reads in Make."
     >
       <div className="space-y-2 text-xs">
         <div className="rounded-xl bg-muted/50 px-3 py-3">

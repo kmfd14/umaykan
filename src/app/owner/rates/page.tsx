@@ -19,7 +19,7 @@ export default async function OwnerRatesPage() {
       <OwnerNav current="/owner/rates" resortName={resort?.name} />
       <main className="landing-band mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
         <Reveal>
-          <h1 className="type-title">Pricelist</h1>
+          <h1 className="type-title">Rates</h1>
           <p className="type-muted mt-2">
             Rooms, villas, and add-ons guests can book at{" "}
             {resort?.name ?? "your place"}.

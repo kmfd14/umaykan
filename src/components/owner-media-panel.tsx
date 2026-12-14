@@ -208,7 +208,7 @@ export function OwnerMediaPanel({
         </Button>
         {stays.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Add a room or villa on Pricelist first if you want stay carousels.
+            Add a room or villa on Rates first if you want stay carousels.
           </p>
         ) : null}
       </form>

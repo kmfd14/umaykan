@@ -122,7 +122,7 @@ export default async function HomePage() {
               },
               {
                 title: "Owner console",
-                body: "Dashboard, sticky board, accounting, pricelist, photos, payment QR, and deposit confirmation so ops stay in one place.",
+                body: "Dashboard, sticky board, accounting, rates, photos, payment QR, and deposit confirmation so ops stay in one place.",
               },
               {
                 title: "AI assistant",
