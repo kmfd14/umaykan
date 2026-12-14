@@ -38,3 +38,25 @@ export function nightsBetween(checkIn: string, checkOut: string): number {
 function parseManilaDate(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00+08:00`);
 }
+
+/** Today's calendar date in Asia/Manila as YYYY-MM-DD. */
+export function manilaTodayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/** Add whole days to a YYYY-MM-DD calendar date (Manila). */
+export function addDaysIso(isoDate: string, days: number): string {
+  const base = parseManilaDate(isoDate);
+  base.setTime(base.getTime() + days * 86_400_000);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(base);
+}

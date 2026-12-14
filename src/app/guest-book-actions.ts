@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createGuestHold } from "@/lib/bookings";
+import { manilaTodayIso } from "@/lib/dates";
 import { centavosToPesos } from "@/lib/money";
 import {
   getRateItem,
@@ -50,6 +51,19 @@ export async function actionCreateGuestHold(formData: FormData) {
 
   const checkIn = String(formData.get("check_in") ?? "");
   const checkOut = String(formData.get("check_out") ?? "");
+  const today = manilaTodayIso();
+  if (!checkIn || checkIn < today) {
+    return {
+      ok: false as const,
+      error: "Check-in cannot be a past date",
+    };
+  }
+  if (!checkOut || checkOut <= checkIn) {
+    return {
+      ok: false as const,
+      error: "Check-out must be after check-in",
+    };
+  }
   const nights = nightsBetween(checkIn, checkOut);
   if (nights < 1) {
     return { ok: false as const, error: "Check-out must be after check-in" };

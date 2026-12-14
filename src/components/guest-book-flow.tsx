@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
+import { addDaysIso, manilaTodayIso } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
 import { unitTypeLabel } from "@/lib/rate-labels";
 import { stayFactLines } from "@/lib/stay-details";
@@ -47,8 +48,26 @@ export function GuestBookFlow({
     check_out: "",
     guests_count: "4",
   });
+  const todayIso = useMemo(() => manilaTodayIso(), []);
+  const checkOutMin = form.check_in
+    ? addDaysIso(form.check_in, 1)
+    : addDaysIso(todayIso, 1);
 
   const stay = stays.find((s) => s.id === stayId) ?? null;
+
+  const dateError = useMemo(() => {
+    if (!form.check_in && !form.check_out) return null;
+    if (form.check_in && form.check_in < todayIso) {
+      return "Check-in cannot be a past date.";
+    }
+    if (form.check_out && form.check_out < todayIso) {
+      return "Check-out cannot be a past date.";
+    }
+    if (form.check_in && form.check_out && form.check_out <= form.check_in) {
+      return "Check-out must be after check-in.";
+    }
+    return null;
+  }, [form.check_in, form.check_out, todayIso]);
 
   useEffect(() => {
     if (stay) {
@@ -312,11 +331,26 @@ export function GuestBookFlow({
                   <Input
                     id="check_in"
                     type="date"
+                    min={todayIso}
                     value={form.check_in}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, check_in: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      const check_in = e.target.value;
+                      setForm((f) => {
+                        const next = { ...f, check_in };
+                        if (
+                          check_in &&
+                          f.check_out &&
+                          f.check_out <= check_in
+                        ) {
+                          next.check_out = addDaysIso(check_in, 1);
+                        }
+                        return next;
+                      });
+                    }}
                     required
+                    aria-invalid={Boolean(
+                      form.check_in && form.check_in < todayIso,
+                    )}
                   />
                 </div>
                 <div className="grid gap-2">
@@ -324,14 +358,25 @@ export function GuestBookFlow({
                   <Input
                     id="check_out"
                     type="date"
+                    min={checkOutMin}
                     value={form.check_out}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, check_out: e.target.value }))
                     }
                     required
+                    aria-invalid={Boolean(
+                      form.check_out &&
+                        ((form.check_in && form.check_out <= form.check_in) ||
+                          form.check_out < todayIso),
+                    )}
                   />
                 </div>
               </div>
+              {dateError ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {dateError}
+                </p>
+              ) : null}
               <div className="grid gap-2">
                 <Label htmlFor="guests_count">Guests</Label>
                 <Input
@@ -382,8 +427,14 @@ export function GuestBookFlow({
 
               <Button
                 type="button"
-                disabled={!form.guest_name || !quote || !stay}
+                disabled={
+                  !form.guest_name || !quote || !stay || Boolean(dateError)
+                }
                 onClick={() => {
+                  if (dateError) {
+                    toast.error(dateError);
+                    return;
+                  }
                   setSignature((s) => s || form.guest_name);
                   setStep("terms");
                 }}
