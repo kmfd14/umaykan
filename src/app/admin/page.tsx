@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getAdminPlatformOverview } from "@/lib/admin";
 import { getIntegrationStatus } from "@/lib/integrations";
-import { formatPhp } from "@/lib/money";
 
 export default async function AdminHomePage() {
   await connection();
@@ -23,7 +22,7 @@ export default async function AdminHomePage() {
           <h1 className="type-title">Control Plane</h1>
         </Reveal>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Stat
             label="Owners"
             value={String(overview.ownersTotal)}
@@ -46,84 +45,43 @@ export default async function AdminHomePage() {
             href="/admin/resorts"
             action="Manage resorts"
           />
-          <Stat
-            label="Open bookings"
-            value={String(overview.bookingsOpen)}
-            detail={
-              overview.bookingsTotal === 0
-                ? "No bookings on the platform"
-                : `${overview.bookingsTotal} total`
-            }
-          />
-          <Stat
-            label="Open balances"
-            value={formatPhp(overview.openBalanceCentavos)}
-            detail={
-              overview.openBalanceCentavos === 0
-                ? "Nothing outstanding"
-                : "Across reserved and in-house stays"
-            }
-          />
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border bg-card">
-            <div className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
-              <h2 className="font-heading text-xl tracking-tight capitalize">
-                Booking Pipeline
-              </h2>
-            </div>
-            <ul className="divide-y divide-border/50">
-              {overview.bookingsByStatus.map((row) => (
-                <li
-                  key={row.status}
-                  className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
-                >
-                  <span className="capitalize text-foreground">{row.label}</span>
-                  <span className="font-medium tabular-nums text-accent-foreground">
-                    {row.count}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="rounded-xl border bg-card">
-            <div className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
-              <h2 className="font-heading text-xl tracking-tight capitalize">
-                Integrations
-              </h2>
-            </div>
-            <ul className="divide-y divide-border/50 text-sm">
-              <li className="flex items-center justify-between gap-3 px-5 py-3">
-                <span>Database</span>
-                <Badge variant="secondary" className="capitalize">
-                  {integrations.database}
-                </Badge>
-              </li>
-              <li className="flex items-center justify-between gap-3 px-5 py-3">
-                <span>Owner invite email</span>
-                <Badge
-                  variant={
-                    integrations.resendConfigured ? "secondary" : "outline"
-                  }
-                >
-                  {integrations.resendConfigured ? "Resend ready" : "Not set"}
-                </Badge>
-              </li>
-              <li className="flex items-center justify-between gap-3 px-5 py-3">
-                <span>Bootstrap admin env</span>
-                <Badge
-                  variant={
-                    integrations.bootstrapConfigured ? "secondary" : "outline"
-                  }
-                >
-                  {integrations.bootstrapConfigured ? "Configured" : "Optional"}
-                </Badge>
-              </li>
-            </ul>
-          </section>
-        </div>
+        <section className="rounded-xl border bg-card">
+          <div className="flex items-end justify-between gap-3 border-b border-border/60 px-5 py-4">
+            <h2 className="font-heading text-xl tracking-tight capitalize">
+              Integrations
+            </h2>
+          </div>
+          <ul className="divide-y divide-border/50 text-sm">
+            <li className="flex items-center justify-between gap-3 px-5 py-3">
+              <span>Database</span>
+              <Badge variant="secondary" className="capitalize">
+                {integrations.database}
+              </Badge>
+            </li>
+            <li className="flex items-center justify-between gap-3 px-5 py-3">
+              <span>Owner invite email</span>
+              <Badge
+                variant={
+                  integrations.resendConfigured ? "secondary" : "outline"
+                }
+              >
+                {integrations.resendConfigured ? "Resend ready" : "Not set"}
+              </Badge>
+            </li>
+            <li className="flex items-center justify-between gap-3 px-5 py-3">
+              <span>Bootstrap admin env</span>
+              <Badge
+                variant={
+                  integrations.bootstrapConfigured ? "secondary" : "outline"
+                }
+              >
+                {integrations.bootstrapConfigured ? "Configured" : "Optional"}
+              </Badge>
+            </li>
+          </ul>
+        </section>
 
         <div className="grid gap-6 lg:grid-cols-2">
           <RecentList
