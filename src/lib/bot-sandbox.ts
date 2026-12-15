@@ -1,17 +1,35 @@
 import {
+  applyBotLanguagePreference,
+  applyBotPrivacyConsent,
+  applyBotTermsConsent,
   checkBotDraftAvailability,
+  clearBotBookingFields,
   createBotSandboxHold,
+  draftMaxBeds,
+  enrichDraftFromTranscript,
   formatBotBookingSummary,
   formatCreatedHoldReply,
+  formatMissingDraftReply,
+  formatNextBookingStepReply,
+  formatStayChoicesReply,
+  formatTermsAcceptReply,
+  draftHasBookingProgress,
+  isBotBookingCancel,
   isBotBookingConfirm,
   isBotBookingDraftComplete,
+  lastAssistantAskedBookingConfirm,
+  lastAssistantAskedTermsAccept,
+  messageLooksLikeBookingDetails,
   mergeBotBookingDraft,
-  quoteBotStayDraft,
+  sessionBookingGatesReady,
+  quoteBotDraft,
+  resolveDraftStayLines,
+  suggestOverCapacityOptions,
   type BotBookingDraft,
   type BotSandboxBookingResult,
 } from "@/lib/bot-booking";
 import { normalizeMessengerMarkup } from "@/lib/bot-message-format";
-import { buildBotSystemPrompt } from "@/lib/bot-prompt";
+import { buildBotSystemPrompt, formatBotStayCapacity } from "@/lib/bot-prompt";
 import { formatPhp } from "@/lib/money";
 import { listActiveRateItems } from "@/lib/rates";
 import { getResortById } from "@/lib/resorts";
@@ -100,7 +118,7 @@ function localReply(
     }
     const lines = rates.map(
       (r) =>
-        `${r.name}: weekday ${formatPhp(r.weekday_rate_centavos)}, weekend ${formatPhp(r.weekend_rate_centavos)} (up to ${r.capacity} pax)`,
+        `${r.name}: weekday ${formatPhp(r.weekday_rate_centavos)}, weekend ${formatPhp(r.weekend_rate_centavos)} (${formatBotStayCapacity(r)})`,
     );
     return `Here are the live rates for ${resort.name}:\n${lines.join("\n")}\nWant me to walk you through a deposit hold?`;
   }
@@ -188,16 +206,6 @@ async function llmReply(
   };
 }
 
-function findStay(
-  draft: BotBookingDraft,
-  rates: RateItem[],
-): RateItem | null {
-  return (
-    rates.find((r) => r.id === draft.rate_item_id && r.kind === "stay") ??
-    null
-  );
-}
-
 async function recordTurnUsage(input: {
   resort: Resort;
   system: string;
@@ -250,15 +258,47 @@ async function runBotSandboxChatRaw(input: {
     throw Object.assign(new Error("resort_not_found"), { status: 404 });
   }
   const rates = await listActiveRateItems(resort.id);
-  const { system, groundedSources } = buildBotSystemPrompt(resort, rates);
   const message = input.message.trim().slice(0, 2000);
-  const draft = mergeBotBookingDraft(input.pendingDraft, message, rates);
+  const transcript = input.transcript ?? [];
+  const draft = applyBotTermsConsent(
+    enrichDraftFromTranscript(
+      applyBotLanguagePreference(
+        applyBotPrivacyConsent(
+          mergeBotBookingDraft(input.pendingDraft, message, rates),
+          message,
+          transcript,
+        ),
+        message,
+        transcript,
+      ),
+      transcript,
+      rates,
+    ),
+    message,
+    transcript,
+  );
+  const { system, groundedSources } = buildBotSystemPrompt(resort, rates, {
+    privacyConfirmed: draft.privacy_confirmed,
+    preferredLanguage: draft.preferred_language,
+  });
 
-  // Confirm + complete → create inquiry hold (server-owned; secrets stay here).
-  if (isBotBookingConfirm(message) && isBotBookingDraftComplete(draft)) {
-    try {
-      const booking = await createBotSandboxHold(resort, draft, rates);
-      const reply = formatCreatedHoldReply(booking);
+  // Over capacity across selected stays — suggest adding another stay (dates last).
+  if (
+    (draft.rate_item_id || draft.stay_lines?.length) &&
+    draft.guests_count != null &&
+    draft.guests_count > 0
+  ) {
+    const lines = resolveDraftStayLines(draft, rates);
+    const maxBeds = draftMaxBeds(draft, rates);
+    if (lines.length && draft.guests_count > maxBeds) {
+      const reply = await suggestOverCapacityOptions({
+        resortId: resort.id,
+        primary: lines[0].stay,
+        guests: draft.guests_count,
+        checkIn: draft.check_in || undefined,
+        checkOut: draft.check_out || undefined,
+        rates,
+      });
       const usage = await recordTurnUsage({
         resort,
         system,
@@ -269,28 +309,7 @@ async function runBotSandboxChatRaw(input: {
       });
       return {
         reply,
-        groundedSources: [...groundedSources, "booking"],
-        mode: "local",
-        usage,
-        draft: null,
-        booking,
-      };
-    } catch (e) {
-      const reply =
-        e instanceof Error
-          ? e.message
-          : "Could not create the hold. Try other dates or details.";
-      const usage = await recordTurnUsage({
-        resort,
-        system,
-        message,
-        reply,
-        mode: "local",
-        model: "local-booking",
-      });
-      return {
-        reply,
-        groundedSources,
+        groundedSources: [...groundedSources, "rates"],
         mode: "local",
         usage,
         draft,
@@ -299,12 +318,136 @@ async function runBotSandboxChatRaw(input: {
     }
   }
 
-  // Complete draft → grounded summary + ask YES (skip free-form LLM).
-  if (isBotBookingDraftComplete(draft)) {
-    const stay = findStay(draft, rates);
-    if (!stay) {
-      const reply =
-        "I could not match that stay. Name a room or villa from the live rates.";
+  // CANCEL drops the booking draft (keeps language / privacy).
+  if (isBotBookingCancel(message) && draftHasBookingProgress(draft)) {
+    const reply =
+      "Okay — I cancelled this booking draft. Tell me when you want to start again.";
+    const usage = await recordTurnUsage({
+      resort,
+      system,
+      message,
+      reply,
+      mode: "local",
+      model: "local-booking",
+    });
+    return {
+      reply,
+      groundedSources,
+      mode: "local",
+      usage,
+      draft: clearBotBookingFields(draft),
+      booking: null,
+    };
+  }
+
+  // Keep language → privacy → fields in order whenever we already have booking progress
+  // or the guest just sent a details dump / YES.
+  const inBookingFlow =
+    draftHasBookingProgress(draft) ||
+    messageLooksLikeBookingDetails(message) ||
+    isBotBookingConfirm(message);
+
+  if (inBookingFlow && !sessionBookingGatesReady(draft)) {
+    const reply = formatNextBookingStepReply(draft, rates);
+    const usage = await recordTurnUsage({
+      resort,
+      system,
+      message,
+      reply,
+      mode: "local",
+      model: "local-booking",
+    });
+    return {
+      reply,
+      groundedSources,
+      mode: "local",
+      usage,
+      draft,
+      booking: null,
+    };
+  }
+
+  // YES on draft summary (with T&C link) or standalone terms prompt → create hold.
+  if (isBotBookingConfirm(message)) {
+    const confirmingSummary = lastAssistantAskedBookingConfirm(transcript);
+    const confirmingTerms = lastAssistantAskedTermsAccept(transcript);
+    const readyToHold =
+      isBotBookingDraftComplete(draft) &&
+      sessionBookingGatesReady(draft) &&
+      draft.terms_confirmed &&
+      (confirmingTerms || confirmingSummary);
+
+    if (
+      confirmingSummary &&
+      isBotBookingDraftComplete(draft) &&
+      !draft.terms_confirmed
+    ) {
+      // Summary missing T&C link (legacy) — send standalone terms prompt.
+      const reply = formatTermsAcceptReply(resort);
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources: [...groundedSources, "terms"],
+        mode: "local",
+        usage,
+        draft,
+        booking: null,
+      };
+    }
+
+    if (readyToHold) {
+      try {
+        const booking = await createBotSandboxHold(resort, draft, rates);
+        const reply = formatCreatedHoldReply(booking);
+        const usage = await recordTurnUsage({
+          resort,
+          system,
+          message,
+          reply,
+          mode: "local",
+          model: "local-booking",
+        });
+        return {
+          reply,
+          groundedSources: [...groundedSources, "booking"],
+          mode: "local",
+          usage,
+          draft: clearBotBookingFields(draft),
+          booking,
+        };
+      } catch (e) {
+        const reply =
+          e instanceof Error
+            ? e.message
+            : "Could not create the hold. Try other dates or details.";
+        const usage = await recordTurnUsage({
+          resort,
+          system,
+          message,
+          reply,
+          mode: "local",
+          model: "local-booking",
+        });
+        return {
+          reply,
+          groundedSources,
+          mode: "local",
+          usage,
+          draft,
+          booking: null,
+        };
+      }
+    }
+
+    if (!isBotBookingDraftComplete(draft)) {
+      const reply = formatMissingDraftReply(draft, rates);
       const usage = await recordTurnUsage({
         resort,
         system,
@@ -322,7 +465,56 @@ async function runBotSandboxChatRaw(input: {
         booking: null,
       };
     }
-    const avail = await checkBotDraftAvailability(resort.id, draft, stay);
+    // Complete draft + YES that wasn't on the summary → show official summary below.
+  }
+
+  // Packed details after gates: ask only for what is still missing (no LLM fake summary).
+  if (
+    messageLooksLikeBookingDetails(message) &&
+    !isBotBookingDraftComplete(draft)
+  ) {
+    const reply = formatMissingDraftReply(draft, rates);
+    const usage = await recordTurnUsage({
+      resort,
+      system,
+      message,
+      reply,
+      mode: "local",
+      model: "local-booking",
+    });
+    return {
+      reply,
+      groundedSources,
+      mode: "local",
+      usage,
+      draft,
+      booking: null,
+    };
+  }
+
+  // Complete draft → grounded summary + ask YES (skip free-form LLM).
+  if (isBotBookingDraftComplete(draft)) {
+    const lines = resolveDraftStayLines(draft, rates);
+    if (!lines.length) {
+      const reply = formatStayChoicesReply(draft, rates);
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources: [...groundedSources, "rates"],
+        mode: "local",
+        usage,
+        draft,
+        booking: null,
+      };
+    }
+    const avail = await checkBotDraftAvailability(resort.id, draft, rates);
     if (!avail.ok) {
       const reply = avail.reason;
       const usage = await recordTurnUsage({
@@ -342,11 +534,12 @@ async function runBotSandboxChatRaw(input: {
         booking: null,
       };
     }
-    const quote = quoteBotStayDraft(draft, stay);
+    const quote = quoteBotDraft(draft, lines);
     const reply = formatBotBookingSummary(
       draft,
       quote,
       resort.payment_instructions,
+      resort,
     );
     const usage = await recordTurnUsage({
       resort,
@@ -377,7 +570,7 @@ async function runBotSandboxChatRaw(input: {
     try {
       const llm = await llmReply(
         system,
-        input.transcript ?? [],
+        transcript,
         message,
         cfg,
       );

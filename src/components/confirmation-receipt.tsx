@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PaymentQrPreview } from "@/components/payment-qr-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,11 +81,10 @@ export function ConfirmationReceipt({
                 </p>
               ) : null}
               {paymentQrId ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <PaymentQrPreview
                   src={`/api/media/${paymentQrId}`}
                   alt="Payment QR"
-                  className="mx-auto mt-4 max-h-48 w-auto rounded-lg bg-white p-3 object-contain"
+                  className="max-h-48 w-auto rounded-lg bg-white p-3 object-contain"
                 />
               ) : null}
               <p className="mt-3 type-muted">

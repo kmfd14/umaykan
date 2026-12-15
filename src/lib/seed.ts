@@ -2,6 +2,8 @@ import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
 import { isRemotePostgres, sql } from "@/lib/db";
 import {
+  DEFAULT_BOT_FAQ,
+  DEFAULT_BOT_SCOPE_NOTES,
   DEFAULT_PAYMENT_INSTRUCTIONS,
   DEFAULT_RESORT_TERMS,
 } from "@/lib/default-terms";
@@ -136,6 +138,7 @@ async function ensureUsersAndSilong(): Promise<void> {
     await ensureRates(DEMO_RESORT_ID);
     await ensureDemoBotHashes(DEMO_RESORT_ID);
     await ensurePaymentCopy(DEMO_RESORT_ID);
+    await ensureBotKnowledge(DEMO_RESORT_ID);
     await ensureSilongPsgc(DEMO_RESORT_ID);
     await ensureSiteContent(DEMO_RESORT_ID);
     if (useDemoSeed) {
@@ -179,6 +182,7 @@ async function ensureUsersAndSilong(): Promise<void> {
 
   await ensureRates(DEMO_RESORT_ID);
   await ensurePaymentCopy(DEMO_RESORT_ID);
+  await ensureBotKnowledge(DEMO_RESORT_ID);
   await ensureSilongPsgc(DEMO_RESORT_ID);
   await ensureSiteContent(DEMO_RESORT_ID);
   if (useDemoSeed) {
@@ -295,6 +299,28 @@ async function ensurePaymentCopy(resortId: string): Promise<void> {
     await sql(`update resort set payment_instructions = $2 where id = $1`, [
       resortId,
       DEFAULT_PAYMENT_INSTRUCTIONS,
+    ]);
+  }
+}
+
+/** Fill empty bot FAQ / scope with Silong seed copy for sandbox accuracy tests. */
+async function ensureBotKnowledge(resortId: string): Promise<void> {
+  const rows = await sql<{ bot_faq: string; bot_scope_notes: string }>(
+    `select bot_faq, bot_scope_notes from resort where id = $1`,
+    [resortId],
+  );
+  const current = rows[0];
+  if (!current) return;
+  if (!current.bot_faq?.trim()) {
+    await sql(`update resort set bot_faq = $2 where id = $1`, [
+      resortId,
+      DEFAULT_BOT_FAQ,
+    ]);
+  }
+  if (!current.bot_scope_notes?.trim()) {
+    await sql(`update resort set bot_scope_notes = $2 where id = $1`, [
+      resortId,
+      DEFAULT_BOT_SCOPE_NOTES,
     ]);
   }
 }

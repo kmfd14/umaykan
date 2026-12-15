@@ -4,6 +4,7 @@ import {
   isBookingStatus,
   type BookingStatus,
 } from "@/lib/booking-status";
+import { asCalendarDateIso } from "@/lib/dates";
 import { sql } from "@/lib/db";
 import {
   generateBookingNumber,
@@ -39,9 +40,7 @@ export type WebhookBookingInput = {
 };
 
 function asDateString(value: unknown): string {
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
-  const s = String(value);
-  return s.slice(0, 10);
+  return asCalendarDateIso(value);
 }
 
 function normalizeBooking(row: Booking): Booking {

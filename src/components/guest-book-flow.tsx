@@ -11,6 +11,7 @@ import {
   PhotoCarousel,
   type CarouselPhoto,
 } from "@/components/photo-carousel";
+import { PaymentQrPreview } from "@/components/payment-qr-preview";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -860,11 +861,10 @@ export function GuestBookFlow({
                     "The owner has not added payment steps yet."}
                 </p>
                 {paymentQr ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <PaymentQrPreview
                     src={`/api/media/${paymentQr.id}`}
                     alt="Payment QR"
-                    className="mx-auto mt-4 max-h-56 w-auto rounded-lg bg-white p-3 object-contain"
+                    className="max-h-56 w-auto rounded-lg bg-white p-3 object-contain"
                   />
                 ) : (
                   <p className="type-muted mt-3">

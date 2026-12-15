@@ -2,14 +2,20 @@ import {
   createGuestHold,
   listAvailabilityBookings,
 } from "@/lib/bookings";
-import { nightsBetween } from "@/lib/dates";
+import { manilaTodayIso, nightsBetween } from "@/lib/dates";
 import { centavosToPesos, formatPhp } from "@/lib/money";
 import {
   effectiveCapacity,
+  planExtraPax,
   remainingUnits,
   SERVER_HOLD_STATUSES,
 } from "@/lib/stay-availability";
-import type { BookingWithMoney, RateItem, Resort } from "@/lib/types";
+import type { BookingLine, BookingWithMoney, RateItem, Resort } from "@/lib/types";
+
+/** Chat language for this conversation — resets when the chat is cleared. */
+export type BotPreferredLanguage = "en" | "fil";
+
+export type BotStayLine = { id: string; quantity: number };
 
 export type BotBookingDraft = {
   guest_name: string;
@@ -19,6 +25,14 @@ export type BotBookingDraft = {
   guests_count: number | null;
   rate_item_id: string;
   unit_label: string;
+  /** One or more stays (Whole villa + A Villa). Empty → use rate_item_id. */
+  stay_lines: BotStayLine[];
+  /** Guest already agreed to share booking PII this chat — do not re-ask. */
+  privacy_confirmed: boolean;
+  /** Guest accepted house terms after the draft summary — required before hold. */
+  terms_confirmed: boolean;
+  /** English or Filipino for this chat — null until the guest chooses. */
+  preferred_language: BotPreferredLanguage | null;
   nights?: number;
   total_centavos?: number;
   deposit_centavos?: number;
@@ -38,6 +52,8 @@ export type BotBookingQuote = {
 export type BotSandboxBookingResult = {
   id: string;
   booking_number: string;
+  public_token: string;
+  confirmation_url: string;
   deposit_pesos: number;
   total_pesos: number;
   payment_instructions: string;
@@ -54,7 +70,10 @@ const PAX_RE =
   /\b(\d{1,2})\s*(?:pax|guests?|people|persons?)\b/i;
 
 const NAME_RE =
-  /(?:(?:my name is|i am|i'm|ako si|name[:\s]+)\s*)([A-Za-z][A-Za-z .'-]{1,60})/i;
+  /(?:(?:my name is|i am|i'm|ako si|guest\s*name|full\s*name|name)\s*[:\-]\s*|\b(?:my name is|i am|i'm|ako si)\s+)([A-Za-z][A-Za-z .'-]{1,60})/i;
+
+const MONTH_NAME_RE =
+  "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 const EMPTY_DRAFT: BotBookingDraft = {
   guest_name: "",
@@ -64,14 +83,733 @@ const EMPTY_DRAFT: BotBookingDraft = {
   guests_count: null,
   rate_item_id: "",
   unit_label: "",
+  stay_lines: [],
+  privacy_confirmed: false,
+  terms_confirmed: false,
+  preferred_language: null,
 };
 
+const MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+const PRIVACY_TOPIC_RE =
+  /privacy|personal\s*data|data\s*privacy|willing(?:ly)?\s+(?:to\s+)?(?:provide|share|give).{0,40}\bdata\b|collect(?:ing)?\s+(?:your\s+)?(?:personal\s+)?data|consent.{0,40}\bdata\b|agree to share your (?:name|phone|stay)|share your name, phone/i;
+
+const PRIVACY_AFFIRM_RE =
+  /\b(?:yes|oo|sige|agree|i agree|willing|ok|okay|sige po|oo po)\b/i;
+
+const SHORT_AFFIRM_RE = /^(yes|oo|sige|agree|i agree|ok|okay|sige po|oo po)\b[!?.]*$/i;
+
 export function emptyBotBookingDraft(): BotBookingDraft {
-  return { ...EMPTY_DRAFT };
+  return { ...EMPTY_DRAFT, stay_lines: [] };
 }
 
 export function isBotBookingConfirm(message: string): boolean {
   return CONFIRM_RE.test(message.trim());
+}
+
+const CANCEL_RE =
+  /^(cancel|nevermind|never mind|stop|huwag|ayoko|no thanks|no thank you)\b[!?.]*$/i;
+
+export function isBotBookingCancel(message: string): boolean {
+  return CANCEL_RE.test(message.trim());
+}
+
+export function resortTermsUrl(resort: Pick<Resort, "slug">): string {
+  const origin = botAppOrigin();
+  const slug = resort.slug?.trim();
+  return slug ? `${origin}/${slug}/terms` : `${origin}/terms`;
+}
+
+/** Last assistant turn was the official draft summary asking for YES. */
+export function lastAssistantAskedBookingConfirm(
+  transcript: BotChatTurn[],
+): boolean {
+  const last = [...transcript].reverse().find((m) => m.role === "assistant");
+  if (!last) return false;
+  return (
+    /booking draft:/i.test(last.content) ||
+    /reply\s+\*?yes\*? to confirm(?:\s*\(this accepts the terms\))?\.?/i.test(
+      last.content,
+    )
+  );
+}
+
+/** Last assistant turn was the standalone terms-accept prompt (not the draft). */
+export function lastAssistantAskedTermsAccept(
+  transcript: BotChatTurn[],
+): boolean {
+  const last = [...transcript].reverse().find((m) => m.role === "assistant");
+  if (!last) return false;
+  if (/booking draft:/i.test(last.content)) return false;
+  return /reply\s+\*?yes\*? if you accept them|before i create your booking hold/i.test(
+    last.content,
+  );
+}
+
+export function botAppOrigin(): string {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (explicit) return explicit.replace(/\/$/, "");
+  const vercel = process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "")}`;
+  return "http://127.0.0.1:3457";
+}
+
+/** Resolve stay lines from draft (multi-stay or single rate_item_id). */
+export function resolveDraftStayLines(
+  draft: BotBookingDraft,
+  rates: RateItem[],
+): { stay: RateItem; quantity: number }[] {
+  const raw =
+    draft.stay_lines?.length > 0
+      ? draft.stay_lines
+      : draft.rate_item_id
+        ? [{ id: draft.rate_item_id, quantity: 1 }]
+        : [];
+  const out: { stay: RateItem; quantity: number }[] = [];
+  for (const line of raw) {
+    const stay = rates.find(
+      (r) => r.id === line.id && r.kind === "stay" && r.active,
+    );
+    if (!stay) continue;
+    const quantity = Math.max(1, line.quantity || 1);
+    out.push({ stay, quantity });
+  }
+  return out;
+}
+
+export function draftMaxBeds(
+  draft: BotBookingDraft,
+  rates: RateItem[],
+): number {
+  return resolveDraftStayLines(draft, rates).reduce(
+    (sum, row) => sum + effectiveCapacity(row.stay) * row.quantity,
+    0,
+  );
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+/** Parse a single "December 20, 2026" / "Dec 20 2026" into ISO (Manila year default). */
+export function parseLooseSingleDate(message: string): string | null {
+  const re = new RegExp(
+    `\\b(${MONTH_NAME_RE})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*,?\\s*(20\\d{2}))?\\b`,
+    "i",
+  );
+  const m = message.match(re);
+  if (!m) return null;
+  const month = MONTH_INDEX[m[1].toLowerCase()];
+  const day = Number(m[2]);
+  const year = m[3] ? Number(m[3]) : Number(manilaTodayIso().slice(0, 4));
+  if (!month || day < 1 || day > 31) return null;
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/** Parse "December 20 to 21" / "Dec 20-21, 2026" into ISO dates (Manila). */
+export function parseLooseStayDates(
+  message: string,
+): { check_in: string; check_out: string } | null {
+  const re =
+    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(20\d{2}))?\s*(?:to|-|–|until)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(20\d{2}))?\b/i;
+  const m = message.match(re);
+  if (!m) return null;
+  const month1 = MONTH_INDEX[m[1].toLowerCase()];
+  const day1 = Number(m[2]);
+  const year1 = m[3] ? Number(m[3]) : Number(manilaTodayIso().slice(0, 4));
+  const month2 = m[4]
+    ? MONTH_INDEX[m[4].toLowerCase()]
+    : month1;
+  const day2 = Number(m[5]);
+  let year2 = m[6] ? Number(m[6]) : year1;
+  if (!month1 || !month2 || day1 < 1 || day1 > 31 || day2 < 1 || day2 > 31) {
+    return null;
+  }
+  if (!m[4] && day2 < day1) {
+    // "Dec 30 to 2" → checkout next month
+    const nextMonth = month1 === 12 ? 1 : month1 + 1;
+    const nextYear = month1 === 12 ? year1 + 1 : year1;
+    return {
+      check_in: `${year1}-${pad2(month1)}-${pad2(day1)}`,
+      check_out: `${nextYear}-${pad2(nextMonth)}-${pad2(day2)}`,
+    };
+  }
+  if (month2 < month1 && !m[6]) year2 = year1 + 1;
+  const check_in = `${year1}-${pad2(month1)}-${pad2(day1)}`;
+  const check_out = `${year2}-${pad2(month2)}-${pad2(day2)}`;
+  if (check_out <= check_in) return null;
+  return { check_in, check_out };
+}
+
+function stayNameAliases(name: string): string[] {
+  const n = name.trim().toLowerCase();
+  const aliases = new Set<string>([n]);
+  const asVilla = n.match(/^([a-z0-9]+)\s+villa$/i);
+  if (asVilla) aliases.add(`villa ${asVilla[1]}`);
+  const villaAs = n.match(/^villa\s+([a-z0-9]+)$/i);
+  if (villaAs) aliases.add(`${villaAs[1]} villa`);
+  if (/whole/.test(n)) {
+    aliases.add("whole villa");
+    aliases.add("whole house");
+  }
+  return [...aliases].filter((a) => a.length >= 3);
+}
+
+function matchAllStayNames(message: string, rates: RateItem[]): RateItem[] {
+  const stays = rates.filter((r) => r.active && r.kind === "stay");
+  const lower = message.toLowerCase();
+  const found: RateItem[] = [];
+  const sorted = [...stays].sort(
+    (a, b) => b.name.trim().length - a.name.trim().length,
+  );
+  let hay = lower;
+  for (const stay of sorted) {
+    const aliases = stayNameAliases(stay.name).sort((a, b) => b.length - a.length);
+    let hit: string | null = null;
+    for (const alias of aliases) {
+      if (hay.includes(alias)) {
+        hit = alias;
+        break;
+      }
+    }
+    if (!hit) continue;
+    found.push(stay);
+    hay = hay.replace(hit, " ");
+  }
+  if (found.length) return found;
+  if (/\bwhole\s+(?:villa|house)\b/i.test(message)) {
+    const whole =
+      stays.find((s) => /whole/i.test(s.name)) ??
+      stays.find((s) => /villa/i.test(s.name));
+    if (whole) return [whole];
+  }
+  return [];
+}
+
+const NAME_STOP =
+  /\b(like|from|to|for|with|book|booking|stay|room|villa|house|please|want|need|check|in|out|guest|guests|pax|mobile|number|phone|date|dates|and|the|a|an|my|i|i'd|im|i'm|we|our)\b/i;
+
+/** Amenity / marketing phrases that must never become guest names. */
+const NAME_AMENITY_STOP =
+  /\b(grill|ready|yard|pool|kitchen|charcoal|outdoor|private|sink|table|bedroom|living|lobby|parking|wifi|bathroom|garden|view|mattress|amenity|amenities|facility|facilities|whole|house|villa|room|extra|addon|barkada|cul-?de-?sac|quiet|nights?)\b/i;
+
+/** Chat/language openers that must never become guest names (e.g. "hello english"). */
+const NAME_CHAT_STOP =
+  /\b(hello|hi|hey|yo|good\s*morning|good\s*afternoon|good\s*evening|thanks|thank|english|filipino|tagalog|taglish|language|wika)\b/i;
+
+function looksLikePersonName(value: string): boolean {
+  const name = value.replace(/\s+/g, " ").trim().replace(/[.,;:]+$/g, "");
+  if (name.length < 3) return false;
+  if (!/^[A-Za-z][A-Za-z .'-]{1,60}$/.test(name)) return false;
+  const words = name.split(/\s+/);
+  if (words.length < 2 || words.length > 5) return false;
+  if (NAME_STOP.test(name)) return false;
+  if (NAME_AMENITY_STOP.test(name)) return false;
+  if (NAME_CHAT_STOP.test(name)) return false;
+  if (/^(yes|no|ok|okay|sige|oo|english|filipino|tagalog)$/i.test(name)) {
+    return false;
+  }
+  // Hyphenated amenity tokens like "grill-ready" are not person names.
+  if (words.some((w) => w.includes("-"))) return false;
+  return true;
+}
+
+/** True when this user turn is only a greeting / language pick, not a name dump. */
+function isChatMetaMessage(message: string): boolean {
+  const text = message.replace(/\s+/g, " ").trim();
+  if (!text) return true;
+  if (PHONE_RE.test(text) || ISO_DATE_RE.test(text) || parseLooseStayDates(text)) {
+    ISO_DATE_RE.lastIndex = 0;
+    return false;
+  }
+  if (/^(hello|hi|hey|yo)[!?.]*$/i.test(text)) return true;
+  if (/^(english|filipino|tagalog|taglish|en|fil|tl)\b[!?.]*$/i.test(text)) {
+    return true;
+  }
+  if (/^(hello|hi|hey)\s+(english|filipino|tagalog|taglish)\b[!?.]*$/i.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+/** Pull a person name from free-form text (comma lists, no "Name:" label). */
+export function extractGuestName(message: string): string | null {
+  const text = message.trim();
+  if (!text || isChatMetaMessage(text)) return null;
+  const labeled = text.match(NAME_RE);
+  if (labeled?.[1]) {
+    const name = labeled[1]
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[.,;:]+$/g, "");
+    if (looksLikePersonName(name)) return name;
+  }
+
+  let cleaned = text;
+  cleaned = cleaned.replace(PHONE_RE, " ");
+  cleaned = cleaned.replace(ISO_DATE_RE, " ");
+  // Strip loose month ranges like "December 20-21"
+  cleaned = cleaned.replace(
+    /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*(?:to|-|–|until)\s*(?:\w+\s+)?\d{1,2}(?:st|nd|rd|th)?)?(?:\s*,?\s*20\d{2})?/gi,
+    " ",
+  );
+  cleaned = cleaned.replace(
+    /\b\d{1,2}\s*(?:pax|guests?|people|persons?)\b/gi,
+    " ",
+  );
+  cleaned = cleaned.replace(
+    /\b(?:whole\s+villa|whole\s+house|villa\s+[a-z0-9]+|[a-z0-9]+\s+villa)\b/gi,
+    " ",
+  );
+
+  const parts = cleaned
+    .split(/[,|/]+/)
+    .map((p) => p.replace(/\s+/g, " ").trim().replace(/[.,;:]+$/g, ""))
+    .filter(Boolean);
+
+  for (const part of parts) {
+    if (!looksLikePersonName(part)) continue;
+    return part;
+  }
+  return null;
+}
+
+/**
+ * Pull labeled summary lines (Guest Name:, Check-in:, Stay:, …) from prior turns.
+ * LLM summaries often have the fields even when the structured draft lagged behind.
+ */
+function applyLabeledSummaryFields(
+  draft: BotBookingDraft,
+  blob: string,
+  rates: RateItem[],
+): void {
+  if (!draft.guest_name.trim()) {
+    const m = blob.match(
+      /(?:guest\s*name|full\s*name|\bname)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})/i,
+    );
+    if (m?.[1]) {
+      const name = m[1].replace(/\s+/g, " ").trim().replace(/[.,;:]+$/g, "");
+      if (looksLikePersonName(name)) draft.guest_name = name;
+    }
+  }
+  if (!draft.guest_phone.trim()) {
+    const m = blob.match(
+      /(?:phone|mobile|contact)\s*[:\-]\s*((?:\+?63|0)\s*9\d{2}[\s-]?\d{3}[\s-]?\d{4}|09\d{9})/i,
+    );
+    if (m?.[1]) draft.guest_phone = normalizePhPhone(m[1]);
+  }
+  if (!draft.check_in) {
+    const m = blob.match(/check[\s-]*in\s*[:\-]\s*([^\n•]+)/i);
+    if (m?.[1]) {
+      const iso = m[1].match(ISO_DATE_RE)?.[1] ?? parseLooseSingleDate(m[1]);
+      if (iso) draft.check_in = iso;
+    }
+  }
+  if (!draft.check_out) {
+    const m = blob.match(/check[\s-]*out\s*[:\-]\s*([^\n•]+)/i);
+    if (m?.[1]) {
+      const iso = m[1].match(ISO_DATE_RE)?.[1] ?? parseLooseSingleDate(m[1]);
+      if (iso) draft.check_out = iso;
+    }
+  }
+  if (draft.guests_count == null) {
+    const m = blob.match(
+      /(?:total\s*)?guests?\s*[:\-]\s*(\d{1,2})|\b(\d{1,2})\s*guests?\b/i,
+    );
+    const n = Number(m?.[1] ?? m?.[2]);
+    if (Number.isFinite(n) && n >= 1 && n <= 99) draft.guests_count = n;
+  }
+  if (!draft.rate_item_id && !(draft.stay_lines?.length > 0)) {
+    const m = blob.match(/stay\s*[:\-]\s*([^\n•]+)/i);
+    if (m?.[1]) {
+      const matched = matchAllStayNames(m[1], rates);
+      if (matched.length) {
+        draft.stay_lines = matched.map((s) => ({ id: s.id, quantity: 1 }));
+        syncPrimaryStay(draft, rates);
+      }
+    }
+  }
+}
+
+/**
+ * When the guest omits stay/name in a short reply, recover from earlier turns
+ * (assistant summaries often already named the rooms).
+ */
+export function enrichDraftFromTranscript(
+  draft: BotBookingDraft,
+  transcript: BotChatTurn[],
+  rates: RateItem[],
+): BotBookingDraft {
+  const next: BotBookingDraft = {
+    ...draft,
+    stay_lines: [...(draft.stay_lines ?? [])],
+  };
+  const recent = transcript.slice(-12);
+  const blob = recent.map((t) => t.content).join("\n");
+  // Names/phones come from guest turns — assistant copy often has amenity phrases.
+  const userBlob = recent
+    .filter((t) => t.role === "user")
+    .map((t) => t.content)
+    .join("\n");
+
+  applyLabeledSummaryFields(next, blob, rates);
+
+  if (next.guest_name.trim() && !looksLikePersonName(next.guest_name)) {
+    next.guest_name = "";
+  }
+  if (!next.guest_name.trim()) {
+    // Newest user turns first; skip hello / English-only openers.
+    const userTurns = [...recent].reverse().filter((t) => t.role === "user");
+    for (const turn of userTurns) {
+      if (isChatMetaMessage(turn.content)) continue;
+      const fromTurn = extractGuestName(turn.content);
+      if (fromTurn) {
+        next.guest_name = fromTurn;
+        break;
+      }
+    }
+    if (!next.guest_name.trim()) {
+      const fromTranscript = extractGuestName(userBlob);
+      if (fromTranscript) next.guest_name = fromTranscript;
+    }
+  }
+  if (!next.guest_phone.trim()) {
+    const phone = blob.match(PHONE_RE);
+    if (phone) next.guest_phone = normalizePhPhone(phone[0]);
+  }
+  if (!next.check_in || !next.check_out) {
+    const loose = parseLooseStayDates(blob);
+    if (loose) {
+      if (!next.check_in) next.check_in = loose.check_in;
+      if (!next.check_out) next.check_out = loose.check_out;
+    }
+  }
+  if (next.guests_count == null) {
+    const pax = blob.match(PAX_RE);
+    if (pax) {
+      const n = Number(pax[1]);
+      if (Number.isFinite(n) && n >= 1 && n <= 99) next.guests_count = n;
+    }
+  }
+  if (!next.rate_item_id && !(next.stay_lines?.length > 0)) {
+    const matched = matchAllStayNames(blob, rates);
+    if (matched.length) {
+      next.stay_lines = matched.map((s) => ({ id: s.id, quantity: 1 }));
+      syncPrimaryStay(next, rates);
+    }
+  }
+  return next;
+}
+
+/**
+ * True when the guest is supplying identity / packed booking fields (not a
+ * casual rate question that merely mentions dates).
+ */
+export function messageLooksLikeBookingDetails(message: string): boolean {
+  const text = message.trim();
+  if (!text || isBotBookingConfirm(text)) return false;
+  if (PHONE_RE.test(text)) return true;
+  if (extractGuestName(text)) return true;
+  // Comma-packed dumps: "Juan, 09…, Dec 20-21"
+  if (/,/.test(text) && (PHONE_RE.test(text) || parseLooseStayDates(text))) {
+    return true;
+  }
+  return false;
+}
+
+function syncPrimaryStay(draft: BotBookingDraft, rates: RateItem[]): void {
+  const lines = resolveDraftStayLines(draft, rates);
+  if (!lines.length) return;
+  draft.rate_item_id = lines[0].stay.id;
+  draft.unit_label = lines.map((l) => l.stay.name).join(" + ");
+  draft.stay_lines = lines.map((l) => ({
+    id: l.stay.id,
+    quantity: l.quantity,
+  }));
+}
+
+export type BotChatTurn = { role: "user" | "assistant"; content: string };
+
+/** True when this user message should lock privacy consent for the chat. */
+export function messageConfirmsPrivacy(
+  message: string,
+  transcript: BotChatTurn[] = [],
+): boolean {
+  const text = message.trim();
+  if (!text) return false;
+  if (PRIVACY_TOPIC_RE.test(text) && PRIVACY_AFFIRM_RE.test(text)) {
+    return true;
+  }
+  if (!SHORT_AFFIRM_RE.test(text)) return false;
+  const lastAssistant = [...transcript]
+    .reverse()
+    .find((m) => m.role === "assistant");
+  return Boolean(
+    lastAssistant && PRIVACY_TOPIC_RE.test(lastAssistant.content),
+  );
+}
+
+/** Sticky flag: once true, stays true for this draft/session. */
+export function applyBotPrivacyConsent(
+  draft: BotBookingDraft,
+  message: string,
+  transcript: BotChatTurn[] = [],
+): BotBookingDraft {
+  if (draft.privacy_confirmed) return draft;
+  if (!messageConfirmsPrivacy(message, transcript)) return draft;
+  return { ...draft, privacy_confirmed: true };
+}
+
+const LANGUAGE_ASK_RE =
+  /\b(?:english|filipino|tagalog|taglish|language|wika|mag-?(?:filipino|tagalog|english))\b/i;
+
+/** Detect English / Filipino preference from this message (or short reply after a language ask). */
+export function detectPreferredLanguage(
+  message: string,
+  transcript: BotChatTurn[] = [],
+): BotPreferredLanguage | null {
+  const text = message.trim();
+  if (!text) return null;
+
+  const lower = text.toLowerCase();
+  const hasEn = /\benglish\b/.test(lower);
+  const hasFil = /\b(?:filipino|tagalog|taglish)\b/.test(lower);
+
+  if (hasEn && !hasFil) return "en";
+  if (hasFil && !hasEn) return "fil";
+
+  if (/^(english|en)\b[!?.]*$/i.test(text)) return "en";
+  if (/^(filipino|tagalog|taglish|fil|tl)\b[!?.]*$/i.test(text)) return "fil";
+
+  const lastAssistant = [...transcript]
+    .reverse()
+    .find((m) => m.role === "assistant");
+  if (lastAssistant && LANGUAGE_ASK_RE.test(lastAssistant.content)) {
+    if (/^(english|en)\b[!?.]*$/i.test(text)) return "en";
+    if (/^(filipino|tagalog|taglish|fil|tl)\b[!?.]*$/i.test(text)) {
+      return "fil";
+    }
+  }
+  return null;
+}
+
+/** Set or switch language when the guest clearly chooses; sticky until Clear. */
+export function applyBotLanguagePreference(
+  draft: BotBookingDraft,
+  message: string,
+  transcript: BotChatTurn[] = [],
+): BotBookingDraft {
+  const detected = detectPreferredLanguage(message, transcript);
+  if (!detected || draft.preferred_language === detected) return draft;
+  return { ...draft, preferred_language: detected };
+}
+
+/** After a hold, keep session flags; clear booking fields for the next inquiry. */
+export function clearBotBookingFields(draft: BotBookingDraft): BotBookingDraft {
+  return {
+    ...emptyBotBookingDraft(),
+    privacy_confirmed: draft.privacy_confirmed,
+    preferred_language: draft.preferred_language,
+    // terms_confirmed resets — each hold needs a fresh accept.
+  };
+}
+
+const TERMS_AFFIRM_RE =
+  /\b(?:yes|oo|sige|agree|i agree|accept|ok|okay)\b/i;
+
+/** Sticky: once true for this booking attempt, stays true until hold/clear. */
+export function applyBotTermsConsent(
+  draft: BotBookingDraft,
+  message: string,
+  transcript: BotChatTurn[] = [],
+): BotBookingDraft {
+  if (draft.terms_confirmed) return draft;
+  const text = message.trim();
+  if (!text) return draft;
+  if (
+    /\b(?:i\s+)?(?:agree|accept).{0,40}\bterms\b/i.test(text) &&
+    TERMS_AFFIRM_RE.test(text)
+  ) {
+    return { ...draft, terms_confirmed: true };
+  }
+  if (!SHORT_AFFIRM_RE.test(text) && !isBotBookingConfirm(text)) return draft;
+  // Standalone terms prompt, or draft summary that already linked T&Cs.
+  if (lastAssistantAskedTermsAccept(transcript)) {
+    return { ...draft, terms_confirmed: true };
+  }
+  if (lastAssistantAskedBookingConfirm(transcript)) {
+    const last = [...transcript].reverse().find((m) => m.role === "assistant");
+    if (
+      last &&
+      /terms\s*&\s*conditions|accepts the terms|\/terms/i.test(last.content)
+    ) {
+      return { ...draft, terms_confirmed: true };
+    }
+  }
+  return draft;
+}
+
+export function formatTermsAcceptReply(resort: Resort): string {
+  const termsUrl = resortTermsUrl(resort);
+  const hasTerms = Boolean(resort.terms_and_conditions.trim());
+  if (!hasTerms) {
+    return "House terms are not published yet. Ask the owner to publish terms before we can create a hold.";
+  }
+  return [
+    `Please read the Terms & Conditions before confirming: ${termsUrl}`,
+    "Or reply *CANCEL* if you want to cancel this booking.",
+    "",
+    "Reply *YES* if you accept them. I will then send your booking number and payment link.",
+  ].join("\n");
+}
+
+/** Language → privacy → booking fields. Never skip the session gates. */
+export function formatNextBookingStepReply(
+  draft: BotBookingDraft,
+  rates: RateItem[] = [],
+): string {
+  if (!draft.preferred_language) {
+    return "Before we continue — would you like English or Filipino for this chat?";
+  }
+  if (!draft.privacy_confirmed) {
+    return "Thanks. For data privacy — do you agree to share your name, phone, and stay details for this booking? Reply *YES* if you are okay with that.";
+  }
+  return formatMissingDraftReply(draft, rates);
+}
+
+/** Offer published stays — guests should pick from this list, not invent names. */
+export function formatStayChoicesReply(
+  draft: BotBookingDraft,
+  rates: RateItem[],
+): string {
+  const stays = rates.filter((r) => r.active && r.kind === "stay");
+  if (!stays.length) {
+    return "We do not have published rooms yet. I will note your dates and the owner can confirm options.";
+  }
+
+  const allLines = stays.map((s) => {
+    const max = effectiveCapacity(s);
+    return `• *${s.name}* (up to ${max} pax)`;
+  });
+
+  const guests = draft.guests_count;
+  if (guests != null && guests > 0) {
+    const fitting = stays.filter((s) => effectiveCapacity(s) >= guests);
+    if (fitting.length === 1) {
+      return [
+        `For *${guests}* guests, *${fitting[0].name}* fits (up to ${effectiveCapacity(fitting[0])} pax).`,
+        "Reply with that stay name to continue, or say if you want a different option from:",
+        ...allLines,
+      ].join("\n");
+    }
+    if (fitting.length > 1) {
+      return [
+        `For *${guests}* guests, these published stays fit:`,
+        ...fitting.map(
+          (s) => `• *${s.name}* (up to ${effectiveCapacity(s)} pax)`,
+        ),
+        "",
+        "Which one would you like? You can also combine more than one.",
+      ].join("\n");
+    }
+    return [
+      `For *${guests}* guests, no single stay is large enough on its own. Published options:`,
+      ...allLines,
+      "",
+      "Tell me which ones to combine for your group (for example Whole villa + A Villa).",
+    ].join("\n");
+  }
+
+  return [
+    "Here are the published stays:",
+    ...allLines,
+    "",
+    "How many guests are staying, and which of these would you like?",
+  ].join("\n");
+}
+
+export function sessionBookingGatesReady(draft: BotBookingDraft): boolean {
+  return Boolean(draft.preferred_language) && draft.privacy_confirmed;
+}
+
+/** Any stay/guest field already captured — used to keep language → privacy on track. */
+export function draftHasBookingProgress(draft: BotBookingDraft): boolean {
+  return Boolean(
+    draft.guest_name.trim() ||
+      draft.guest_phone.trim() ||
+      draft.check_in ||
+      draft.check_out ||
+      (draft.guests_count != null && draft.guests_count > 0) ||
+      draft.rate_item_id ||
+      (draft.stay_lines?.length ?? 0) > 0,
+  );
+}
+
+export function formatMissingDraftReply(
+  draft: BotBookingDraft,
+  rates: RateItem[] = [],
+): string {
+  const missing = draftMissingFields(draft);
+  if (!missing.length) {
+    return "Looks complete. Reply *YES* if you want me to hold these dates.";
+  }
+
+  // Stay unknown → show published options; never ask guests to invent room names.
+  if (missing.length === 1 && missing[0] === "stay") {
+    return formatStayChoicesReply(draft, rates);
+  }
+
+  const ask: Record<string, string> = {
+    "guest name": "your full name",
+    phone: "your mobile number",
+    "check-in": "check-in date",
+    "check-out": "check-out date",
+    "guest count": "how many guests",
+    stay: "which published stay you want (from the list)",
+  };
+  const needed = missing
+    .filter((m) => m !== "stay")
+    .map((m) => ask[m] ?? m);
+  const needsStay = missing.includes("stay");
+
+  if (!needed.length && needsStay) {
+    return formatStayChoicesReply(draft, rates);
+  }
+
+  let lead: string;
+  if (needed.length === 1) {
+    lead = `Got it — please send ${needed[0]} next.`;
+  } else {
+    lead = `Thanks. I still need ${needed.slice(0, -1).join(", ")}, and ${needed[needed.length - 1]}. You can send them in one message in any order.`;
+  }
+
+  if (!needsStay) return lead;
+  return `${lead}\n\n${formatStayChoicesReply(draft, rates)}`;
 }
 
 export function draftMissingFields(draft: BotBookingDraft): string[] {
@@ -83,7 +821,9 @@ export function draftMissingFields(draft: BotBookingDraft): string[] {
   if (draft.guests_count == null || draft.guests_count < 1) {
     missing.push("guest count");
   }
-  if (!draft.rate_item_id) missing.push("stay");
+  if (!draft.rate_item_id && !(draft.stay_lines?.length > 0)) {
+    missing.push("stay");
+  }
   return missing;
 }
 
@@ -149,7 +889,19 @@ export function mergeBotBookingDraft(
   message: string,
   rates: RateItem[],
 ): BotBookingDraft {
-  const next: BotBookingDraft = { ...(prev ?? emptyBotBookingDraft()) };
+  const base = prev ?? emptyBotBookingDraft();
+  const next: BotBookingDraft = {
+    ...emptyBotBookingDraft(),
+    ...base,
+    stay_lines: [...(base.stay_lines ?? [])],
+    privacy_confirmed: Boolean(base.privacy_confirmed),
+    terms_confirmed: Boolean(base.terms_confirmed),
+    preferred_language: base.preferred_language ?? null,
+    guest_name:
+      base.guest_name.trim() && looksLikePersonName(base.guest_name)
+        ? base.guest_name.trim()
+        : "",
+  };
   const text = message.trim();
   if (!text || isBotBookingConfirm(text)) return next;
 
@@ -171,6 +923,12 @@ export function mergeBotBookingDraft(
       // Second single date often means check-out.
       if (dates[0] > next.check_in) next.check_out = dates[0];
     }
+  } else {
+    const loose = parseLooseStayDates(text);
+    if (loose) {
+      next.check_in = loose.check_in;
+      next.check_out = loose.check_out;
+    }
   }
 
   const pax = text.match(PAX_RE);
@@ -182,16 +940,61 @@ export function mergeBotBookingDraft(
   const phone = text.match(PHONE_RE);
   if (phone) next.guest_phone = normalizePhPhone(phone[0]);
 
-  const nameMatch = text.match(NAME_RE);
-  if (nameMatch?.[1]) {
-    const name = nameMatch[1].replace(/\s+/g, " ").trim();
-    if (name.length >= 2) next.guest_name = name;
+  const labeledName = text.match(NAME_RE)?.[1]
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:]+$/g, "");
+  if (labeledName && looksLikePersonName(labeledName)) {
+    next.guest_name = labeledName;
+  } else if (!next.guest_name.trim()) {
+    const extracted = extractGuestName(text);
+    if (extracted) next.guest_name = extracted;
   }
 
-  const stay = matchStayName(text, rates);
-  if (stay) {
-    next.rate_item_id = stay.id;
-    next.unit_label = stay.name;
+  const matched = matchAllStayNames(text, rates);
+  if (matched.length > 1 || /\+|&|\band\b/i.test(text)) {
+    const ids = new Map<string, number>();
+    for (const line of next.stay_lines) {
+      ids.set(line.id, Math.max(1, line.quantity));
+    }
+    for (const stay of matched) {
+      ids.set(stay.id, Math.max(1, ids.get(stay.id) ?? 1));
+    }
+    next.stay_lines = [...ids.entries()].map(([id, quantity]) => ({
+      id,
+      quantity,
+    }));
+    syncPrimaryStay(next, rates);
+  } else if (matched.length === 1) {
+    const stay = matched[0];
+    const adding = /\badd\b|\balso\b|\bplus\b|\banother\b/i.test(text);
+    if (adding && next.rate_item_id && next.rate_item_id !== stay.id) {
+      const ids = new Map<string, number>();
+      for (const line of resolveDraftStayLines(next, rates)) {
+        ids.set(line.stay.id, line.quantity);
+      }
+      ids.set(stay.id, Math.max(1, ids.get(stay.id) ?? 1));
+      next.stay_lines = [...ids.entries()].map(([id, quantity]) => ({
+        id,
+        quantity,
+      }));
+      syncPrimaryStay(next, rates);
+    } else if (!adding || !next.rate_item_id) {
+      next.rate_item_id = stay.id;
+      next.unit_label = stay.name;
+      if (!next.stay_lines.length) {
+        next.stay_lines = [{ id: stay.id, quantity: 1 }];
+      }
+    }
+  } else {
+    const stay = matchStayName(text, rates);
+    if (stay) {
+      next.rate_item_id = stay.id;
+      next.unit_label = stay.name;
+      if (!next.stay_lines.length) {
+        next.stay_lines = [{ id: stay.id, quantity: 1 }];
+      }
+    }
   }
 
   return next;
@@ -201,15 +1004,42 @@ export function quoteBotStayDraft(
   draft: BotBookingDraft,
   stay: RateItem,
 ): BotBookingQuote {
+  return quoteBotDraft(draft, [{ stay, quantity: 1 }]);
+}
+
+/** Quote one or more stays + required extra-pax fees (no catalog addon prices beyond fee lines). */
+export function quoteBotDraft(
+  draft: BotBookingDraft,
+  lines: { stay: RateItem; quantity: number }[],
+): BotBookingQuote {
   if (!draft.check_in || !draft.check_out || draft.check_out <= draft.check_in) {
     throw Object.assign(new Error("invalid_dates"), { status: 400 });
   }
+  if (!lines.length) {
+    throw Object.assign(new Error("Stay not found"), { status: 400 });
+  }
   const nights = nightsBetween(draft.check_in, draft.check_out);
   const weekend = isWeekendStay(draft.check_in, draft.check_out);
-  const nightRate = weekend
-    ? stay.weekend_rate_centavos
-    : stay.weekday_rate_centavos;
-  const total = nightRate * nights;
+  let stayTotal = 0;
+  let nightRate = 0;
+  for (const row of lines) {
+    const rate = weekend
+      ? row.stay.weekend_rate_centavos
+      : row.stay.weekday_rate_centavos;
+    nightRate += rate * row.quantity;
+    stayTotal += rate * nights * row.quantity;
+  }
+  const guests = draft.guests_count ?? 0;
+  const paxPlan = planExtraPax(lines, guests);
+  let extraFees = 0;
+  for (const row of lines) {
+    const extra = paxPlan.extraByStayId[row.stay.id] ?? 0;
+    if (extra < 1 || row.stay.extra_pax_fee_centavos < 1) continue;
+    extraFees += row.stay.extra_pax_fee_centavos * extra * nights;
+  }
+  // Required extra-bed add-on: charge weekday addon rate × qty when linked.
+  // shortcut: uses stay.extra_bed rates from rate_items only if present on lines' stays via id lookup later in create.
+  const total = stayTotal + extraFees;
   const deposit = Math.max(Math.round(total / 2), 1);
   return {
     nights,
@@ -217,15 +1047,188 @@ export function quoteBotStayDraft(
     night_rate_centavos: nightRate,
     total_centavos: total,
     deposit_centavos: deposit,
-    unit_label: stay.name,
-    rate_item_id: stay.id,
+    unit_label: lines.map((l) => l.stay.name).join(" + "),
+    rate_item_id: lines[0].stay.id,
   };
+}
+
+export type OverflowStayOffer = {
+  stay: RateItem;
+  remaining: number;
+  maxBeds: number;
+};
+
+/**
+ * Guest count over one stay's hard max: prefer adding another room/villa
+ * on the same dates; different dates only when nothing else is free.
+ * shortcut: suggests multi-stay; single-stay YES hold still rejects over-max.
+ */
+export function buildOverCapacitySuggestion(input: {
+  primary: RateItem;
+  guests: number;
+  checkIn?: string;
+  checkOut?: string;
+  /** Other stays with ≥1 free unit (or catalog units when dates unknown). */
+  availableOthers: OverflowStayOffer[];
+}): string {
+  const primaryMax = effectiveCapacity(input.primary);
+  const guests = Math.max(0, input.guests);
+  const shortfall = Math.max(0, guests - primaryMax);
+  const datesKnown = Boolean(
+    input.checkIn &&
+      input.checkOut &&
+      input.checkOut > input.checkIn,
+  );
+  const dateLabel = datesKnown
+    ? `${input.checkIn} → ${input.checkOut}`
+    : null;
+
+  const header = `*${input.primary.name}* sleeps up to *${primaryMax}* guests. Your group of *${guests}* needs about *${shortfall}* more bed${shortfall === 1 ? "" : "s"}.`;
+
+  const others = [...input.availableOthers].sort(
+    (a, b) => a.maxBeds - b.maxBeds || a.stay.name.localeCompare(b.stay.name),
+  );
+
+  if (others.length === 0) {
+    if (datesKnown) {
+      return [
+        header,
+        "",
+        `No other room or villa is free for *${dateLabel}*.`,
+        "Last resort: pick *other dates*, and I can re-check which stays fit your group.",
+      ].join("\n");
+    }
+    return [
+      header,
+      "",
+      "There is no other published room or villa to add right now.",
+      "Share preferred dates and I will re-check — changing dates is the last resort if nothing fits.",
+    ].join("\n");
+  }
+
+  const covering = others.filter((o) => o.maxBeds >= shortfall);
+  if (covering.length > 0) {
+    const lines = covering.slice(0, 4).map((o) => {
+      const free =
+        datesKnown && o.remaining > 0
+          ? `, ${o.remaining} free for those dates`
+          : "";
+      return `• *${o.stay.name}* (up to ${o.maxBeds} pax${free})`;
+    });
+    const open = [
+      header,
+      "",
+      datesKnown
+        ? `For *${dateLabel}*, you can keep *${input.primary.name}* and add:`
+        : `Best next step: keep *${input.primary.name}* and add another stay:`,
+      ...lines,
+      "",
+      "Tell me which extra stay to add (same dates).",
+    ];
+    if (!datesKnown) {
+      open.push(
+        "Share check-in and check-out so I can confirm they are free — other dates only if nothing is available.",
+      );
+    }
+    return open.join("\n");
+  }
+
+  const pool = others.reduce((sum, o) => sum + o.maxBeds * o.remaining, 0);
+  if (pool >= shortfall) {
+    const lines = others.slice(0, 5).map((o) => {
+      const free = datesKnown ? `, ${o.remaining} free` : "";
+      return `• *${o.stay.name}* (up to ${o.maxBeds} pax${free})`;
+    });
+    return [
+      header,
+      "",
+      datesKnown
+        ? `No single add-on covers the shortfall alone for *${dateLabel}*, but combining these available stays can:`
+        : "No single add-on covers the shortfall alone, but combining these stays can:",
+      ...lines,
+      "",
+      "Say which rooms/villas to combine. Other dates only if this still is not enough.",
+    ].join("\n");
+  }
+
+  if (datesKnown) {
+    return [
+      header,
+      "",
+      `Other stays on *${dateLabel}* do not have enough free beds for the extra *${shortfall}* guests.`,
+      "Last resort: share *other dates* and I will check again which rooms/villas fit.",
+    ].join("\n");
+  }
+
+  return [
+    header,
+    "",
+    "Published add-on stays may not cover that shortfall alone. Share check-in and check-out so I can check live availability — other dates are the last resort.",
+  ].join("\n");
+}
+
+export async function suggestOverCapacityOptions(input: {
+  resortId: string;
+  primary: RateItem;
+  guests: number;
+  checkIn?: string;
+  checkOut?: string;
+  rates: RateItem[];
+}): Promise<string> {
+  const others = input.rates.filter(
+    (r) =>
+      r.active &&
+      r.kind === "stay" &&
+      r.id !== input.primary.id,
+  );
+  const checkIn = input.checkIn?.trim() || "";
+  const checkOut = input.checkOut?.trim() || "";
+  const datesKnown = Boolean(checkIn && checkOut && checkOut > checkIn);
+
+  let availableOthers: OverflowStayOffer[] = [];
+  if (datesKnown) {
+    const bookings = await listAvailabilityBookings(
+      input.resortId,
+      checkIn,
+      checkOut,
+      [...SERVER_HOLD_STATUSES],
+    );
+    for (const stay of others) {
+      const free = remainingUnits(
+        stay.id,
+        stay.units_count,
+        checkIn,
+        checkOut,
+        bookings,
+      );
+      if (free < 1) continue;
+      availableOthers.push({
+        stay,
+        remaining: free,
+        maxBeds: effectiveCapacity(stay),
+      });
+    }
+  } else {
+    availableOthers = others.map((stay) => ({
+      stay,
+      remaining: Math.max(1, stay.units_count),
+      maxBeds: effectiveCapacity(stay),
+    }));
+  }
+
+  return buildOverCapacitySuggestion({
+    primary: input.primary,
+    guests: input.guests,
+    checkIn: datesKnown ? checkIn : undefined,
+    checkOut: datesKnown ? checkOut : undefined,
+    availableOthers,
+  });
 }
 
 export async function checkBotDraftAvailability(
   resortId: string,
   draft: BotBookingDraft,
-  stay: RateItem,
+  rates: RateItem[],
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   if (!draft.check_in || !draft.check_out) {
     return { ok: false, reason: "Dates are missing." };
@@ -237,11 +1240,16 @@ export async function checkBotDraftAvailability(
   if (guests < 1) {
     return { ok: false, reason: "Guest count is missing." };
   }
-  const maxBeds = effectiveCapacity(stay);
+  const lines = resolveDraftStayLines(draft, rates);
+  if (!lines.length) {
+    return { ok: false, reason: "Stay not found." };
+  }
+  const maxBeds = draftMaxBeds(draft, rates);
   if (guests > maxBeds) {
+    const label = lines.map((l) => l.stay.name).join(" + ");
     return {
       ok: false,
-      reason: `${stay.name} sleeps up to ${maxBeds} guests.`,
+      reason: `${label} sleeps up to ${maxBeds} guests combined.`,
     };
   }
   const bookings = await listAvailabilityBookings(
@@ -250,18 +1258,20 @@ export async function checkBotDraftAvailability(
     draft.check_out,
     [...SERVER_HOLD_STATUSES],
   );
-  const free = remainingUnits(
-    stay.id,
-    stay.units_count,
-    draft.check_in,
-    draft.check_out,
-    bookings,
-  );
-  if (free < 1) {
-    return {
-      ok: false,
-      reason: `${stay.name} is fully booked for ${draft.check_in} to ${draft.check_out}. Pick other dates.`,
-    };
+  for (const row of lines) {
+    const free = remainingUnits(
+      row.stay.id,
+      row.stay.units_count,
+      draft.check_in,
+      draft.check_out,
+      bookings,
+    );
+    if (free < row.quantity) {
+      return {
+        ok: false,
+        reason: `${row.stay.name} is fully booked for ${draft.check_in} to ${draft.check_out}. Pick other dates or another stay.`,
+      };
+    }
   }
   return { ok: true };
 }
@@ -270,6 +1280,7 @@ export function formatBotBookingSummary(
   draft: BotBookingDraft,
   quote: BotBookingQuote,
   paymentInstructions: string,
+  resort?: Pick<Resort, "slug" | "terms_and_conditions">,
 ): string {
   const pay = paymentInstructions.trim();
   const lines = [
@@ -285,7 +1296,19 @@ export function formatBotBookingSummary(
   if (pay) {
     lines.push("", "Deposit steps after confirm:", pay);
   }
-  lines.push("", "Reply *YES* to confirm.");
+  if (resort?.terms_and_conditions?.trim()) {
+    lines.push(
+      "",
+      `Please read the Terms & Conditions before confirming: ${resortTermsUrl(resort)}`,
+      "Or reply *CANCEL* if you want to cancel this booking.",
+    );
+  } else {
+    lines.push(
+      "",
+      "Or reply *CANCEL* if you want to cancel this booking.",
+    );
+  }
+  lines.push("", "Reply *YES* to confirm (this accepts the terms).");
   return lines.join("\n");
 }
 
@@ -295,6 +1318,9 @@ export function formatCreatedHoldReply(
   const lines = [
     `Hold created. Booking number: *${booking.booking_number}*.`,
     `Status: inquiry. Deposit due: *${formatPhp(booking.deposit_pesos * 100)}*.`,
+    "",
+    `Pay and view details here: ${booking.confirmation_url}`,
+    `You can also look up booking *${booking.booking_number}* at ${botAppOrigin()}/guest`,
   ];
   if (booking.payment_instructions.trim()) {
     lines.push("", "Deposit steps:", booking.payment_instructions.trim());
@@ -305,6 +1331,45 @@ export function formatCreatedHoldReply(
     );
   }
   return lines.join("\n");
+}
+
+function buildBotAddonSnapshot(
+  lines: { stay: RateItem; quantity: number }[],
+  guests: number,
+  nights: number,
+  rates: RateItem[],
+): string {
+  const paxPlan = planExtraPax(lines, guests);
+  const snapshot: BookingLine[] = lines.map((row) => ({
+    kind: "stay",
+    id: row.stay.id,
+    name: row.stay.name,
+    quantity: row.quantity,
+    amount_centavos: 0,
+  }));
+  for (const [addonId, qty] of Object.entries(paxPlan.extraBedQtyByAddonId)) {
+    const addon = rates.find((r) => r.id === addonId && r.kind === "addon");
+    if (!addon) continue;
+    snapshot.push({
+      kind: "addon",
+      id: addon.id,
+      name: addon.name,
+      quantity: qty,
+      amount_centavos: addon.weekday_rate_centavos * qty,
+    });
+  }
+  for (const row of lines) {
+    const extra = paxPlan.extraByStayId[row.stay.id] ?? 0;
+    if (extra < 1 || row.stay.extra_pax_fee_centavos < 1) continue;
+    snapshot.push({
+      kind: "addon",
+      id: `extra_pax:${row.stay.id}`,
+      name: `Extra guest (${row.stay.name})`,
+      quantity: extra,
+      amount_centavos: row.stay.extra_pax_fee_centavos * extra * nights,
+    });
+  }
+  return JSON.stringify(snapshot);
 }
 
 export async function createBotSandboxHold(
@@ -319,20 +1384,38 @@ export async function createBotSandboxHold(
       { status: 400 },
     );
   }
-  const stay =
-    rates.find((r) => r.id === draft.rate_item_id && r.kind === "stay") ??
-    null;
-  if (!stay || !stay.active) {
+  const lines = resolveDraftStayLines(draft, rates);
+  if (!lines.length) {
     throw Object.assign(new Error("Stay not found"), { status: 400 });
   }
-  const avail = await checkBotDraftAvailability(resort.id, draft, stay);
+  const avail = await checkBotDraftAvailability(resort.id, draft, rates);
   if (!avail.ok) {
     throw Object.assign(new Error(avail.reason), { status: 409 });
   }
-  const quote = quoteBotStayDraft(draft, stay);
+  const quote = quoteBotDraft(draft, lines);
+  // Include required extra-bed add-on pesos in total when present.
+  const nights = quote.nights;
+  const paxPlan = planExtraPax(lines, draft.guests_count!);
+  let addonExtra = 0;
+  for (const [addonId, qty] of Object.entries(paxPlan.extraBedQtyByAddonId)) {
+    const addon = rates.find((r) => r.id === addonId && r.kind === "addon");
+    if (addon) addonExtra += addon.weekday_rate_centavos * qty;
+  }
+  const totalCentavos = quote.total_centavos + addonExtra;
+  const depositCentavos = Math.max(Math.round(totalCentavos / 2), 1);
   const terms = resort.terms_and_conditions.trim();
   if (!terms) {
     throw Object.assign(new Error("Terms are not published yet"), {
+      status: 400,
+    });
+  }
+  if (!draft.terms_confirmed) {
+    throw Object.assign(new Error("Guest must accept house terms first"), {
+      status: 400,
+    });
+  }
+  if (!looksLikePersonName(draft.guest_name)) {
+    throw Object.assign(new Error("A real guest name is required"), {
       status: 400,
     });
   }
@@ -343,13 +1426,19 @@ export async function createBotSandboxHold(
     check_in: draft.check_in,
     check_out: draft.check_out,
     guests_count: draft.guests_count!,
-    total_amount: centavosToPesos(quote.total_centavos),
-    deposit_amount: centavosToPesos(quote.deposit_centavos),
+    total_amount: centavosToPesos(totalCentavos),
+    deposit_amount: centavosToPesos(depositCentavos),
     terms_signature: draft.guest_name.trim(),
     terms_text: terms,
-    rateItemId: stay.id,
-    unitLabel: stay.name,
-    stayLines: [{ id: stay.id, quantity: 1 }],
+    rateItemId: lines[0].stay.id,
+    unitLabel: quote.unit_label,
+    stayLines: lines.map((l) => ({ id: l.stay.id, quantity: l.quantity })),
+    addonSnapshot: buildBotAddonSnapshot(
+      lines,
+      draft.guests_count!,
+      nights,
+      rates,
+    ),
     source: "bot_sandbox",
     notes: "Awaiting owner deposit confirmation (bot sandbox)",
   });
@@ -360,9 +1449,12 @@ export function toSandboxBookingResult(
   booking: BookingWithMoney,
   paymentInstructions: string,
 ): BotSandboxBookingResult {
+  const origin = botAppOrigin();
   return {
     id: booking.id,
     booking_number: booking.booking_number,
+    public_token: booking.public_token,
+    confirmation_url: `${origin}/b/${booking.public_token}`,
     deposit_pesos: centavosToPesos(booking.deposit_amount_centavos),
     total_pesos: centavosToPesos(booking.total_amount_centavos),
     payment_instructions: paymentInstructions.trim(),

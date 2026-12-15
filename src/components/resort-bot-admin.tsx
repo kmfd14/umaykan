@@ -35,6 +35,10 @@ type ChatTurn = { role: "user" | "assistant"; content: string };
 function draftStripLabel(pendingDraft: BotBookingDraft | null): string | null {
   if (!pendingDraft) return null;
   const bits: string[] = [];
+  if (pendingDraft.preferred_language === "en") bits.push("EN");
+  if (pendingDraft.preferred_language === "fil") bits.push("FIL");
+  if (pendingDraft.privacy_confirmed) bits.push("Privacy ✓");
+  if (pendingDraft.terms_confirmed) bits.push("Terms ✓");
   if (pendingDraft.check_in && pendingDraft.check_out) {
     bits.push(`${pendingDraft.check_in} → ${pendingDraft.check_out}`);
   }
@@ -310,6 +314,7 @@ export function ResortBotAdmin({
                   (chat.length === 0 && !pendingDraft && !lastBooking)
                 }
                 onClick={() => {
+                  // New conversation: reset language + privacy session flags.
                   setChat([]);
                   setLastMeta(null);
                   setPendingDraft(null);
@@ -318,6 +323,9 @@ export function ResortBotAdmin({
               >
                 Clear
               </Button>
+              <p className="type-muted basis-full text-xs sm:basis-auto">
+                Clear starts a new chat and resets language and privacy flags.
+              </p>
             </form>
           </CardContent>
         </Card>

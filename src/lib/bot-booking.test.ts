@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyBotLanguagePreference,
+  applyBotPrivacyConsent,
+  buildOverCapacitySuggestion,
+  clearBotBookingFields,
+  detectPreferredLanguage,
   draftMissingFields,
   emptyBotBookingDraft,
   isBotBookingConfirm,
+  messageConfirmsPrivacy,
   isWeekendStay,
   mergeBotBookingDraft,
+  enrichDraftFromTranscript,
+  extractGuestName,
+  formatMissingDraftReply,
+  formatNextBookingStepReply,
+  formatStayChoicesReply,
+  isBotBookingDraftComplete,
+  messageLooksLikeBookingDetails,
+  parseLooseSingleDate,
+  parseLooseStayDates,
   quoteBotStayDraft,
+  sessionBookingGatesReady,
 } from "./bot-booking";
 import type { RateItem } from "./types";
 
@@ -85,6 +101,401 @@ describe("draftMissingFields", () => {
       "guest count",
       "stay",
     ]);
+  });
+});
+
+describe("privacy consent draft flag", () => {
+  it("detects explicit privacy agreement", () => {
+    expect(
+      messageConfirmsPrivacy(
+        "Yes, I am willing to provide my data for booking",
+      ),
+    ).toBe(true);
+    expect(messageConfirmsPrivacy("What are your rates?")).toBe(false);
+  });
+
+  it("treats short YES as consent only after a privacy ask", () => {
+    expect(messageConfirmsPrivacy("YES")).toBe(false);
+    expect(
+      messageConfirmsPrivacy("YES", [
+        {
+          role: "assistant",
+          content:
+            "For data privacy, are you willing to provide your details for booking?",
+        },
+      ]),
+    ).toBe(true);
+  });
+
+  it("locks privacy_confirmed once set", () => {
+    const draft = applyBotPrivacyConsent(
+      emptyBotBookingDraft(),
+      "YES",
+      [
+        {
+          role: "assistant",
+          content: "Data privacy: can we collect your booking details?",
+        },
+      ],
+    );
+    expect(draft.privacy_confirmed).toBe(true);
+    const again = applyBotPrivacyConsent(draft, "What time is check-in?");
+    expect(again.privacy_confirmed).toBe(true);
+  });
+});
+
+describe("language preference draft flag", () => {
+  it("detects English and Filipino", () => {
+    expect(detectPreferredLanguage("English please")).toBe("en");
+    expect(detectPreferredLanguage("Filipino po")).toBe("fil");
+    expect(detectPreferredLanguage("Tagalog")).toBe("fil");
+    expect(detectPreferredLanguage("What are your rates?")).toBe(null);
+  });
+
+  it("accepts short replies after a language ask", () => {
+    expect(
+      detectPreferredLanguage("Filipino", [
+        {
+          role: "assistant",
+          content: "Do you prefer English or Filipino?",
+        },
+      ]),
+    ).toBe("fil");
+  });
+
+  it("can switch language mid-chat and clear booking fields keeps flags", () => {
+    let draft = applyBotLanguagePreference(
+      emptyBotBookingDraft(),
+      "English",
+      [
+        {
+          role: "assistant",
+          content: "English or Filipino?",
+        },
+      ],
+    );
+    expect(draft.preferred_language).toBe("en");
+    draft = applyBotLanguagePreference(draft, "Filipino please");
+    expect(draft.preferred_language).toBe("fil");
+    draft = { ...draft, privacy_confirmed: true, guest_name: "Ana" };
+    const cleared = clearBotBookingFields(draft);
+    expect(cleared.guest_name).toBe("");
+    expect(cleared.preferred_language).toBe("fil");
+    expect(cleared.privacy_confirmed).toBe(true);
+  });
+});
+
+describe("parseLooseStayDates", () => {
+  it("parses December 20 to 21 with current Manila year", () => {
+    const parsed = parseLooseStayDates("December 20 to 21 for 18 guests");
+    expect(parsed).not.toBeNull();
+    expect(parsed!.check_in.endsWith("-12-20")).toBe(true);
+    expect(parsed!.check_out.endsWith("-12-21")).toBe(true);
+  });
+
+  it("parses December 20-21 without spaces around the dash", () => {
+    const parsed = parseLooseStayDates(
+      "Juan Dela Cruz, 09761122334, December 20-21",
+    );
+    expect(parsed).not.toBeNull();
+    expect(parsed!.check_in.endsWith("-12-20")).toBe(true);
+    expect(parsed!.check_out.endsWith("-12-21")).toBe(true);
+  });
+});
+
+describe("free-form guest details", () => {
+  it("extracts name from a comma list with phone and dates", () => {
+    expect(
+      extractGuestName("Juan Dela Cruz, 09761122334, December 20-21"),
+    ).toBe("Juan Dela Cruz");
+  });
+
+  it("rejects amenity phrases as guest names", () => {
+    expect(extractGuestName("grill-ready yard")).toBeNull();
+    expect(
+      extractGuestName(
+        "Private pool\nGrill-ready yard\nWhole-house kitchen",
+      ),
+    ).toBeNull();
+    const scrubbed = enrichDraftFromTranscript(
+      { ...emptyBotBookingDraft(), guest_name: "grill-ready yard" },
+      [
+        {
+          role: "assistant",
+          content: "Amenity: grill-ready yard and private pool",
+        },
+        { role: "user", content: "09761122334, December 20-21" },
+      ],
+      [villa],
+    );
+    expect(scrubbed.guest_name).toBe("");
+  });
+
+  it("rejects chat openers like hello english as guest names", () => {
+    expect(extractGuestName("hello english")).toBeNull();
+    expect(extractGuestName("Hello")).toBeNull();
+    expect(extractGuestName("English")).toBeNull();
+    const fromChat = enrichDraftFromTranscript(
+      emptyBotBookingDraft(),
+      [
+        { role: "user", content: "hello" },
+        { role: "assistant", content: "Hi! English or Filipino?" },
+        { role: "user", content: "english" },
+        { role: "assistant", content: "Thanks." },
+        {
+          role: "user",
+          content: "Juan Dela Cruz, 09761122334, December 20-21",
+        },
+      ],
+      [villa],
+    );
+    expect(fromChat.guest_name).toBe("Juan Dela Cruz");
+  });
+
+  it("merges free-form name phone dates in one message", () => {
+    const draft = mergeBotBookingDraft(
+      {
+        ...emptyBotBookingDraft(),
+        guests_count: 18,
+        rate_item_id: villa.id,
+        unit_label: "Whole villa",
+        stay_lines: [{ id: villa.id, quantity: 1 }],
+      },
+      "Juan Dela Cruz, 09761122334, December 20-21",
+      [villa],
+    );
+    expect(draft.guest_name).toBe("Juan Dela Cruz");
+    expect(draft.guest_phone).toBe("+639761122334");
+    expect(draft.check_in.endsWith("-12-20")).toBe(true);
+    expect(draft.check_out.endsWith("-12-21")).toBe(true);
+    expect(draft.rate_item_id).toBe(villa.id);
+  });
+
+  it("recovers stay names from earlier assistant turns", () => {
+    const draft = enrichDraftFromTranscript(
+      emptyBotBookingDraft(),
+      [
+        {
+          role: "assistant",
+          content:
+            "Stay: Whole Villa (16 pax max) + Villa A for 18 guests",
+        },
+      ],
+      [
+        villa,
+        {
+          ...villa,
+          id: "rate_a",
+          name: "A Villa",
+          capacity: 4,
+          extra_pax_max: 1,
+        },
+      ],
+    );
+    expect(draft.stay_lines.map((l) => l.id).sort()).toEqual(
+      ["rate_a", "rate_villa"].sort(),
+    );
+  });
+
+  it("recovers a full draft from an LLM-style summary before YES", () => {
+    const aVilla: RateItem = {
+      ...villa,
+      id: "rate_a",
+      name: "A Villa",
+      capacity: 4,
+      extra_pax_max: 1,
+    };
+    const free = "Juan Dela Cruz, 09761122334, December 20-21";
+    const partial = mergeBotBookingDraft(
+      { ...emptyBotBookingDraft(), guests_count: 18, privacy_confirmed: true },
+      free,
+      [villa, aVilla],
+    );
+    expect(partial.guest_name).toBe("Juan Dela Cruz");
+    expect(draftMissingFields(partial)).toContain("stay");
+
+    const summary = `Thank you! Here is the summary of your booking:
+• Guest Name: Juan Dela Cruz
+• Phone: 09761122334
+• Check-in: December 20, 2026
+• Check-out: December 21, 2026
+• Stay: Whole Villa (16 pax max) + Villa A
+• Total Guests: 18 guests`;
+
+    const onYes = enrichDraftFromTranscript(
+      mergeBotBookingDraft(partial, "YES", [villa, aVilla]),
+      [
+        { role: "user", content: free },
+        { role: "assistant", content: summary },
+        { role: "user", content: "YES" },
+      ],
+      [villa, aVilla],
+    );
+    expect(isBotBookingDraftComplete(onYes)).toBe(true);
+    expect(onYes.guest_name).toBe("Juan Dela Cruz");
+    expect(onYes.check_in).toBe("2026-12-20");
+    expect(onYes.check_out).toBe("2026-12-21");
+    expect(onYes.stay_lines.map((l) => l.id).sort()).toEqual(
+      ["rate_a", "rate_villa"].sort(),
+    );
+  });
+
+  it("detects free-form booking detail messages", () => {
+    expect(
+      messageLooksLikeBookingDetails(
+        "Juan Dela Cruz, 09761122334, December 20-21",
+      ),
+    ).toBe(true);
+    expect(messageLooksLikeBookingDetails("YES")).toBe(false);
+  });
+
+  it("asks for missing fields in plain language", () => {
+    const reply = formatMissingDraftReply(
+      {
+        ...emptyBotBookingDraft(),
+        guest_phone: "+639761122334",
+        check_in: "2026-12-20",
+        check_out: "2026-12-21",
+        guests_count: 18,
+      },
+      [villa],
+    );
+    expect(reply).toMatch(/full name/i);
+    expect(reply).toMatch(/Whole villa/);
+    expect(reply).not.toMatch(/invent/i);
+    expect(reply).not.toMatch(/booking number/i);
+    expect(reply).not.toMatch(/which room or villa \(you can name/i);
+  });
+
+  it("offers published stays instead of asking guests to invent names", () => {
+    const aVilla: RateItem = {
+      ...villa,
+      id: "rate_a",
+      name: "A Villa",
+      capacity: 4,
+      extra_pax_max: 1,
+    };
+    const reply = formatStayChoicesReply(
+      { ...emptyBotBookingDraft(), guests_count: 4, privacy_confirmed: true },
+      [villa, aVilla],
+    );
+    expect(reply).toMatch(/published stays fit/i);
+    expect(reply).toMatch(/Whole villa/);
+    expect(reply).toMatch(/A Villa/);
+    expect(reply).not.toMatch(/name more than one/i);
+
+    const onlyStay = formatMissingDraftReply(
+      {
+        ...emptyBotBookingDraft(),
+        guest_name: "Juan",
+        guest_phone: "+639761122334",
+        check_in: "2026-12-20",
+        check_out: "2026-12-21",
+        guests_count: 4,
+        privacy_confirmed: true,
+        preferred_language: "en",
+      },
+      [villa, aVilla],
+    );
+    expect(onlyStay).toMatch(/Whole villa/);
+    expect(onlyStay).not.toMatch(/please send which room/i);
+  });
+
+  it("asks language then privacy before booking fields", () => {
+    const empty = emptyBotBookingDraft();
+    expect(formatNextBookingStepReply(empty, [villa])).toMatch(
+      /English or Filipino/i,
+    );
+    expect(sessionBookingGatesReady(empty)).toBe(false);
+
+    const withLang = { ...empty, preferred_language: "en" as const };
+    expect(formatNextBookingStepReply(withLang, [villa])).toMatch(
+      /agree to share/i,
+    );
+
+    const gated = {
+      ...withLang,
+      privacy_confirmed: true,
+      guest_phone: "+639761122334",
+      check_in: "2026-12-20",
+      check_out: "2026-12-21",
+      guests_count: 18,
+    };
+    expect(sessionBookingGatesReady(gated)).toBe(true);
+    expect(formatNextBookingStepReply(gated, [villa])).toMatch(/full name/i);
+  });
+
+  it("parses a single month-name date", () => {
+    expect(parseLooseSingleDate("December 20, 2026")).toBe("2026-12-20");
+  });
+});
+
+describe("multi-stay merge", () => {
+  const aVilla: RateItem = {
+    ...villa,
+    id: "rate_a",
+    name: "A Villa",
+    capacity: 4,
+    extra_pax_max: 1,
+  };
+
+  it("merges Whole villa + A Villa into stay_lines", () => {
+    const draft = mergeBotBookingDraft(
+      null,
+      "Book Whole villa + A Villa for 18 pax from 2026-12-20 to 2026-12-21. Name: Juan Cruz mobile 09171234567",
+      [villa, aVilla],
+    );
+    expect(draft.stay_lines.map((l) => l.id).sort()).toEqual(
+      ["rate_a", "rate_villa"].sort(),
+    );
+    expect(draft.guests_count).toBe(18);
+    expect(draft.check_in).toBe("2026-12-20");
+    expect(draft.guest_phone).toBe("+639171234567");
+  });
+});
+
+describe("buildOverCapacitySuggestion", () => {
+  const wholeVilla: RateItem = {
+    ...villa,
+    id: "rate_villa",
+    name: "Whole villa",
+    capacity: 12,
+    extra_pax_max: 4,
+  };
+  const aVilla: RateItem = {
+    ...villa,
+    id: "rate_a",
+    name: "A Villa",
+    capacity: 4,
+    extra_pax_max: 1,
+    units_count: 1,
+  };
+
+  it("suggests an additional available stay before other dates", () => {
+    const reply = buildOverCapacitySuggestion({
+      primary: wholeVilla,
+      guests: 18,
+      checkIn: "2027-04-01",
+      checkOut: "2027-04-03",
+      availableOthers: [
+        { stay: aVilla, remaining: 1, maxBeds: 5 },
+      ],
+    });
+    expect(reply).toMatch(/A Villa/);
+    expect(reply).toMatch(/add/i);
+    expect(reply).not.toMatch(/Last resort: pick \*other dates\*/);
+  });
+
+  it("falls back to other dates when nothing else is free", () => {
+    const reply = buildOverCapacitySuggestion({
+      primary: wholeVilla,
+      guests: 18,
+      checkIn: "2027-04-01",
+      checkOut: "2027-04-03",
+      availableOthers: [],
+    });
+    expect(reply).toMatch(/Last resort/i);
+    expect(reply).toMatch(/other dates/i);
   });
 });
 

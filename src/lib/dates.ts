@@ -49,6 +49,35 @@ export function manilaTodayIso(): string {
   }).format(new Date());
 }
 
+/**
+ * Normalize a DB date / Date / ISO string to YYYY-MM-DD in Asia/Manila.
+ * Never use `Date#toISOString().slice(0, 10)` for DATE columns — in PH (UTC+8)
+ * a local-midnight Date becomes the previous UTC calendar day.
+ */
+export function asCalendarDateIso(value: unknown): string {
+  if (value instanceof Date) {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(value);
+  }
+  const s = String(value ?? "").trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (m) return m[1];
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(parsed);
+  }
+  return s.slice(0, 10);
+}
+
 /** Add whole days to a YYYY-MM-DD calendar date (Manila). */
 export function addDaysIso(isoDate: string, days: number): string {
   const base = parseManilaDate(isoDate);

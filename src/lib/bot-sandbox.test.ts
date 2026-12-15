@@ -28,34 +28,72 @@ describe("runBotSandboxChat local mode", () => {
   it("builds a draft then YES creates an inquiry hold with deposit reply", async () => {
     await ensureSeeded();
     // Far-future weekday stay — avoids seed inventory holds.
-    const step1 = await runBotSandboxChat({
-      resortId: DEMO_RESORT_ID,
-      message:
-        "Book Whole villa 2027-03-15 to 2027-03-17 for 4 pax. My name is Ana Reyes, 09171234567",
-    });
-    expect(step1.mode).toBe("local");
-    expect(step1.booking).toBeNull();
-    expect(step1.draft?.guest_name).toBe("Ana Reyes");
-    expect(step1.draft?.check_in).toBe("2027-03-15");
-    expect(step1.draft?.check_out).toBe("2027-03-17");
-    expect(step1.draft?.guests_count).toBe(4);
-    expect(step1.draft?.rate_item_id).toBeTruthy();
-    expect(step1.reply).toMatch(/Reply \*YES\* to confirm/i);
-    expect(step1.reply).toMatch(/Deposit due/i);
-    expect(step1.reply).not.toMatch(/\*\*/);
+    const details =
+      "Book Whole villa 2027-03-15 to 2027-03-17 for 4 pax. My name is Ana Reyes, 09171234567";
 
-    const step2 = await runBotSandboxChat({
+    const stepDetails = await runBotSandboxChat({
+      resortId: DEMO_RESORT_ID,
+      message: details,
+    });
+    expect(stepDetails.mode).toBe("local");
+    expect(stepDetails.booking).toBeNull();
+    expect(stepDetails.draft?.guest_name).toBe("Ana Reyes");
+    expect(stepDetails.draft?.check_in).toBe("2027-03-15");
+    expect(stepDetails.draft?.check_out).toBe("2027-03-17");
+    expect(stepDetails.draft?.guests_count).toBe(4);
+    expect(stepDetails.draft?.rate_item_id).toBeTruthy();
+    expect(stepDetails.reply).toMatch(/English or Filipino/i);
+
+    const stepLang = await runBotSandboxChat({
+      resortId: DEMO_RESORT_ID,
+      message: "English",
+      transcript: [
+        { role: "user", content: details },
+        { role: "assistant", content: stepDetails.reply },
+      ],
+      pendingDraft: stepDetails.draft,
+    });
+    expect(stepLang.draft?.preferred_language).toBe("en");
+    expect(stepLang.reply).toMatch(/agree to share/i);
+
+    const stepPrivacy = await runBotSandboxChat({
       resortId: DEMO_RESORT_ID,
       message: "YES",
-      pendingDraft: step1.draft,
+      transcript: [
+        { role: "user", content: details },
+        { role: "assistant", content: stepDetails.reply },
+        { role: "user", content: "English" },
+        { role: "assistant", content: stepLang.reply },
+      ],
+      pendingDraft: stepLang.draft,
     });
-    expect(step2.booking).not.toBeNull();
-    expect(step2.draft).toBeNull();
-    expect(step2.reply).toMatch(/Booking number/i);
-    expect(step2.reply.toLowerCase()).toMatch(/deposit/);
-    expect(step2.booking!.deposit_pesos).toBeGreaterThan(0);
+    expect(stepPrivacy.draft?.privacy_confirmed).toBe(true);
+    expect(stepPrivacy.booking).toBeNull();
+    expect(stepPrivacy.reply).toMatch(/Reply \*YES\* to confirm/i);
+    expect(stepPrivacy.reply).toMatch(/Deposit due/i);
+    expect(stepPrivacy.reply).toMatch(/Terms & Conditions/i);
+    expect(stepPrivacy.reply).toMatch(/\/terms/);
+    expect(stepPrivacy.reply).toMatch(/CANCEL/i);
+    expect(stepPrivacy.reply).not.toMatch(/\*\*/);
 
-    const saved = await getBookingById(step2.booking!.id);
+    const stepHold = await runBotSandboxChat({
+      resortId: DEMO_RESORT_ID,
+      message: "YES",
+      transcript: [
+        { role: "assistant", content: stepPrivacy.reply },
+        { role: "user", content: "YES" },
+      ],
+      pendingDraft: stepPrivacy.draft,
+    });
+    expect(stepHold.booking).not.toBeNull();
+    // Booking fields cleared; session flags (language/privacy) may remain.
+    expect(stepHold.draft?.guest_name).toBe("");
+    expect(stepHold.draft?.rate_item_id).toBe("");
+    expect(stepHold.reply).toMatch(/Booking number/i);
+    expect(stepHold.reply.toLowerCase()).toMatch(/deposit/);
+    expect(stepHold.booking!.deposit_pesos).toBeGreaterThan(0);
+
+    const saved = await getBookingById(stepHold.booking!.id);
     expect(saved).not.toBeNull();
     expect(saved!.status).toBe("inquiry");
     expect(saved!.source).toBe("bot_sandbox");

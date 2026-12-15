@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BOT_GUARDRAILS, buildBotSystemPrompt } from "./bot-prompt";
+import {
+  BOT_GUARDRAILS,
+  buildBotSystemPrompt,
+  formatBotStayCapacity,
+} from "./bot-prompt";
 import type { RateItem, Resort } from "./types";
 
 const resort = {
@@ -71,13 +75,27 @@ describe("buildBotSystemPrompt", () => {
     expect(system).toContain("You are Ana, the booking assistant for Test Pool");
     expect(system).toContain(BOT_GUARDRAILS.slice(0, 40));
     expect(system).toContain("Whole villa");
+    expect(system).toContain("max 12 pax");
     expect(system).toContain("₱9,000");
+    expect(system).toMatch(/Never invent extra beds/);
     expect(system).toMatch(/reply YES/i);
     expect(system).toMatch(/\*this\*/);
     expect(system).toMatch(/\*\*double asterisks\*\*/);
     expect(system).not.toMatch(/Still need:/);
+    expect(system).not.toMatch(/Never invent a hold, booking number/);
+    expect(system).toMatch(/any order or format/);
+    expect(system).toContain("Privacy consent: NOT confirmed yet");
+    expect(system).toContain("Language preference: NOT set");
     expect(groundedSources).toEqual(
-      expect.arrayContaining(["guardrails", "rates", "name", "faq", "terms"]),
+      expect.arrayContaining([
+        "guardrails",
+        "rates",
+        "name",
+        "faq",
+        "terms",
+        "privacy",
+        "language",
+      ]),
     );
   });
 
@@ -89,5 +107,38 @@ describe("buildBotSystemPrompt", () => {
     expect(system).toContain("You are the booking assistant for Test Pool");
     expect(system).not.toContain("You are Ana");
     expect(groundedSources).not.toContain("name");
+  });
+
+  it("marks privacy confirmed for the model when the draft flag is set", () => {
+    const { system } = buildBotSystemPrompt(resort, rates, {
+      privacyConfirmed: true,
+    });
+    expect(system).toContain("Privacy consent: CONFIRMED");
+    expect(system).not.toContain("NOT confirmed yet");
+  });
+
+  it("locks reply language when preferredLanguage is set", () => {
+    const en = buildBotSystemPrompt(resort, rates, {
+      preferredLanguage: "en",
+    });
+    expect(en.system).toContain("Language preference: English");
+    const fil = buildBotSystemPrompt(resort, rates, {
+      preferredLanguage: "fil",
+    });
+    expect(fil.system).toContain("Language preference: Filipino");
+  });
+
+  it("exposes base + extra-pax hard max on live rates", () => {
+    const withExtras: RateItem = {
+      ...rates[0],
+      capacity: 12,
+      extra_pax_max: 4,
+      extra_pax_fee_centavos: 50_000,
+    };
+    expect(formatBotStayCapacity(withExtras)).toContain("hard max 16 pax");
+    expect(formatBotStayCapacity(withExtras)).toContain("+4 extra");
+    const { system } = buildBotSystemPrompt(resort, [withExtras]);
+    expect(system).toContain("hard max 16 pax");
+    expect(system).toContain("₱500");
   });
 });
