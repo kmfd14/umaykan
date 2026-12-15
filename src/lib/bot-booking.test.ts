@@ -13,6 +13,7 @@ import {
   mergeBotBookingDraft,
   enrichDraftFromTranscript,
   extractGuestName,
+  extractPartySize,
   formatMissingDraftReply,
   formatNextBookingStepReply,
   formatStayChoicesReply,
@@ -231,6 +232,96 @@ describe("free-form guest details", () => {
     expect(scrubbed.guest_name).toBe("");
   });
 
+  it("does not invent party size from capacity copy like up to 16 pax", () => {
+    expect(extractPartySize("Whole villa (up to 16 pax)")).toBeNull();
+    expect(extractPartySize("for 18 guests")).toBe(18);
+    expect(extractPartySize("18 pax")).toBe(18);
+  });
+
+  it("accepts a bare number when the bot just asked for guest count", () => {
+    const asked = [
+      {
+        role: "assistant" as const,
+        content: "Got it — please send how many guests next.",
+      },
+    ];
+    expect(extractPartySize("4", asked)).toBe(4);
+    expect(extractPartySize("4", [])).toBe(4);
+    const draft = mergeBotBookingDraft(
+      {
+        ...emptyBotBookingDraft(),
+        guest_name: "KM Decena",
+        guest_phone: "+639761122334",
+        check_in: "2026-12-23",
+        check_out: "2026-12-25",
+        privacy_confirmed: true,
+        preferred_language: "en",
+      },
+      "4",
+      [villa],
+      [
+        ...asked,
+        { role: "user", content: "4" },
+      ],
+    );
+    expect(draft.guests_count).toBe(4);
+    expect(draft.rate_item_id).toBe("");
+  });
+
+  it("marks fully booked stays when remaining map is provided", () => {
+    const remaining = new Map([[villa.id, 0]]);
+    const reply = formatStayChoicesReply(
+      {
+        ...emptyBotBookingDraft(),
+        guests_count: 4,
+        check_in: "2026-12-19",
+        check_out: "2026-12-21",
+      },
+      [villa],
+      remaining,
+    );
+    expect(reply).toMatch(/fully booked|Nothing is free/i);
+    expect(reply).not.toMatch(/group of 44/i);
+  });
+
+  it("does not fill stay or pax from the published-stays menu when guest only sends a name", () => {
+    const aVilla: RateItem = {
+      ...villa,
+      id: "rate_a",
+      name: "A Villa",
+      capacity: 4,
+      extra_pax_max: 1,
+    };
+    const draft = enrichDraftFromTranscript(
+      {
+        ...emptyBotBookingDraft(),
+        guest_phone: "+639761122334",
+        check_in: "2026-12-23",
+        check_out: "2026-12-25",
+        privacy_confirmed: true,
+        preferred_language: "en",
+      },
+      [
+        {
+          role: "assistant",
+          content: `Thanks. I still need your full name, your mobile number, and how many guests.
+
+Here are the published stays:
+• Whole villa (up to 16 pax)
+• A Villa (up to 5 pax)
+
+How many guests are staying, and which of these would you like?`,
+        },
+        { role: "user", content: "KM Decena" },
+      ],
+      [villa, aVilla],
+    );
+    expect(draft.guest_name).toBe("KM Decena");
+    expect(draft.guests_count).toBeNull();
+    expect(draft.rate_item_id).toBe("");
+    expect(draft.stay_lines).toEqual([]);
+  });
+
   it("rejects chat openers like hello english as guest names", () => {
     expect(extractGuestName("hello english")).toBeNull();
     expect(extractGuestName("Hello")).toBeNull();
@@ -347,6 +438,64 @@ describe("free-form guest details", () => {
       ),
     ).toBe(true);
     expect(messageLooksLikeBookingDetails("YES")).toBe(false);
+    // Date-only follow-ups must hit local inventory (not the LLM).
+    expect(messageLooksLikeBookingDetails("How about Dec 23-25?")).toBe(
+      true,
+    );
+    expect(
+      messageLooksLikeBookingDetails("2026-12-23 to 2026-12-25"),
+    ).toBe(true);
+  });
+
+  it("clears stay pick when the guest changes dates", () => {
+    const draft = mergeBotBookingDraft(
+      {
+        ...emptyBotBookingDraft(),
+        guest_name: "Ben Ong",
+        guest_phone: "+639171234567",
+        check_in: "2026-12-19",
+        check_out: "2026-12-21",
+        guests_count: 4,
+        rate_item_id: villa.id,
+        unit_label: villa.name,
+        stay_lines: [{ id: villa.id, quantity: 1 }],
+        privacy_confirmed: true,
+        preferred_language: "en",
+      },
+      "How about Dec 23-25?",
+      [villa],
+    );
+    expect(draft.check_in).toBe("2026-12-23");
+    expect(draft.check_out).toBe("2026-12-25");
+    expect(draft.rate_item_id).toBe("");
+    expect(draft.stay_lines).toEqual([]);
+  });
+
+  it("does not offer a reserved stay as available when remaining is 0", () => {
+    const aVilla: RateItem = {
+      ...villa,
+      id: "rate_a",
+      name: "A Villa",
+      capacity: 4,
+      extra_pax_max: 1,
+    };
+    const remaining = new Map([
+      [villa.id, 0],
+      [aVilla.id, 1],
+    ]);
+    const reply = formatStayChoicesReply(
+      {
+        ...emptyBotBookingDraft(),
+        guests_count: 4,
+        check_in: "2026-12-23",
+        check_out: "2026-12-25",
+      },
+      [villa, aVilla],
+      remaining,
+    );
+    expect(reply).toMatch(/A Villa/i);
+    expect(reply).not.toMatch(/Whole villa.*free/i);
+    expect(reply).toMatch(/A Villa.*free|fits/i);
   });
 
   it("asks for missing fields in plain language", () => {
@@ -379,7 +528,7 @@ describe("free-form guest details", () => {
       { ...emptyBotBookingDraft(), guests_count: 4, privacy_confirmed: true },
       [villa, aVilla],
     );
-    expect(reply).toMatch(/published stays fit/i);
+    expect(reply).toMatch(/stays fit/i);
     expect(reply).toMatch(/Whole villa/);
     expect(reply).toMatch(/A Villa/);
     expect(reply).not.toMatch(/name more than one/i);

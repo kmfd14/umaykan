@@ -69,6 +69,45 @@ const PHONE_RE =
 const PAX_RE =
   /\b(\d{1,2})\s*(?:pax|guests?|people|persons?)\b/i;
 
+/** True when the last assistant turn asked for party size. */
+export function lastAssistantAskedGuestCount(
+  transcript: BotChatTurn[] = [],
+): boolean {
+  const last = [...transcript].reverse().find((m) => m.role === "assistant");
+  if (!last) return false;
+  return /how many guests|guest count|number of guests|\bpax\b|which of these would you like/i.test(
+    last.content,
+  );
+}
+
+/** Party size from guest wording — ignores capacity copy like "up to 16 pax". */
+export function extractPartySize(
+  message: string,
+  transcript: BotChatTurn[] = [],
+): number | null {
+  const text = message.trim();
+  // Guests often reply with just "4" after we ask for headcount.
+  if (/^\d{1,2}$/.test(text)) {
+    const n = Number(text);
+    if (!Number.isFinite(n) || n < 1 || n > 99) return null;
+    if (transcript.length === 0 || lastAssistantAskedGuestCount(transcript)) {
+      return n;
+    }
+    return null;
+  }
+  const cleaned = text
+    .replace(
+      /\b(?:up\s+to|max(?:imum)?|hard\s+max|sleeps?(?:\s+up\s+to)?)\s+\d{1,2}\s*(?:pax|guests?|people|persons?)\b/gi,
+      " ",
+    )
+    .replace(/\(\s*up\s+to\s+\d{1,2}\s*pax\s*\)/gi, " ");
+  const pax = cleaned.match(PAX_RE);
+  if (!pax) return null;
+  const n = Number(pax[1]);
+  if (!Number.isFinite(n) || n < 1 || n > 99) return null;
+  return n;
+}
+
 const NAME_RE =
   /(?:(?:my name is|i am|i'm|ako si|guest\s*name|full\s*name|name)\s*[:\-]\s*|\b(?:my name is|i am|i'm|ako si)\s+)([A-Za-z][A-Za-z .'-]{1,60})/i;
 
@@ -438,14 +477,14 @@ function applyLabeledSummaryFields(
     }
   }
   if (draft.guests_count == null) {
-    const m = blob.match(
-      /(?:total\s*)?guests?\s*[:\-]\s*(\d{1,2})|\b(\d{1,2})\s*guests?\b/i,
-    );
-    const n = Number(m?.[1] ?? m?.[2]);
+    // Only labeled draft fields — not free "16 guests" inside capacity offers.
+    const m = blob.match(/(?:total\s*)?guests?\s*[:\-]\s*(\d{1,2})\b/i);
+    const n = Number(m?.[1]);
     if (Number.isFinite(n) && n >= 1 && n <= 99) draft.guests_count = n;
   }
   if (!draft.rate_item_id && !(draft.stay_lines?.length > 0)) {
-    const m = blob.match(/stay\s*[:\-]\s*([^\n•]+)/i);
+    // Only "Stay: …" draft lines — not the published-stays menu.
+    const m = blob.match(/^\s*(?:[•*-]\s*)?stay\s*[:\-]\s*([^\n•]+)/im);
     if (m?.[1]) {
       const matched = matchAllStayNames(m[1], rates);
       if (matched.length) {
@@ -477,6 +516,8 @@ export function enrichDraftFromTranscript(
     .map((t) => t.content)
     .join("\n");
 
+  // Labeled draft fields may come from assistant summaries; free-form guesses
+  // (pax / stay names) must come from the guest — never from capacity menus.
   applyLabeledSummaryFields(next, blob, rates);
 
   if (next.guest_name.trim() && !looksLikePersonName(next.guest_name)) {
@@ -499,25 +540,27 @@ export function enrichDraftFromTranscript(
     }
   }
   if (!next.guest_phone.trim()) {
-    const phone = blob.match(PHONE_RE);
+    const phone = userBlob.match(PHONE_RE);
     if (phone) next.guest_phone = normalizePhPhone(phone[0]);
   }
   if (!next.check_in || !next.check_out) {
-    const loose = parseLooseStayDates(blob);
+    const loose =
+      parseLooseStayDates(userBlob) ?? parseLooseStayDates(blob);
     if (loose) {
       if (!next.check_in) next.check_in = loose.check_in;
       if (!next.check_out) next.check_out = loose.check_out;
     }
   }
   if (next.guests_count == null) {
-    const pax = blob.match(PAX_RE);
-    if (pax) {
-      const n = Number(pax[1]);
-      if (Number.isFinite(n) && n >= 1 && n <= 99) next.guests_count = n;
-    }
+    const latestUser = [...recent].reverse().find((t) => t.role === "user");
+    const fromLatest = latestUser
+      ? extractPartySize(latestUser.content, recent)
+      : null;
+    const n = fromLatest ?? extractPartySize(userBlob, recent);
+    if (n != null) next.guests_count = n;
   }
   if (!next.rate_item_id && !(next.stay_lines?.length > 0)) {
-    const matched = matchAllStayNames(blob, rates);
+    const matched = matchAllStayNames(userBlob, rates);
     if (matched.length) {
       next.stay_lines = matched.map((s) => ({ id: s.id, quantity: 1 }));
       syncPrimaryStay(next, rates);
@@ -527,14 +570,23 @@ export function enrichDraftFromTranscript(
 }
 
 /**
- * True when the guest is supplying identity / packed booking fields (not a
- * casual rate question that merely mentions dates).
+ * True when the guest is supplying identity / packed booking fields, or
+ * proposing stay dates (so inventory is checked locally — not by the LLM).
  */
-export function messageLooksLikeBookingDetails(message: string): boolean {
+export function messageLooksLikeBookingDetails(
+  message: string,
+  transcript: BotChatTurn[] = [],
+): boolean {
   const text = message.trim();
   if (!text || isBotBookingConfirm(text)) return false;
   if (PHONE_RE.test(text)) return true;
   if (extractGuestName(text)) return true;
+  if (extractPartySize(text, transcript) != null) return true;
+  // Date proposals: "How about Dec 23-25?" / ISO pairs — must hit live remaining.
+  if (parseLooseStayDates(text)) return true;
+  const isoDates = [...text.matchAll(ISO_DATE_RE)].map((m) => m[1]);
+  ISO_DATE_RE.lastIndex = 0;
+  if (isoDates.length >= 2) return true;
   // Comma-packed dumps: "Juan, 09…, Dec 20-21"
   if (/,/.test(text) && (PHONE_RE.test(text) || parseLooseStayDates(text))) {
     return true;
@@ -692,6 +744,7 @@ export function formatTermsAcceptReply(resort: Resort): string {
 export function formatNextBookingStepReply(
   draft: BotBookingDraft,
   rates: RateItem[] = [],
+  remainingByStayId?: Map<string, number>,
 ): string {
   if (!draft.preferred_language) {
     return "Before we continue — would you like English or Filipino for this chat?";
@@ -699,58 +752,119 @@ export function formatNextBookingStepReply(
   if (!draft.privacy_confirmed) {
     return "Thanks. For data privacy — do you agree to share your name, phone, and stay details for this booking? Reply *YES* if you are okay with that.";
   }
-  return formatMissingDraftReply(draft, rates);
+  return formatMissingDraftReply(draft, rates, remainingByStayId);
 }
 
 /** Offer published stays — guests should pick from this list, not invent names. */
 export function formatStayChoicesReply(
   draft: BotBookingDraft,
   rates: RateItem[],
+  /** Remaining units by stay id for the draft dates (omit = unknown / not checked). */
+  remainingByStayId?: Map<string, number>,
 ): string {
   const stays = rates.filter((r) => r.active && r.kind === "stay");
   if (!stays.length) {
     return "We do not have published rooms yet. I will note your dates and the owner can confirm options.";
   }
 
-  const allLines = stays.map((s) => {
+  const datesKnown = Boolean(
+    draft.check_in && draft.check_out && draft.check_out > draft.check_in,
+  );
+  const dateLabel =
+    datesKnown ? `${draft.check_in} → ${draft.check_out}` : "";
+
+  const lineFor = (s: RateItem): string => {
     const max = effectiveCapacity(s);
-    return `• *${s.name}* (up to ${max} pax)`;
-  });
+    if (!remainingByStayId) return `• *${s.name}* (up to ${max} pax)`;
+    const free = remainingByStayId.get(s.id) ?? 0;
+    if (free < 1) {
+      return `• *${s.name}* (up to ${max} pax) — fully booked for ${dateLabel}`;
+    }
+    return `• *${s.name}* (up to ${max} pax, ${free} free for ${dateLabel})`;
+  };
+
+  const openStays = remainingByStayId
+    ? stays.filter((s) => (remainingByStayId.get(s.id) ?? 0) > 0)
+    : stays;
 
   const guests = draft.guests_count;
   if (guests != null && guests > 0) {
-    const fitting = stays.filter((s) => effectiveCapacity(s) >= guests);
+    const fitting = openStays.filter((s) => effectiveCapacity(s) >= guests);
     if (fitting.length === 1) {
       return [
         `For *${guests}* guests, *${fitting[0].name}* fits (up to ${effectiveCapacity(fitting[0])} pax).`,
-        "Reply with that stay name to continue, or say if you want a different option from:",
-        ...allLines,
+        "Reply with that stay name to continue, or pick another open option:",
+        ...openStays.map(lineFor),
       ].join("\n");
     }
     if (fitting.length > 1) {
       return [
-        `For *${guests}* guests, these published stays fit:`,
-        ...fitting.map(
-          (s) => `• *${s.name}* (up to ${effectiveCapacity(s)} pax)`,
-        ),
+        `For *${guests}* guests, these stays fit${datesKnown ? ` and are open for *${dateLabel}*` : ""}:`,
+        ...fitting.map(lineFor),
         "",
         "Which one would you like? You can also combine more than one.",
       ].join("\n");
     }
-    return [
-      `For *${guests}* guests, no single stay is large enough on its own. Published options:`,
-      ...allLines,
-      "",
-      "Tell me which ones to combine for your group (for example Whole villa + A Villa).",
-    ].join("\n");
+    if (openStays.length) {
+      return [
+        `For *${guests}* guests, no single open stay is large enough on its own${datesKnown ? ` for *${dateLabel}*` : ""}. Options still free:`,
+        ...openStays.map(lineFor),
+        "",
+        "Tell me which ones to combine for your group.",
+      ].join("\n");
+    }
+    return datesKnown
+      ? `Nothing is free for *${dateLabel}* right now. Share other dates and I will check again.`
+      : `No published stay fits *${guests}* guests alone. Share dates so I can check combinations.`;
+  }
+
+  if (datesKnown && remainingByStayId && openStays.length === 0) {
+    return `All published stays are fully booked for *${dateLabel}*. Share other dates and I will check again.`;
   }
 
   return [
-    "Here are the published stays:",
-    ...allLines,
+    datesKnown
+      ? `Here are the published stays for *${dateLabel}*:`
+      : "Here are the published stays:",
+    ...(openStays.length ? openStays : stays).map(lineFor),
     "",
     "How many guests are staying, and which of these would you like?",
   ].join("\n");
+}
+
+/** Live remaining units for draft dates (empty map if dates are incomplete). */
+export async function remainingUnitsForDraftDates(
+  resortId: string,
+  draft: BotBookingDraft,
+  rates: RateItem[],
+): Promise<Map<string, number> | undefined> {
+  if (
+    !draft.check_in ||
+    !draft.check_out ||
+    draft.check_out <= draft.check_in
+  ) {
+    return undefined;
+  }
+  const bookings = await listAvailabilityBookings(
+    resortId,
+    draft.check_in,
+    draft.check_out,
+    [...SERVER_HOLD_STATUSES],
+  );
+  const map = new Map<string, number>();
+  for (const stay of rates.filter((r) => r.active && r.kind === "stay")) {
+    map.set(
+      stay.id,
+      remainingUnits(
+        stay.id,
+        stay.units_count,
+        draft.check_in,
+        draft.check_out,
+        bookings,
+      ),
+    );
+  }
+  return map;
 }
 
 export function sessionBookingGatesReady(draft: BotBookingDraft): boolean {
@@ -773,6 +887,7 @@ export function draftHasBookingProgress(draft: BotBookingDraft): boolean {
 export function formatMissingDraftReply(
   draft: BotBookingDraft,
   rates: RateItem[] = [],
+  remainingByStayId?: Map<string, number>,
 ): string {
   const missing = draftMissingFields(draft);
   if (!missing.length) {
@@ -781,7 +896,7 @@ export function formatMissingDraftReply(
 
   // Stay unknown → show published options; never ask guests to invent room names.
   if (missing.length === 1 && missing[0] === "stay") {
-    return formatStayChoicesReply(draft, rates);
+    return formatStayChoicesReply(draft, rates, remainingByStayId);
   }
 
   const ask: Record<string, string> = {
@@ -798,7 +913,7 @@ export function formatMissingDraftReply(
   const needsStay = missing.includes("stay");
 
   if (!needed.length && needsStay) {
-    return formatStayChoicesReply(draft, rates);
+    return formatStayChoicesReply(draft, rates, remainingByStayId);
   }
 
   let lead: string;
@@ -809,7 +924,7 @@ export function formatMissingDraftReply(
   }
 
   if (!needsStay) return lead;
-  return `${lead}\n\n${formatStayChoicesReply(draft, rates)}`;
+  return `${lead}\n\n${formatStayChoicesReply(draft, rates, remainingByStayId)}`;
 }
 
 export function draftMissingFields(draft: BotBookingDraft): string[] {
@@ -888,6 +1003,7 @@ export function mergeBotBookingDraft(
   prev: BotBookingDraft | null | undefined,
   message: string,
   rates: RateItem[],
+  transcript: BotChatTurn[] = [],
 ): BotBookingDraft {
   const base = prev ?? emptyBotBookingDraft();
   const next: BotBookingDraft = {
@@ -905,7 +1021,10 @@ export function mergeBotBookingDraft(
   const text = message.trim();
   if (!text || isBotBookingConfirm(text)) return next;
 
+  const prevCheckIn = next.check_in;
+  const prevCheckOut = next.check_out;
   const dates = [...text.matchAll(ISO_DATE_RE)].map((m) => m[1]);
+  ISO_DATE_RE.lastIndex = 0;
   if (dates.length >= 2) {
     const [a, b] = dates;
     if (a < b) {
@@ -930,12 +1049,23 @@ export function mergeBotBookingDraft(
       next.check_out = loose.check_out;
     }
   }
-
-  const pax = text.match(PAX_RE);
-  if (pax) {
-    const n = Number(pax[1]);
-    if (Number.isFinite(n) && n >= 1 && n <= 99) next.guests_count = n;
+  // Changing an existing date window → drop prior stay so live remaining is re-offered.
+  // First-time dates on a draft that already named a stay keep that pick.
+  if (
+    prevCheckIn &&
+    prevCheckOut &&
+    next.check_in &&
+    next.check_out &&
+    (next.check_in !== prevCheckIn || next.check_out !== prevCheckOut)
+  ) {
+    next.rate_item_id = "";
+    next.unit_label = "";
+    next.stay_lines = [];
+    next.terms_confirmed = false;
   }
+
+  const party = extractPartySize(text, transcript);
+  if (party != null) next.guests_count = party;
 
   const phone = text.match(PHONE_RE);
   if (phone) next.guest_phone = normalizePhPhone(phone[0]);

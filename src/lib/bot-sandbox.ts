@@ -21,6 +21,7 @@ import {
   lastAssistantAskedTermsAccept,
   messageLooksLikeBookingDetails,
   mergeBotBookingDraft,
+  remainingUnitsForDraftDates,
   sessionBookingGatesReady,
   quoteBotDraft,
   resolveDraftStayLines,
@@ -264,7 +265,7 @@ async function runBotSandboxChatRaw(input: {
     enrichDraftFromTranscript(
       applyBotLanguagePreference(
         applyBotPrivacyConsent(
-          mergeBotBookingDraft(input.pendingDraft, message, rates),
+          mergeBotBookingDraft(input.pendingDraft, message, rates, transcript),
           message,
           transcript,
         ),
@@ -281,6 +282,11 @@ async function runBotSandboxChatRaw(input: {
     privacyConfirmed: draft.privacy_confirmed,
     preferredLanguage: draft.preferred_language,
   });
+  const remainingByStayId = await remainingUnitsForDraftDates(
+    resort.id,
+    draft,
+    rates,
+  );
 
   // Over capacity across selected stays — suggest adding another stay (dates last).
   if (
@@ -344,11 +350,15 @@ async function runBotSandboxChatRaw(input: {
   // or the guest just sent a details dump / YES.
   const inBookingFlow =
     draftHasBookingProgress(draft) ||
-    messageLooksLikeBookingDetails(message) ||
+    messageLooksLikeBookingDetails(message, transcript) ||
     isBotBookingConfirm(message);
 
   if (inBookingFlow && !sessionBookingGatesReady(draft)) {
-    const reply = formatNextBookingStepReply(draft, rates);
+    const reply = formatNextBookingStepReply(
+      draft,
+      rates,
+      remainingByStayId,
+    );
     const usage = await recordTurnUsage({
       resort,
       system,
@@ -447,7 +457,11 @@ async function runBotSandboxChatRaw(input: {
     }
 
     if (!isBotBookingDraftComplete(draft)) {
-      const reply = formatMissingDraftReply(draft, rates);
+      const reply = formatMissingDraftReply(
+        draft,
+        rates,
+        remainingByStayId,
+      );
       const usage = await recordTurnUsage({
         resort,
         system,
@@ -468,12 +482,17 @@ async function runBotSandboxChatRaw(input: {
     // Complete draft + YES that wasn't on the summary → show official summary below.
   }
 
-  // Packed details after gates: ask only for what is still missing (no LLM fake summary).
+  // Packed details / date proposals: ask only for what is still missing, with
+  // live remaining (Reserved + Confirmed). Never let the LLM invent stock.
   if (
-    messageLooksLikeBookingDetails(message) &&
+    messageLooksLikeBookingDetails(message, transcript) &&
     !isBotBookingDraftComplete(draft)
   ) {
-    const reply = formatMissingDraftReply(draft, rates);
+    const reply = formatMissingDraftReply(
+      draft,
+      rates,
+      remainingByStayId,
+    );
     const usage = await recordTurnUsage({
       resort,
       system,
@@ -484,7 +503,9 @@ async function runBotSandboxChatRaw(input: {
     });
     return {
       reply,
-      groundedSources,
+      groundedSources: remainingByStayId
+        ? [...groundedSources, "rates"]
+        : groundedSources,
       mode: "local",
       usage,
       draft,
@@ -496,7 +517,11 @@ async function runBotSandboxChatRaw(input: {
   if (isBotBookingDraftComplete(draft)) {
     const lines = resolveDraftStayLines(draft, rates);
     if (!lines.length) {
-      const reply = formatStayChoicesReply(draft, rates);
+      const reply = formatStayChoicesReply(
+        draft,
+        rates,
+        remainingByStayId,
+      );
       const usage = await recordTurnUsage({
         resort,
         system,
