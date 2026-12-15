@@ -40,8 +40,9 @@ describe("runBotSandboxChat local mode", () => {
     expect(step1.draft?.check_out).toBe("2027-03-17");
     expect(step1.draft?.guests_count).toBe(4);
     expect(step1.draft?.rate_item_id).toBeTruthy();
-    expect(step1.reply).toMatch(/Reply YES to confirm/i);
+    expect(step1.reply).toMatch(/Reply \*YES\* to confirm/i);
     expect(step1.reply).toMatch(/Deposit due/i);
+    expect(step1.reply).not.toMatch(/\*\*/);
 
     const step2 = await runBotSandboxChat({
       resortId: DEMO_RESORT_ID,

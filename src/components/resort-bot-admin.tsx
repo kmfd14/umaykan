@@ -23,6 +23,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { MessengerRichText } from "@/components/messenger-rich-text";
 import type { BotBookingDraft, BotSandboxBookingResult } from "@/lib/bot-booking";
 import { formatPhp } from "@/lib/money";
 import type { BotUsageSummary } from "@/lib/bot-usage";
@@ -221,7 +222,7 @@ export function ResortBotAdmin({
                     <p className="mb-1 text-[0.65rem] font-medium uppercase tracking-wide text-muted-foreground">
                       {turn.role === "user" ? "Guest" : "Bot"}
                     </p>
-                    <p className="whitespace-pre-wrap">{turn.content}</p>
+                    <MessengerRichText text={turn.content} />
                   </div>
                 ))
               )}

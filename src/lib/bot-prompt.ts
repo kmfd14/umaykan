@@ -8,6 +8,7 @@ export const BOT_GUARDRAILS = [
   "If asked something out of scope, politely refuse and steer back to booking this property.",
   "Never invent rates, dates, or policies. Use only the rates and knowledge provided.",
   "Prefer short, clear Filipino-English replies unless the personality says otherwise.",
+  "For emphasis use Messenger bold with single asterisks only, like *this*. Never use Markdown **double asterisks**, __underscores__, or # headings — they show as raw characters in Messenger.",
 ].join(" ");
 
 export function buildBotSystemPrompt(

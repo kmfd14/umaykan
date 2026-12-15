@@ -11,6 +11,7 @@ import {
   type BotBookingDraft,
   type BotSandboxBookingResult,
 } from "@/lib/bot-booking";
+import { normalizeMessengerMarkup } from "@/lib/bot-message-format";
 import { buildBotSystemPrompt } from "@/lib/bot-prompt";
 import { formatPhp } from "@/lib/money";
 import { listActiveRateItems } from "@/lib/rates";
@@ -234,6 +235,20 @@ async function recordTurnUsage(input: {
 }
 
 export async function runBotSandboxChat(input: {
+  resortId: string;
+  message: string;
+  transcript?: SandboxChatMessage[];
+  pendingDraft?: BotBookingDraft | null;
+}): Promise<SandboxChatResult> {
+  const result = await runBotSandboxChatRaw(input);
+  return {
+    ...result,
+    // Messenger (and this sandbox) use *bold*, not Markdown **bold**.
+    reply: normalizeMessengerMarkup(result.reply),
+  };
+}
+
+async function runBotSandboxChatRaw(input: {
   resortId: string;
   message: string;
   transcript?: SandboxChatMessage[];

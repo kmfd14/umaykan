@@ -72,6 +72,8 @@ describe("buildBotSystemPrompt", () => {
     expect(system).toContain("Whole villa");
     expect(system).toContain("₱9,000");
     expect(system).toMatch(/reply YES/i);
+    expect(system).toMatch(/\*this\*/);
+    expect(system).toMatch(/\*\*double asterisks\*\*/);
     expect(groundedSources).toEqual(
       expect.arrayContaining(["guardrails", "rates", "faq", "terms"]),
     );

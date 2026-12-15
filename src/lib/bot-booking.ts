@@ -279,13 +279,13 @@ export function formatBotBookingSummary(
     `• Stay: ${quote.unit_label}`,
     `• Dates: ${draft.check_in} → ${draft.check_out} (${quote.nights} night${quote.nights === 1 ? "" : "s"}, ${quote.weekend ? "weekend" : "weekday"} rate)`,
     `• Guests: ${draft.guests_count}`,
-    `• Total: ${formatPhp(quote.total_centavos)}`,
-    `• Deposit due (50%): ${formatPhp(quote.deposit_centavos)}`,
+    `• Total: *${formatPhp(quote.total_centavos)}*`,
+    `• Deposit due (50%): *${formatPhp(quote.deposit_centavos)}*`,
   ];
   if (pay) {
     lines.push("", "Deposit steps after confirm:", pay);
   }
-  lines.push("", "Reply YES to confirm.");
+  lines.push("", "Reply *YES* to confirm.");
   return lines.join("\n");
 }
 
@@ -293,8 +293,8 @@ export function formatCreatedHoldReply(
   booking: BotSandboxBookingResult,
 ): string {
   const lines = [
-    `Hold created. Booking number: ${booking.booking_number}.`,
-    `Status: inquiry. Deposit due: ${formatPhp(booking.deposit_pesos * 100)}.`,
+    `Hold created. Booking number: *${booking.booking_number}*.`,
+    `Status: inquiry. Deposit due: *${formatPhp(booking.deposit_pesos * 100)}*.`,
   ];
   if (booking.payment_instructions.trim()) {
     lines.push("", "Deposit steps:", booking.payment_instructions.trim());

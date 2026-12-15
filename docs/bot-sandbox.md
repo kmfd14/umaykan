@@ -7,7 +7,7 @@ Test booking-only replies in Admin before the client Facebook Page sees traffic.
 1. Open **Admin → Resorts → [property]**.
 2. Fill **Voice** (personality) and **Knowledge** (FAQ, terms, scope).
 3. Optional: upload PDF/Excel/CSV under Knowledge. Files are **stored** only; indexing comes later. Sandbox answers from text + live rates.
-4. Use **Sandbox** chat. Ask a rate question, then an off-topic question — the bot should refuse and steer back to booking.
+4. Use **Sandbox** chat. Ask a rate question, then an off-topic question — the bot should refuse and steer back to booking. Replies use Messenger bold (`*like this*`); the sandbox renders that as bold. Markdown `**bold**` is normalized away so Make/Messenger do not show raw asterisks.
 5. On **Deploy**, rotate Make secrets, paste them into Make, connect the Facebook Page in Make, then test with a Page/app role account.
 
 Live guest messages still go **Facebook Page → Make → Umaykan APIs**. This sandbox is not Facebook.
