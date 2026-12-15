@@ -23,12 +23,27 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import type { BotBookingDraft, BotSandboxBookingResult } from "@/lib/bot-booking";
 import { formatPhp } from "@/lib/money";
 import type { BotUsageSummary } from "@/lib/bot-usage";
 import type { BotKnowledgeFile, Resort } from "@/lib/types";
 import { toast } from "sonner";
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
+
+function draftStripLabel(pendingDraft: BotBookingDraft | null): string | null {
+  if (!pendingDraft) return null;
+  const bits: string[] = [];
+  if (pendingDraft.check_in && pendingDraft.check_out) {
+    bits.push(`${pendingDraft.check_in} → ${pendingDraft.check_out}`);
+  }
+  if (pendingDraft.unit_label) bits.push(pendingDraft.unit_label);
+  if (pendingDraft.guests_count != null) {
+    bits.push(`${pendingDraft.guests_count} pax`);
+  }
+  if (pendingDraft.guest_name) bits.push(pendingDraft.guest_name);
+  return bits.length ? bits.join(" · ") : null;
+}
 
 export function ResortBotAdmin({
   resort,
@@ -43,11 +58,17 @@ export function ResortBotAdmin({
   const [revealed, setRevealed] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState("");
+  const [pendingDraft, setPendingDraft] = useState<BotBookingDraft | null>(
+    null,
+  );
+  const [lastBooking, setLastBooking] =
+    useState<BotSandboxBookingResult | null>(null);
   const [lastMeta, setLastMeta] = useState<{
     mode: "llm" | "local";
     groundedSources: string[];
     chargeLabel: string;
   } | null>(null);
+  const draftLabel = draftStripLabel(pendingDraft);
 
   const markupPercent = (resort.bot_markup_bps ?? 1000) / 100;
 
@@ -205,6 +226,21 @@ export function ResortBotAdmin({
                 ))
               )}
             </div>
+            {draftLabel ? (
+              <p className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-xs">
+                <span className="font-medium">Draft: </span>
+                {draftLabel}
+              </p>
+            ) : null}
+            {lastBooking ? (
+              <Alert>
+                <AlertTitle>Hold Created</AlertTitle>
+                <AlertDescription>
+                  Booking {lastBooking.booking_number} · Deposit{" "}
+                  {formatPhp(Math.round(lastBooking.deposit_pesos * 100))}
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {lastMeta ? (
               <p className="type-muted text-xs">
                 Mode: {lastMeta.mode} · {lastMeta.chargeLabel} · Sources:{" "}
@@ -228,6 +264,7 @@ export function ResortBotAdmin({
                     resortId: resort.id,
                     message,
                     transcript: nextTranscript,
+                    pendingDraft,
                   });
                   if (!result.ok) {
                     toast.error(result.error);
@@ -240,6 +277,8 @@ export function ResortBotAdmin({
                     ]);
                     return;
                   }
+                  setPendingDraft(result.draft);
+                  setLastBooking(result.booking);
                   setLastMeta({
                     mode: result.mode,
                     groundedSources: result.groundedSources,
@@ -265,10 +304,15 @@ export function ResortBotAdmin({
               <Button
                 type="button"
                 variant="outline"
-                disabled={pending || chat.length === 0}
+                disabled={
+                  pending ||
+                  (chat.length === 0 && !pendingDraft && !lastBooking)
+                }
                 onClick={() => {
                   setChat([]);
                   setLastMeta(null);
+                  setPendingDraft(null);
+                  setLastBooking(null);
                 }}
               >
                 Clear

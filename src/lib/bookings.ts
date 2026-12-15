@@ -421,6 +421,8 @@ export async function createGuestHold(input: {
   unitLabel?: string;
   addonSnapshot?: string;
   stayLines?: { id: string; quantity: number }[];
+  /** Defaults to web; sandbox bot uses bot_sandbox. */
+  source?: string;
 }): Promise<BookingWithMoney> {
   await ensureSeeded();
   if (!input.guest_name.trim()) {
@@ -480,6 +482,7 @@ export async function createGuestHold(input: {
   const unitLabel = input.unitLabel?.trim() || "Whole villa";
   const addonSnapshot = input.addonSnapshot?.trim() || "[]";
   const primaryRateId = stayLines[0]?.id ?? input.rateItemId ?? null;
+  const source = input.source?.trim() || "web";
   await sql(
     `insert into bookings (
       id, resort_id, public_token, booking_number, status, guest_name, guest_phone,
@@ -487,7 +490,7 @@ export async function createGuestHold(input: {
       total_amount_centavos, deposit_amount_centavos, notes, source,
       external_ref, board_order, terms_accepted_at, terms_signature, terms_text_snapshot,
       rate_item_id, addon_snapshot
-    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,$10,$11,$12,$13,'web',null,$14,now(),$15,$16,$17,$18)`,
+    ) values ($1,$2,$3,$4,'inquiry',$5,$6,'',$7,$8,$9,$10,$11,$12,$13,$14,null,$15,now(),$16,$17,$18,$19)`,
     [
       id,
       input.resortId,
@@ -502,6 +505,7 @@ export async function createGuestHold(input: {
       pesosToCentavos(input.total_amount),
       pesosToCentavos(input.deposit_amount),
       input.notes?.trim() || "Awaiting owner deposit confirmation",
+      source,
       Date.now() % 100000,
       signature,
       input.terms_text.trim(),

@@ -16,6 +16,7 @@ import {
   createBotKnowledgeFile,
   deleteBotKnowledgeFile,
 } from "@/lib/bot-knowledge";
+import type { BotBookingDraft } from "@/lib/bot-booking";
 import {
   runBotSandboxChat,
   type SandboxChatMessage,
@@ -452,6 +453,7 @@ export async function actionTestBotChat(input: {
   resortId: string;
   message: string;
   transcript?: SandboxChatMessage[];
+  pendingDraft?: BotBookingDraft | null;
 }) {
   await requireRole(["platform_admin"]);
   try {

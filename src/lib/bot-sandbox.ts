@@ -1,3 +1,16 @@
+import {
+  checkBotDraftAvailability,
+  createBotSandboxHold,
+  draftMissingFields,
+  formatBotBookingSummary,
+  formatCreatedHoldReply,
+  isBotBookingConfirm,
+  isBotBookingDraftComplete,
+  mergeBotBookingDraft,
+  quoteBotStayDraft,
+  type BotBookingDraft,
+  type BotSandboxBookingResult,
+} from "@/lib/bot-booking";
 import { buildBotSystemPrompt } from "@/lib/bot-prompt";
 import { formatPhp } from "@/lib/money";
 import { listActiveRateItems } from "@/lib/rates";
@@ -19,6 +32,8 @@ export type SandboxChatResult = {
   groundedSources: string[];
   mode: "llm" | "local";
   usage: BotUsageEvent;
+  draft: BotBookingDraft | null;
+  booking: BotSandboxBookingResult | null;
 };
 
 const OFF_TOPIC =
@@ -173,10 +188,56 @@ async function llmReply(
   };
 }
 
+function findStay(
+  draft: BotBookingDraft,
+  rates: RateItem[],
+): RateItem | null {
+  return (
+    rates.find((r) => r.id === draft.rate_item_id && r.kind === "stay") ??
+    null
+  );
+}
+
+function appendStillNeed(reply: string, draft: BotBookingDraft): string {
+  const missing = draftMissingFields(draft);
+  if (missing.length === 0) return reply;
+  const note = `Still need: ${missing.join(", ")}.`;
+  if (reply.includes("Still need:")) return reply;
+  return `${reply}\n\n${note}`;
+}
+
+async function recordTurnUsage(input: {
+  resort: Resort;
+  system: string;
+  message: string;
+  reply: string;
+  mode: "llm" | "local";
+  model: string;
+  promptTokens?: number;
+  completionTokens?: number;
+}): Promise<BotUsageEvent> {
+  const promptTokens =
+    input.promptTokens ??
+    estimateTokens(input.system) + estimateTokens(input.message);
+  const completionTokens =
+    input.completionTokens ?? estimateTokens(input.reply);
+  return recordBotUsageEvent({
+    resortId: input.resort.id,
+    channel: "sandbox",
+    mode: input.mode,
+    model: input.model,
+    promptTokens,
+    completionTokens,
+    markupBps: input.resort.bot_markup_bps ?? 1000,
+    billable: true,
+  });
+}
+
 export async function runBotSandboxChat(input: {
   resortId: string;
   message: string;
   transcript?: SandboxChatMessage[];
+  pendingDraft?: BotBookingDraft | null;
 }): Promise<SandboxChatResult> {
   const resort = await getResortById(input.resortId);
   if (!resort) {
@@ -185,12 +246,126 @@ export async function runBotSandboxChat(input: {
   const rates = await listActiveRateItems(resort.id);
   const { system, groundedSources } = buildBotSystemPrompt(resort, rates);
   const message = input.message.trim().slice(0, 2000);
-  const cfg = llmConfigured();
+  const draft = mergeBotBookingDraft(input.pendingDraft, message, rates);
+
+  // Confirm + complete → create inquiry hold (server-owned; secrets stay here).
+  if (isBotBookingConfirm(message) && isBotBookingDraftComplete(draft)) {
+    try {
+      const booking = await createBotSandboxHold(resort, draft, rates);
+      const reply = formatCreatedHoldReply(booking);
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources: [...groundedSources, "booking"],
+        mode: "local",
+        usage,
+        draft: null,
+        booking,
+      };
+    } catch (e) {
+      const reply =
+        e instanceof Error
+          ? e.message
+          : "Could not create the hold. Try other dates or details.";
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources,
+        mode: "local",
+        usage,
+        draft,
+        booking: null,
+      };
+    }
+  }
+
+  // Complete draft → grounded summary + ask YES (skip free-form LLM).
+  if (isBotBookingDraftComplete(draft)) {
+    const stay = findStay(draft, rates);
+    if (!stay) {
+      const reply =
+        "I could not match that stay. Name a room or villa from the live rates.";
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources,
+        mode: "local",
+        usage,
+        draft,
+        booking: null,
+      };
+    }
+    const avail = await checkBotDraftAvailability(resort.id, draft, stay);
+    if (!avail.ok) {
+      const reply = avail.reason;
+      const usage = await recordTurnUsage({
+        resort,
+        system,
+        message,
+        reply,
+        mode: "local",
+        model: "local-booking",
+      });
+      return {
+        reply,
+        groundedSources,
+        mode: "local",
+        usage,
+        draft,
+        booking: null,
+      };
+    }
+    const quote = quoteBotStayDraft(draft, stay);
+    const reply = formatBotBookingSummary(
+      draft,
+      quote,
+      resort.payment_instructions,
+    );
+    const usage = await recordTurnUsage({
+      resort,
+      system,
+      message,
+      reply,
+      mode: "local",
+      model: "local-booking",
+    });
+    return {
+      reply,
+      groundedSources: [...groundedSources, "booking-draft"],
+      mode: "local",
+      usage,
+      draft,
+      booking: null,
+    };
+  }
+
   let reply: string;
   let mode: "llm" | "local" = "local";
   let promptTokens = 0;
   let completionTokens = 0;
   let model = "local-heuristic";
+  const cfg = llmConfigured();
 
   if (cfg) {
     try {
@@ -217,17 +392,27 @@ export async function runBotSandboxChat(input: {
     completionTokens = estimateTokens(reply);
   }
 
-  // Sandbox is billable so you can test markup math before Make goes live.
+  reply = appendStillNeed(reply, draft);
+
   const usage = await recordBotUsageEvent({
     resortId: resort.id,
     channel: "sandbox",
     mode,
     model,
     promptTokens,
-    completionTokens,
+    completionTokens: estimateTokens(reply),
     markupBps: resort.bot_markup_bps ?? 1000,
     billable: true,
   });
 
-  return { reply, groundedSources, mode, usage };
+  return {
+    reply,
+    groundedSources,
+    mode,
+    usage,
+    draft,
+    booking: null,
+  };
 }
+
+export type { BotBookingDraft, BotSandboxBookingResult };

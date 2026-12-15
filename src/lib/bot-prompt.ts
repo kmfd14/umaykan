@@ -59,7 +59,7 @@ export function buildBotSystemPrompt(
     "Live rates:",
     rateLines.length ? rateLines.join("\n") : "(no active rates — ask guest to wait for the owner)",
     "",
-    "When ready to book, guide the guest to accept terms, send the deposit, and wait for owner confirmation.",
+    "Booking flow: gather guest name, phone, check-in, check-out, guest count, and stay. When those are complete, show a short summary and ask the guest to reply YES to confirm. Never claim a booking exists until the system confirms it after YES.",
   ]
     .filter((line) => line !== undefined)
     .join("\n");
