@@ -48,6 +48,7 @@ export type Resort = {
   owner_sub: string;
   owner_user_id: string | null;
   slug: string | null;
+  bot_name: string;
   bot_personality: string;
   bot_presentation_notes: string;
   bot_faq: string;

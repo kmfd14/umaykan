@@ -545,6 +545,7 @@ function ProfileForm({
         fd.set("resortId", resort.id);
         // Preserve fields not shown on this tab.
         if (fields !== "voice") {
+          fd.set("bot_name", resort.bot_name ?? "");
           fd.set("bot_personality", resort.bot_personality);
           fd.set("bot_presentation_notes", resort.bot_presentation_notes);
         }
@@ -569,6 +570,20 @@ function ProfileForm({
       <FieldGroup>
         {fields === "voice" ? (
           <>
+            <Field>
+              <FieldLabel htmlFor="bot_name">Assistant name</FieldLabel>
+              <Input
+                id="bot_name"
+                name="bot_name"
+                defaultValue={resort.bot_name ?? ""}
+                placeholder="e.g. Ana, Silong Bot"
+                maxLength={80}
+              />
+              <p className="type-muted mt-1 text-xs">
+                Guests see this as the chatbot’s name. Leave blank for a
+                generic booking assistant.
+              </p>
+            </Field>
             <Field>
               <FieldLabel htmlFor="bot_personality">Personality</FieldLabel>
               <Textarea

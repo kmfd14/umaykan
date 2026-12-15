@@ -392,6 +392,7 @@ export async function actionUpdateBotProfile(formData: FormData) {
     : 1000;
   try {
     await adminUpdateBotProfile(String(formData.get("resortId") ?? ""), {
+      bot_name: String(formData.get("bot_name") ?? ""),
       bot_personality: String(formData.get("bot_personality") ?? ""),
       bot_presentation_notes: String(
         formData.get("bot_presentation_notes") ?? "",

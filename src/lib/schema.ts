@@ -30,6 +30,7 @@ async function applySchema(): Promise<void> {
     `alter table resort add column if not exists bot_faq text not null default ''`,
     `alter table resort add column if not exists bot_scope_notes text not null default ''`,
     `alter table resort add column if not exists bot_markup_bps integer not null default 1000`,
+    `alter table resort add column if not exists bot_name text not null default ''`,
     `alter table bookings add column if not exists booking_number text`,
     `alter table bookings add column if not exists terms_accepted_at timestamptz`,
     `alter table bookings add column if not exists terms_signature text not null default ''`,

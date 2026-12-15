@@ -23,6 +23,7 @@ export function buildBotSystemPrompt(
         `- ${r.name} (up to ${r.capacity} pax): weekday ${formatPhp(r.weekday_rate_centavos)}, weekend ${formatPhp(r.weekend_rate_centavos)}${r.description ? ` — ${r.description}` : ""}`,
     );
   if (rateLines.length) groundedSources.push("rates");
+  if (resort.bot_name.trim()) groundedSources.push("name");
   if (resort.bot_personality.trim()) groundedSources.push("personality");
   if (resort.bot_presentation_notes.trim()) groundedSources.push("presentation");
   if (resort.bot_faq.trim()) groundedSources.push("faq");
@@ -30,8 +31,13 @@ export function buildBotSystemPrompt(
   if (resort.bot_scope_notes.trim()) groundedSources.push("scope");
   if (resort.payment_instructions.trim()) groundedSources.push("payment");
 
+  const assistantName = resort.bot_name.trim();
+  const identity = assistantName
+    ? `You are ${assistantName}, the booking assistant for ${resort.name}. Introduce yourself by that name when greeting a new guest.`
+    : `You are the booking assistant for ${resort.name}.`;
+
   const system = [
-    `You are the booking assistant for ${resort.name}.`,
+    identity,
     resort.location_label
       ? `Location: ${resort.location_label}.`
       : "Location: not published.",
@@ -60,7 +66,7 @@ export function buildBotSystemPrompt(
     "Live rates:",
     rateLines.length ? rateLines.join("\n") : "(no active rates — ask guest to wait for the owner)",
     "",
-    "Booking flow: gather guest name, phone, check-in, check-out, guest count, and stay. When those are complete, show a short summary and ask the guest to reply YES to confirm. Never claim a booking exists until the system confirms it after YES.",
+    "Booking flow: gather guest name, phone, check-in, check-out, guest count, and stay in a natural conversation — ask for what is still missing without listing a checklist footer. When those are complete, show a short summary and ask the guest to reply YES to confirm. Never claim a booking exists until the system confirms it after YES.",
   ]
     .filter((line) => line !== undefined)
     .join("\n");

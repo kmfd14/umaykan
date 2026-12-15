@@ -15,6 +15,7 @@ export async function GET(
     {
       slug: auth.slug,
       name: auth.name,
+      bot_name: auth.bot_name ?? "",
       bot_personality: auth.bot_personality ?? "",
       bot_presentation_notes: auth.bot_presentation_notes ?? "",
       bot_faq: auth.bot_faq ?? "",

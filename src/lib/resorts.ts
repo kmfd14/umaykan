@@ -13,6 +13,7 @@ function normalizeResort(row: Resort): Resort {
     ...row,
     owner_user_id: row.owner_user_id ?? null,
     slug: row.slug ?? null,
+    bot_name: row.bot_name ?? "",
     bot_personality: row.bot_personality ?? "",
     bot_presentation_notes: row.bot_presentation_notes ?? "",
     bot_faq: row.bot_faq ?? "",

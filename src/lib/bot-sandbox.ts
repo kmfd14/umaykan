@@ -1,7 +1,6 @@
 import {
   checkBotDraftAvailability,
   createBotSandboxHold,
-  draftMissingFields,
   formatBotBookingSummary,
   formatCreatedHoldReply,
   isBotBookingConfirm,
@@ -197,14 +196,6 @@ function findStay(
     rates.find((r) => r.id === draft.rate_item_id && r.kind === "stay") ??
     null
   );
-}
-
-function appendStillNeed(reply: string, draft: BotBookingDraft): string {
-  const missing = draftMissingFields(draft);
-  if (missing.length === 0) return reply;
-  const note = `Still need: ${missing.join(", ")}.`;
-  if (reply.includes("Still need:")) return reply;
-  return `${reply}\n\n${note}`;
 }
 
 async function recordTurnUsage(input: {
@@ -406,8 +397,6 @@ async function runBotSandboxChatRaw(input: {
     promptTokens = estimateTokens(system) + estimateTokens(message);
     completionTokens = estimateTokens(reply);
   }
-
-  reply = appendStillNeed(reply, draft);
 
   const usage = await recordBotUsageEvent({
     resortId: resort.id,

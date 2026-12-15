@@ -6,6 +6,7 @@ const resort = {
   id: "resort_test",
   name: "Test Pool",
   location_label: "Batangas",
+  bot_name: "Ana",
   bot_personality: "Warm and short.",
   bot_presentation_notes: "Mention the pool.",
   bot_faq: "Q: Check-in?\nA: 2 PM",
@@ -67,15 +68,26 @@ const rates: RateItem[] = [
 describe("buildBotSystemPrompt", () => {
   it("includes booking guardrails and live rates", () => {
     const { system, groundedSources } = buildBotSystemPrompt(resort, rates);
-    expect(system).toContain("Test Pool");
+    expect(system).toContain("You are Ana, the booking assistant for Test Pool");
     expect(system).toContain(BOT_GUARDRAILS.slice(0, 40));
     expect(system).toContain("Whole villa");
     expect(system).toContain("₱9,000");
     expect(system).toMatch(/reply YES/i);
     expect(system).toMatch(/\*this\*/);
     expect(system).toMatch(/\*\*double asterisks\*\*/);
+    expect(system).not.toMatch(/Still need:/);
     expect(groundedSources).toEqual(
-      expect.arrayContaining(["guardrails", "rates", "faq", "terms"]),
+      expect.arrayContaining(["guardrails", "rates", "name", "faq", "terms"]),
     );
+  });
+
+  it("falls back when assistant name is blank", () => {
+    const { system, groundedSources } = buildBotSystemPrompt(
+      { ...resort, bot_name: "" },
+      rates,
+    );
+    expect(system).toContain("You are the booking assistant for Test Pool");
+    expect(system).not.toContain("You are Ana");
+    expect(groundedSources).not.toContain("name");
   });
 });

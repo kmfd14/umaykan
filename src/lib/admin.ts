@@ -229,6 +229,7 @@ export async function adminUpdateResort(
 export async function adminUpdateBotProfile(
   resortId: string,
   input: {
+    bot_name: string;
     bot_personality: string;
     bot_presentation_notes: string;
     bot_faq: string;
@@ -242,15 +243,17 @@ export async function adminUpdateBotProfile(
     : 1000;
   await sql(
     `update resort set
-      bot_personality = $2,
-      bot_presentation_notes = $3,
-      bot_faq = $4,
-      bot_scope_notes = $5,
-      bot_markup_bps = $6,
-      terms_and_conditions = $7
+      bot_name = $2,
+      bot_personality = $3,
+      bot_presentation_notes = $4,
+      bot_faq = $5,
+      bot_scope_notes = $6,
+      bot_markup_bps = $7,
+      terms_and_conditions = $8
      where id = $1`,
     [
       resortId,
+      input.bot_name.trim().slice(0, 80),
       input.bot_personality,
       input.bot_presentation_notes,
       input.bot_faq,

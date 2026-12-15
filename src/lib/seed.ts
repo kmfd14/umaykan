@@ -120,6 +120,7 @@ async function ensureUsersAndSilong(): Promise<void> {
           owner_user_id = $3,
           bot_personality = coalesce(nullif(bot_personality, ''), $4),
           bot_presentation_notes = coalesce(nullif(bot_presentation_notes, ''), $5),
+          bot_name = coalesce(nullif(bot_name, ''), $6),
           active = true
          where id = $1`,
         [
@@ -128,6 +129,7 @@ async function ensureUsersAndSilong(): Promise<void> {
           ownerId,
           "Warm, clear Filipino-English. Short answers. Confirm dates and pax before quoting.",
           "Present as a private-pool whole-house staycation in Sta. Rosa, tropa-friendly, not hotel.",
+          "Ana",
         ],
       );
     }
@@ -149,10 +151,10 @@ async function ensureUsersAndSilong(): Promise<void> {
     `insert into resort (
       id, name, tagline, description, location_label, facebook_url,
       contact_phone, hero_image_url, currency, timezone,
-      owner_user_id, slug, bot_personality, bot_presentation_notes,
+      owner_user_id, slug, bot_name, bot_personality, bot_presentation_notes,
       webhook_secret_hash, bot_api_key_hash, active,
       terms_and_conditions, payment_instructions
-    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,true,$15,$16)
+    ) values ($1,$2,$3,$4,$5,$6,$7,$8,'PHP','Asia/Manila',$9,$10,$11,$12,$13,$14,$15,true,$16,$17)
     on conflict (id) do nothing`,
     [
       DEMO_RESORT_ID,
@@ -165,6 +167,7 @@ async function ensureUsersAndSilong(): Promise<void> {
       "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=2400&q=80",
       ownerId,
       DEMO_SLUG,
+      "Ana",
       "Warm, clear Filipino-English. Short answers. Confirm dates and pax before quoting.",
       "Present as a private-pool whole-house staycation in Sta. Rosa, tropa-friendly, not hotel.",
       webhookHash,
