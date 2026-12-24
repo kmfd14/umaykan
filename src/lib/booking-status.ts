@@ -17,23 +17,26 @@ export const BOARD_COLUMNS: { status: BookingStatus; label: string }[] = [
   { status: "checked_out", label: "Checked out" },
 ];
 
-const ACTIVE: BookingStatus[] = [
-  "inquiry",
-  "reserved",
-  "confirmed",
-  "checked_in",
-  "checked_out",
-];
+const NEXT: Record<BookingStatus, BookingStatus[]> = {
+  inquiry: ["cancelled"],
+  reserved: ["confirmed", "cancelled"],
+  confirmed: ["checked_in", "cancelled"],
+  checked_in: ["checked_out", "cancelled"],
+  checked_out: ["cancelled"],
+  cancelled: [],
+};
 
 export function isBookingStatus(value: string): value is BookingStatus {
   return (BOOKING_STATUSES as readonly string[]).includes(value);
 }
 
+export function nextStatuses(from: BookingStatus): BookingStatus[] {
+  return NEXT[from];
+}
+
 export function canTransition(from: BookingStatus, to: BookingStatus): boolean {
   if (from === to) return true;
-  if (to === "cancelled") return from !== "cancelled";
-  if (from === "cancelled") return false;
-  return ACTIVE.includes(to);
+  return NEXT[from].includes(to);
 }
 
 export function statusLabel(status: BookingStatus): string {

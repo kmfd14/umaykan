@@ -42,7 +42,8 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              const fd = new FormData(e.currentTarget);
+              const form = e.currentTarget;
+              const fd = new FormData(form);
               setError(null);
               startTransition(async () => {
                 const result = await actionCreateRate(fd);
@@ -51,7 +52,7 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                   return;
                 }
                 toast.success("Rate added");
-                e.currentTarget.reset();
+                form.reset();
               });
             }}
           >
@@ -117,7 +118,14 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rates.map((rate) => (
+            {rates.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="text-muted-foreground">
+                  No rates yet. Add a package so guests can book.
+                </TableCell>
+              </TableRow>
+            ) : (
+              rates.map((rate) => (
               <TableRow key={rate.id}>
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
@@ -143,7 +151,11 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                       disabled={pending}
                       onClick={() => {
                         startTransition(async () => {
-                          await actionDeactivateRate(rate.id);
+                          const result = await actionDeactivateRate(rate.id);
+                          if (!result.ok) {
+                            toast.error(result.error);
+                            return;
+                          }
                           toast.success("Rate deactivated");
                         });
                       }}
@@ -153,7 +165,8 @@ export function OwnerRatesPanel({ rates }: { rates: RateItem[] }) {
                   ) : null}
                 </TableCell>
               </TableRow>
-            ))}
+              ))
+            )}
           </TableBody>
         </Table>
       </div>

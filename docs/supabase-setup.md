@@ -55,7 +55,7 @@ On first boot against an empty remote database, set:
 curl -s http://127.0.0.1:3457/api/health
 ```
 
-Expect `"database":"supabase"` when `SUPABASE_DB_URL` is set in that process.
+Expect `"ok":true`, `"databaseReachable":true`, and `"database":"supabase"` when `SUPABASE_DB_URL` is set in that process. A down database returns HTTP 503.
 
 ## Optional: MCP
 

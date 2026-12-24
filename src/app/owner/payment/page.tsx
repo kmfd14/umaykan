@@ -41,7 +41,13 @@ export default async function OwnerPaymentPage() {
           QR. Holds wait for your deposit confirmation after they accept.
         </p>
       </div>
-      <OwnerPaymentPanel resort={resort} paymentQr={paymentQr} />
+      <OwnerPaymentPanel
+        resort={{
+          terms_and_conditions: resort.terms_and_conditions,
+          payment_instructions: resort.payment_instructions,
+        }}
+        paymentQr={paymentQr}
+      />
     </div>
   );
 }

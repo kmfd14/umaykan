@@ -1,6 +1,10 @@
 import { nanoid } from "nanoid";
 import { createUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import {
+  DEFAULT_PAYMENT_INSTRUCTIONS,
+  DEFAULT_RESORT_TERMS,
+} from "@/lib/default-terms";
 import { sendOwnerInviteEmail } from "@/lib/email";
 import { formatLocationLabel } from "@/lib/psgc";
 import { generateToken, hashToken } from "@/lib/secrets";
@@ -23,20 +27,32 @@ export async function adminCreateOwner(input: {
   tempPassword: string;
   email: Awaited<ReturnType<typeof sendOwnerInviteEmail>>;
 }> {
+  const email = input.email.trim().toLowerCase();
+  const name = input.name.trim();
+  if (!email || !name) {
+    throw new Error("Name and email are required");
+  }
+  const existing = await sql<{ id: string }>(
+    `select id from users where email = $1 limit 1`,
+    [email],
+  );
+  if (existing[0]) {
+    throw new Error("That email is already in use");
+  }
   const tempPassword = generateToken(12);
   const user = await createUser({
-    email: input.email,
-    name: input.name,
+    email,
+    name,
     password: tempPassword,
     role: "owner",
   });
-  const email = await sendOwnerInviteEmail({
+  const invite = await sendOwnerInviteEmail({
     to: user.email,
     name: user.name,
     tempPassword,
     loginUrl: input.loginUrl,
   });
-  return { user, tempPassword, email };
+  return { user, tempPassword, email: invite };
 }
 
 export async function adminCreateResort(input: {
@@ -91,6 +107,19 @@ export async function adminCreateResort(input: {
       input.barangay_code?.trim() ?? "",
       input.barangay_name?.trim() ?? "",
       input.street_address?.trim() ?? "",
+    ],
+  );
+  await sql(
+    `update resort set
+      description = $2,
+      terms_and_conditions = $3,
+      payment_instructions = $4
+     where id = $1`,
+    [
+      id,
+      input.tagline?.trim() ?? "",
+      DEFAULT_RESORT_TERMS,
+      DEFAULT_PAYMENT_INSTRUCTIONS,
     ],
   );
   const rows = await sql<Resort>(`select * from resort where id = $1`, [id]);

@@ -172,9 +172,11 @@ export function ConsoleShell({
                   currentId={currentResortId}
                 />
               ) : null}
-              <Button asChild size="sm" variant="outline">
-                <Link href="/logout">Sign out</Link>
-              </Button>
+              <form action="/logout" method="post">
+                <Button type="submit" size="sm" variant="outline">
+                  Sign out
+                </Button>
+              </form>
             </div>
           </header>
           <div className="flex flex-1 flex-col px-3 pb-8 pt-4 md:px-5">

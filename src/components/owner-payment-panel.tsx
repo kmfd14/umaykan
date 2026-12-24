@@ -16,13 +16,16 @@ import {
   DEFAULT_PAYMENT_INSTRUCTIONS,
   DEFAULT_RESORT_TERMS,
 } from "@/lib/default-terms";
-import type { MediaAsset, Resort } from "@/lib/types";
+import type { MediaAsset } from "@/lib/types";
 
 export function OwnerPaymentPanel({
   resort,
   paymentQr,
 }: {
-  resort: Resort;
+  resort: {
+    terms_and_conditions: string;
+    payment_instructions: string;
+  };
   paymentQr: MediaAsset | null;
 }) {
   const [pending, startTransition] = useTransition();
@@ -134,12 +137,13 @@ export function OwnerPaymentPanel({
           onSubmit={(e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
+            const form = e.currentTarget;
             startTransition(async () => {
               const result = await actionUploadPaymentQr(data);
               if (!result.ok) toast.error(result.error);
               else {
                 toast.success("Payment QR uploaded");
-                e.currentTarget.reset();
+                form.reset();
                 if (fileRef.current) fileRef.current.value = "";
               }
             });

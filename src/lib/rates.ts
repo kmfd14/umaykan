@@ -30,6 +30,15 @@ export async function createRateItem(input: {
   weekdayPesos: number;
   weekendPesos: number;
 }): Promise<RateItem> {
+  if (!input.name.trim()) {
+    throw new Error("Rate name is required");
+  }
+  if (!Number.isFinite(input.capacity) || input.capacity < 1) {
+    throw new Error("Capacity must be at least 1 guest");
+  }
+  if (!(input.weekdayPesos > 0) || !(input.weekendPesos > 0)) {
+    throw new Error("Weekday and weekend rates must be greater than 0");
+  }
   const id = `rate_${nanoid(8)}`;
   await sql(
     `insert into rate_items (
@@ -41,7 +50,7 @@ export async function createRateItem(input: {
       input.resortId,
       input.name.trim(),
       input.description?.trim() ?? "",
-      input.capacity,
+      Math.max(1, Math.round(input.capacity)),
       pesosToCentavos(input.weekdayPesos),
       pesosToCentavos(input.weekendPesos),
       Date.now() % 1000,

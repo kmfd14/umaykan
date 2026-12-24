@@ -34,7 +34,8 @@ export function CreateOwnerForm() {
           className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
-            const fd = new FormData(e.currentTarget);
+            const form = e.currentTarget;
+            const fd = new FormData(form);
             setError(null);
             startTransition(async () => {
               const result = await actionCreateOwner(fd);
@@ -55,7 +56,7 @@ export function CreateOwnerForm() {
               } else {
                 toast.success("Owner created");
               }
-              e.currentTarget.reset();
+              form.reset();
             });
           }}
         >

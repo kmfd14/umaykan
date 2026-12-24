@@ -8,43 +8,54 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { formatPhp } from "@/lib/money";
-import type { MediaAsset, RateItem, Resort } from "@/lib/types";
+import { quoteStay } from "@/lib/stay-quote";
+import type { MediaAsset, PublicResort, RateItem } from "@/lib/types";
 
 type Step = "details" | "terms" | "pay";
 
 export function GuestBookFlow({
   resort,
-  rate,
+  rates,
   paymentQr,
 }: {
-  resort: Resort;
-  rate: RateItem | null;
+  resort: PublicResort;
+  rates: RateItem[];
   paymentQr: MediaAsset | null;
 }) {
   const [step, setStep] = useState<Step>("details");
   const [pending, startTransition] = useTransition();
   const [accepted, setAccepted] = useState(false);
   const [signature, setSignature] = useState("");
+  const [rateId, setRateId] = useState(rates[0]?.id ?? "");
+  const rate = rates.find((item) => item.id === rateId) ?? rates[0] ?? null;
   const [form, setForm] = useState({
     guest_name: "",
     guest_phone: "",
     check_in: "",
     check_out: "",
-    guests_count: "6",
+    guests_count: String(Math.min(6, rates[0]?.capacity ?? 6)),
   });
 
   const quote = useMemo(() => {
     if (!rate || !form.check_in || !form.check_out) return null;
-    const nights = nightsBetween(form.check_in, form.check_out);
-    if (nights < 1) return null;
-    const weekend = isWeekendStay(form.check_in, form.check_out);
-    const night = weekend
-      ? rate.weekend_rate_centavos
-      : rate.weekday_rate_centavos;
-    const total = night * nights;
-    const deposit = Math.max(Math.round(total / 2), 1);
-    return { nights, weekend, total, deposit };
+    return quoteStay({
+      checkIn: form.check_in,
+      checkOut: form.check_out,
+      weekdayCentavos: rate.weekday_rate_centavos,
+      weekendCentavos: rate.weekend_rate_centavos,
+    });
   }, [rate, form.check_in, form.check_out]);
+
+  const guestsCount = Number(form.guests_count);
+  const guestsOk =
+    Boolean(rate) &&
+    Number.isInteger(guestsCount) &&
+    guestsCount >= 1 &&
+    guestsCount <= (rate?.capacity ?? 0);
+  const phoneOk = form.guest_phone.replace(/\D/g, "").length >= 7;
+  const canContinue = Boolean(
+    form.guest_name.trim() && phoneOk && quote && guestsOk,
+  );
 
   const canAdvanceTerms =
     Boolean(resort.terms_and_conditions.trim()) &&
@@ -84,6 +95,27 @@ export function GuestBookFlow({
 
       {step === "details" ? (
         <div className="grid gap-4">
+          {rates.length > 1 ? (
+            <div className="grid gap-2">
+              <Label htmlFor="rate_id">Package</Label>
+              <select
+                id="rate_id"
+                className="h-10 w-full rounded-full border border-input bg-transparent px-4 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                value={rate.id}
+                onChange={(e) => setRateId(e.target.value)}
+              >
+                {rates.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · up to {item.capacity} guests
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {rate.name} · up to {rate.capacity} guests
+            </p>
+          )}
           <div className="grid gap-2">
             <Label htmlFor="guest_name">Guest name</Label>
             <Input
@@ -104,6 +136,7 @@ export function GuestBookFlow({
                 setForm((f) => ({ ...f, guest_phone: e.target.value }))
               }
               placeholder="+63917…"
+              required
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -147,15 +180,19 @@ export function GuestBookFlow({
           </div>
           {quote ? (
             <p className="rounded-xl bg-muted/60 px-4 py-3 text-sm">
-              {quote.nights} night{quote.nights === 1 ? "" : "s"} ·{" "}
-              {quote.weekend ? "weekend" : "weekday"} rate · Total{" "}
-              <strong>{formatPhp(quote.total)}</strong> · Deposit due{" "}
+              {quote.nights} night{quote.nights === 1 ? "" : "s"}
+              {quote.weekendNights > 0 && quote.weekdayNights > 0
+                ? ` · ${quote.weekdayNights} weekday + ${quote.weekendNights} weekend`
+                : quote.weekendNights > 0
+                  ? " · weekend rate"
+                  : " · weekday rate"}{" "}
+              · Total <strong>{formatPhp(quote.total)}</strong> · Deposit due{" "}
               <strong>{formatPhp(quote.deposit)}</strong>
             </p>
           ) : null}
           <Button
             type="button"
-            disabled={!form.guest_name || !quote}
+            disabled={!canContinue}
             onClick={() => {
               setSignature((s) => s || form.guest_name);
               setStep("terms");
@@ -237,6 +274,7 @@ export function GuestBookFlow({
             }
             const data = new FormData(e.currentTarget);
             data.set("slug", resort.slug || "");
+            data.set("rate_id", rate.id);
             data.set("guest_name", form.guest_name);
             data.set("guest_phone", form.guest_phone);
             data.set("check_in", form.check_in);
@@ -301,22 +339,4 @@ export function GuestBookFlow({
       ) : null}
     </div>
   );
-}
-
-function nightsBetween(checkIn: string, checkOut: string): number {
-  const a = Date.parse(`${checkIn}T00:00:00Z`);
-  const b = Date.parse(`${checkOut}T00:00:00Z`);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return Math.round((b - a) / 86_400_000);
-}
-
-function isWeekendStay(checkIn: string, checkOut: string): boolean {
-  const start = Date.parse(`${checkIn}T00:00:00+08:00`);
-  const end = Date.parse(`${checkOut}T00:00:00+08:00`);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  for (let t = start; t < end; t += 86_400_000) {
-    const wd = new Date(t).getUTCDay();
-    if (wd === 5 || wd === 6) return true;
-  }
-  return false;
 }

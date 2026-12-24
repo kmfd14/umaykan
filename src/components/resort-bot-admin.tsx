@@ -17,10 +17,19 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { Resort } from "@/lib/types";
 import { toast } from "sonner";
 
-export function ResortBotAdmin({ resort }: { resort: Resort }) {
+export function ResortBotAdmin({
+  resort,
+}: {
+  resort: {
+    id: string;
+    bot_personality: string;
+    bot_presentation_notes: string;
+    botConfigured: boolean;
+    webhookConfigured: boolean;
+  };
+}) {
   const [pending, startTransition] = useTransition();
   const [revealed, setRevealed] = useState<string | null>(null);
 
@@ -85,7 +94,7 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
       <TabsContent value="secrets" className="mt-4 flex flex-col gap-4">
         {revealed ? (
           <Alert>
-            <AlertTitle>Copy now (shown once</AlertTitle>
+            <AlertTitle>Copy now (shown once)</AlertTitle>
             <AlertDescription className="font-mono break-all">
               {revealed}
             </AlertDescription>
@@ -130,8 +139,8 @@ export function ResortBotAdmin({ resort }: { resort: Resort }) {
         </div>
         <p className="type-muted">
           Hashes stored only. Put the plaintext into Make. Keys configured: bot{" "}
-          {resort.bot_api_key_hash ? "yes" : "no"}, webhook{" "}
-          {resort.webhook_secret_hash ? "yes" : "no"}.
+          {resort.botConfigured ? "yes" : "no"}, webhook{" "}
+          {resort.webhookConfigured ? "yes" : "no"}.
         </p>
       </TabsContent>
     </Tabs>

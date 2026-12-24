@@ -18,7 +18,11 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { BOARD_COLUMNS, type BookingStatus } from "@/lib/booking-status";
+import {
+  BOARD_COLUMNS,
+  nextStatuses,
+  type BookingStatus,
+} from "@/lib/booking-status";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
 import type { BookingWithMoney } from "@/lib/types";
@@ -33,7 +37,8 @@ export function BookingBoard({
 
   function onMove(id: string, status: BookingStatus) {
     startTransition(async () => {
-      await moveBookingStatus(id, status);
+      const result = await moveBookingStatus(id, status);
+      if (!result.ok) toast.error(result.error);
     });
   }
 
@@ -115,12 +120,20 @@ export function BookingBoard({
                               onMove(booking.id, e.target.value as BookingStatus)
                             }
                           >
-                            {BOARD_COLUMNS.map((opt) => (
-                              <option key={opt.status} value={opt.status}>
-                                {opt.label}
+                            <option value={booking.status}>
+                              {BOARD_COLUMNS.find(
+                                (column) => column.status === booking.status,
+                              )?.label ?? booking.status}
+                            </option>
+                            {nextStatuses(booking.status).map((status) => (
+                              <option key={status} value={status}>
+                                {status === "cancelled"
+                                  ? "Cancelled"
+                                  : (BOARD_COLUMNS.find(
+                                      (column) => column.status === status,
+                                    )?.label ?? status)}
                               </option>
                             ))}
-                            <option value="cancelled">Cancelled</option>
                           </select>
                         </label>
                       </CardFooter>

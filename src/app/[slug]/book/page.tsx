@@ -6,7 +6,7 @@ import { GuestBookFlow } from "@/components/guest-book-flow";
 import { PublicNav } from "@/components/public-nav";
 import { getPaymentQr } from "@/lib/media";
 import { listActiveRateItems } from "@/lib/rates";
-import { getResortBySlug } from "@/lib/resorts";
+import { getResortBySlug, toPublicResort } from "@/lib/resorts";
 import { isReservedSlug } from "@/lib/slugs";
 
 export default async function ResortBookPage({
@@ -44,8 +44,8 @@ export default async function ResortBookPage({
           stay is reserved.
         </p>
         <GuestBookFlow
-          resort={resort}
-          rate={rates[0] ?? null}
+          resort={toPublicResort(resort)}
+          rates={rates}
           paymentQr={paymentQr}
         />
       </div>

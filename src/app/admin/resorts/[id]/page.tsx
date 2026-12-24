@@ -22,7 +22,15 @@ export default async function AdminResortDetailPage({
         <h1 className="type-title mt-2">{resort.name}</h1>
         <p className="type-muted mt-2">{resort.location_label}</p>
       </div>
-      <ResortBotAdmin resort={resort} />
+      <ResortBotAdmin
+        resort={{
+          id: resort.id,
+          bot_personality: resort.bot_personality,
+          bot_presentation_notes: resort.bot_presentation_notes,
+          botConfigured: Boolean(resort.bot_api_key_hash),
+          webhookConfigured: Boolean(resort.webhook_secret_hash),
+        }}
+      />
     </div>
   );
 }

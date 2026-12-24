@@ -21,6 +21,7 @@ import {
   listBookings,
   manilaToday,
 } from "@/lib/bookings";
+import { statusLabel } from "@/lib/booking-status";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
 import { getResortForOwner } from "@/lib/resorts";
@@ -80,7 +81,9 @@ export default async function DashboardPage() {
           value={String(departures.length)}
           detail={
             departures[0]
-              ? `${departures[0].guest_name} · settled`
+              ? departures[0].balance_due_centavos > 0
+                ? `${departures[0].guest_name} · ${formatPhp(departures[0].balance_due_centavos)} still due`
+                : `${departures[0].guest_name} · balance settled`
               : "No departures today"
           }
         />
@@ -122,11 +125,16 @@ export default async function DashboardPage() {
                 <div>
                   <p className="font-medium">{b.guest_name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {formatStayRange(b.check_in, b.check_out)} · {b.status}
+                    {formatStayRange(b.check_in, b.check_out)} ·{" "}
+                    {statusLabel(b.status)}
                   </p>
                 </div>
                 <p className="text-sm font-medium text-accent-foreground">
-                  {formatPhp(b.balance_due_centavos)} due
+                  {b.status === "inquiry"
+                    ? `${formatPhp(b.deposit_amount_centavos)} deposit`
+                    : b.balance_due_centavos > 0
+                      ? `${formatPhp(b.balance_due_centavos)} due`
+                      : "Paid"}
                 </p>
               </li>
             ))}

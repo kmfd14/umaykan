@@ -1,15 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createGuestHold } from "@/lib/bookings";
+import { createGuestHold, manilaToday } from "@/lib/bookings";
 import { centavosToPesos } from "@/lib/money";
 import { listActiveRateItems } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
+import { quoteStay } from "@/lib/stay-quote";
 
 export async function actionCreateGuestHold(formData: FormData) {
   const slug = String(formData.get("slug") ?? "");
   const accepted = String(formData.get("acceptTerms") ?? "") === "on";
   const signature = String(formData.get("terms_signature") ?? "").trim();
+  const rateId = String(formData.get("rate_id") ?? "");
 
   if (!accepted) {
     return {
@@ -34,36 +36,53 @@ export async function actionCreateGuestHold(formData: FormData) {
   }
 
   const rates = await listActiveRateItems(resort.id);
-  const rate = rates[0];
+  const rate = rates.find((item) => item.id === rateId) ?? null;
   if (!rate) {
-    return { ok: false as const, error: "No active rates to quote" };
+    return { ok: false as const, error: "Choose an available rate" };
   }
 
   const checkIn = String(formData.get("check_in") ?? "");
   const checkOut = String(formData.get("check_out") ?? "");
-  const nights = nightsBetween(checkIn, checkOut);
-  if (nights < 1) {
+  const quote = quoteStay({
+    checkIn,
+    checkOut,
+    weekdayCentavos: rate.weekday_rate_centavos,
+    weekendCentavos: rate.weekend_rate_centavos,
+  });
+  if (!quote) {
     return { ok: false as const, error: "Check-out must be after check-in" };
   }
+  if (checkIn < manilaToday()) {
+    return { ok: false as const, error: "Check-in cannot be in the past" };
+  }
 
-  const weekend = isWeekendStay(checkIn, checkOut);
-  const nightRate = weekend
-    ? centavosToPesos(rate.weekend_rate_centavos)
-    : centavosToPesos(rate.weekday_rate_centavos);
-  const total = nightRate * nights;
-  const deposit = Math.max(Math.round(total * 0.5), 1);
+  const guestsCount = Number(formData.get("guests_count") ?? 0);
+  if (!Number.isInteger(guestsCount) || guestsCount < 1) {
+    return { ok: false as const, error: "Enter how many guests are staying" };
+  }
+  if (guestsCount > rate.capacity) {
+    return {
+      ok: false as const,
+      error: `This rate allows up to ${rate.capacity} guests`,
+    };
+  }
+
+  const guestPhone = String(formData.get("guest_phone") ?? "");
+  if (guestPhone.replace(/\D/g, "").length < 7) {
+    return { ok: false as const, error: "Enter a mobile number" };
+  }
 
   let token: string;
   try {
     const booking = await createGuestHold({
       resortId: resort.id,
       guest_name: String(formData.get("guest_name") ?? ""),
-      guest_phone: String(formData.get("guest_phone") ?? ""),
+      guest_phone: guestPhone,
       check_in: checkIn,
       check_out: checkOut,
-      guests_count: Number(formData.get("guests_count") ?? 1),
-      total_amount: total,
-      deposit_amount: deposit,
+      guests_count: guestsCount,
+      total_amount: centavosToPesos(quote.total),
+      deposit_amount: centavosToPesos(quote.deposit),
       terms_signature: signature,
       terms_text: resort.terms_and_conditions,
     });
@@ -75,22 +94,4 @@ export async function actionCreateGuestHold(formData: FormData) {
     };
   }
   redirect(`/b/${token}`);
-}
-
-function nightsBetween(checkIn: string, checkOut: string): number {
-  const a = Date.parse(`${checkIn}T00:00:00Z`);
-  const b = Date.parse(`${checkOut}T00:00:00Z`);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
-  return Math.round((b - a) / 86_400_000);
-}
-
-function isWeekendStay(checkIn: string, checkOut: string): boolean {
-  const start = Date.parse(`${checkIn}T00:00:00+08:00`);
-  const end = Date.parse(`${checkOut}T00:00:00+08:00`);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  for (let t = start; t < end; t += 86_400_000) {
-    const wd = new Date(t).getUTCDay();
-    if (wd === 5 || wd === 6) return true;
-  }
-  return false;
 }
