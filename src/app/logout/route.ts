@@ -8,8 +8,8 @@ function homeRedirect() {
   });
 }
 
+/** Prefetch and link GET must not clear the session. */
 export async function GET() {
-  await destroySession();
   return homeRedirect();
 }
 

@@ -14,7 +14,7 @@ import { Separator } from "@/components/ui/separator";
 import { statusLabel, type BookingStatus } from "@/lib/booking-status";
 import { formatStayRange, nightsBetween } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
-import type { BookingWithMoney, Resort } from "@/lib/types";
+import type { BookingWithMoney, PublicResort } from "@/lib/types";
 
 export function ConfirmationReceipt({
   booking,
@@ -23,7 +23,7 @@ export function ConfirmationReceipt({
   paymentQrId = null,
 }: {
   booking: BookingWithMoney;
-  resort: Resort;
+  resort: PublicResort;
   awaitingDeposit?: boolean;
   paymentQrId?: string | null;
 }) {

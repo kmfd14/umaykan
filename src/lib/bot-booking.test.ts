@@ -682,4 +682,20 @@ describe("quoteBotStayDraft", () => {
     expect(quote.total_centavos).toBe(2_400_000);
     expect(quote.deposit_centavos).toBe(1_200_000);
   });
+
+  it("prices a Thursday-to-Saturday stay night by night", () => {
+    const quote = quoteBotStayDraft(
+      {
+        ...emptyBotBookingDraft(),
+        check_in: "2026-08-13",
+        check_out: "2026-08-15",
+        rate_item_id: villa.id,
+      },
+      villa,
+    );
+    expect(isWeekendStay("2026-08-13", "2026-08-15")).toBe(true);
+    expect(quote.nights).toBe(2);
+    expect(quote.total_centavos).toBe(900_000 + 1_200_000);
+    expect(quote.deposit_centavos).toBe(1_050_000);
+  });
 });

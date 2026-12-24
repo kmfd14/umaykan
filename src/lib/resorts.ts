@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
 import { ensureSeeded } from "@/lib/seed";
 import {
@@ -6,7 +7,9 @@ import {
   siteAmenitiesToJson,
   siteFactsToJson,
 } from "@/lib/site-content";
-import type { Resort, SiteAmenity, SiteFact } from "@/lib/types";
+import type { PublicResort, Resort, SiteAmenity, SiteFact } from "@/lib/types";
+
+export const OWNER_RESORT_COOKIE = "umaykan_resort";
 
 function normalizeResort(row: Resort): Resort {
   return {
@@ -106,15 +109,67 @@ export async function getResortById(id: string): Promise<Resort | null> {
   return rows[0] ? normalizeResort(rows[0]) : null;
 }
 
+export async function listResortsForOwner(userId: string): Promise<Resort[]> {
+  await ensureSeeded();
+  const rows = await sql<Resort>(
+    `select * from resort where owner_user_id = $1 order by name asc`,
+    [userId],
+  );
+  return rows.map(normalizeResort);
+}
+
+export async function ownerOwnsResort(
+  userId: string,
+  resortId: string,
+): Promise<boolean> {
+  const rows = await sql<{ id: string }>(
+    `select id from resort where id = $1 and owner_user_id = $2 limit 1`,
+    [resortId, userId],
+  );
+  return Boolean(rows[0]);
+}
+
+async function selectedOwnerResortId(): Promise<string | null> {
+  try {
+    const jar = await cookies();
+    return jar.get(OWNER_RESORT_COOKIE)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getResortForOwner(
   userId: string,
 ): Promise<Resort | null> {
-  await ensureSeeded();
-  const rows = await sql<Resort>(
-    `select * from resort where owner_user_id = $1 order by created_at asc limit 1`,
-    [userId],
-  );
-  return rows[0] ? normalizeResort(rows[0]) : null;
+  const resorts = await listResortsForOwner(userId);
+  if (resorts.length === 0) return null;
+  const selected = await selectedOwnerResortId();
+  return resorts.find((resort) => resort.id === selected) ?? resorts[0] ?? null;
+}
+
+/** Keep hash values on the server. Presence stays visible as a non-secret marker. */
+export function withoutClientSecrets(resort: Resort): Resort {
+  return {
+    ...resort,
+    webhook_secret_hash: resort.webhook_secret_hash ? "configured" : "",
+    bot_api_key_hash: resort.bot_api_key_hash ? "configured" : "",
+  };
+}
+
+export function toPublicResort(resort: Resort): PublicResort {
+  return {
+    id: resort.id,
+    name: resort.name,
+    tagline: resort.tagline,
+    description: resort.description,
+    location_label: resort.location_label,
+    facebook_url: resort.facebook_url,
+    contact_phone: resort.contact_phone,
+    hero_image_url: resort.hero_image_url,
+    slug: resort.slug,
+    terms_and_conditions: resort.terms_and_conditions,
+    payment_instructions: resort.payment_instructions,
+  };
 }
 
 export async function listResorts(): Promise<Resort[]> {

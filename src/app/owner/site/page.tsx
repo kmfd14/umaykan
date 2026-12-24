@@ -5,7 +5,7 @@ import { OwnerNav } from "@/components/owner-nav";
 import { OwnerSiteContentEditor } from "@/components/owner-site-content-editor";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
-import { getResortForOwner } from "@/lib/resorts";
+import { getResortForOwner, withoutClientSecrets } from "@/lib/resorts";
 
 export default async function OwnerSitePage() {
   await connection();
@@ -27,7 +27,7 @@ export default async function OwnerSitePage() {
           <h1 className="type-title">Public Page</h1>
         </Reveal>
         <div className="mt-8">
-          <OwnerSiteContentEditor resort={resort} />
+          <OwnerSiteContentEditor resort={withoutClientSecrets(resort)} />
         </div>
       </main>
     </div>

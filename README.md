@@ -44,7 +44,7 @@ npm install
 3. Start the app on port `3457` without a remote database:
 
 ```bash
-env -u DATABASE_URL npm run dev
+env -u DATABASE_URL -u SUPABASE_DB_URL npm run dev
 ```
 
 4. Open [http://127.0.0.1:3457](http://127.0.0.1:3457).

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { AdminNav } from "@/components/admin-nav";
 import { AdminResortShell } from "@/components/admin-resort-shell";
 import { AdminSiteContentEditor } from "@/components/admin-site-content-editor";
-import { getResortById } from "@/lib/resorts";
+import { getResortById, withoutClientSecrets } from "@/lib/resorts";
 
 export default async function AdminResortPublicPage({
   params,
@@ -21,7 +21,7 @@ export default async function AdminResortPublicPage({
     <>
       <AdminNav current="/admin/resorts" />
       <AdminResortShell resort={resort} current="page">
-        <AdminSiteContentEditor resort={resort} />
+        <AdminSiteContentEditor resort={withoutClientSecrets(resort)} />
       </AdminResortShell>
     </>
   );

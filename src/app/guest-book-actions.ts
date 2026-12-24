@@ -13,6 +13,7 @@ import {
   listActiveStays,
 } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
+import { quoteStay } from "@/lib/stay-quote";
 import {
   LISTING_HOLD_STATUSES,
   listAvailableStays,
@@ -144,6 +145,10 @@ export async function actionCreateGuestHold(formData: FormData) {
   if (!Number.isFinite(guests) || guests < 1) {
     return { ok: false as const, error: "Guests must be at least 1" };
   }
+  const guestPhone = String(formData.get("guest_phone") ?? "");
+  if (guestPhone.replace(/\D/g, "").length < 7) {
+    return { ok: false as const, error: "A mobile number is required" };
+  }
 
   let requestedStays: { id: string; quantity: number }[] = [];
   try {
@@ -174,7 +179,6 @@ export async function actionCreateGuestHold(formData: FormData) {
     return { ok: false as const, error: "Choose a room or villa to book" };
   }
 
-  const weekend = isWeekendStay(checkIn, checkOut);
   const stayLines: BookingLine[] = [];
   let stayTotalCentavos = 0;
   const resolvedStays: { stay: (typeof catalogStays)[number]; quantity: number }[] =
@@ -209,10 +213,16 @@ export async function actionCreateGuestHold(formData: FormData) {
         error: `${stay.name} is not available for those dates`,
       };
     }
-    const nightRate = weekend
-      ? stay.weekend_rate_centavos
-      : stay.weekday_rate_centavos;
-    const amount = nightRate * nights * quantity;
+    const quoted = quoteStay({
+      checkIn,
+      checkOut,
+      weekdayCentavos: stay.weekday_rate_centavos,
+      weekendCentavos: stay.weekend_rate_centavos,
+    });
+    if (!quoted) {
+      return { ok: false as const, error: "Check-out must be after check-in" };
+    }
+    const amount = quoted.total * quantity;
     stayTotalCentavos += amount;
     resolvedStays.push({ stay, quantity });
     stayLines.push({
@@ -330,7 +340,7 @@ export async function actionCreateGuestHold(formData: FormData) {
     const booking = await createGuestHold({
       resortId: resort.id,
       guest_name: String(formData.get("guest_name") ?? ""),
-      guest_phone: String(formData.get("guest_phone") ?? ""),
+      guest_phone: guestPhone,
       check_in: checkIn,
       check_out: checkOut,
       guests_count: guests,
@@ -345,9 +355,13 @@ export async function actionCreateGuestHold(formData: FormData) {
     });
     token = booking.public_token;
   } catch (e) {
+    const message = e instanceof Error ? e.message : "Could not create hold";
     return {
       ok: false as const,
-      error: e instanceof Error ? e.message : "Could not create hold",
+      error:
+        message === "dates_overlap_existing_booking"
+          ? "Those dates overlap an existing stay. Pick another range."
+          : message,
     };
   }
   redirect(`/b/${token}`);
@@ -358,15 +372,4 @@ function nightsBetween(checkIn: string, checkOut: string): number {
   const b = Date.parse(`${checkOut}T00:00:00Z`);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   return Math.round((b - a) / 86_400_000);
-}
-
-function isWeekendStay(checkIn: string, checkOut: string): boolean {
-  const start = Date.parse(`${checkIn}T00:00:00+08:00`);
-  const end = Date.parse(`${checkOut}T00:00:00+08:00`);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  for (let t = start; t < end; t += 86_400_000) {
-    const wd = new Date(t).getUTCDay();
-    if (wd === 5 || wd === 6) return true;
-  }
-  return false;
 }

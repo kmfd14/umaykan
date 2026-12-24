@@ -7,7 +7,7 @@ import { AdminResortShell } from "@/components/admin-resort-shell";
 import { ResortBotAdmin } from "@/components/resort-bot-admin";
 import { listBotKnowledgeFiles } from "@/lib/bot-knowledge";
 import { getBotUsageSummary } from "@/lib/bot-usage";
-import { getResortById } from "@/lib/resorts";
+import { getResortById, withoutClientSecrets } from "@/lib/resorts";
 
 export default async function AdminResortAssistantPage({
   params,
@@ -28,7 +28,7 @@ export default async function AdminResortAssistantPage({
       <AdminNav current="/admin/resorts" />
       <AdminResortShell resort={resort} current="assistant">
         <ResortBotAdmin
-          resort={resort}
+          resort={withoutClientSecrets(resort)}
           knowledgeFiles={knowledgeFiles}
           usageSummary={usageSummary}
         />

@@ -78,6 +78,21 @@ export type BotKnowledgeFile = {
   created_at: string;
 };
 
+/** Resort fields safe to send to the browser. Hashes and owner ids stay on the server. */
+export type PublicResort = {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  location_label: string;
+  facebook_url: string;
+  contact_phone: string;
+  hero_image_url: string;
+  slug: string | null;
+  terms_and_conditions: string;
+  payment_instructions: string;
+};
+
 export type Booking = {
   id: string;
   resort_id: string;

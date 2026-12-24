@@ -6,6 +6,7 @@ import { ConfirmationReceipt } from "@/components/confirmation-receipt";
 import { ReviewForm } from "@/components/review-form";
 import { getBookingByToken } from "@/lib/bookings";
 import { getPaymentQr } from "@/lib/media";
+import { toPublicResort } from "@/lib/resorts";
 import {
   getReviewEligibility,
   getReviewForBooking,
@@ -37,7 +38,7 @@ export default async function ConfirmationPage({
     <div className="flex flex-1 flex-col">
       <ConfirmationReceipt
         booking={result.booking}
-        resort={result.resort}
+        resort={toPublicResort(result.resort)}
         awaitingDeposit={awaitingDeposit}
         paymentQrId={paymentQr?.id ?? null}
       />

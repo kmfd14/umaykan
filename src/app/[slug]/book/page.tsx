@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { GuestBookFlow } from "@/components/guest-book-flow";
 import { getPaymentQr, listMediaAssets } from "@/lib/media";
 import { listActiveAddons, listActiveStays } from "@/lib/rates";
-import { getResortBySlug } from "@/lib/resorts";
+import { getResortBySlug, toPublicResort } from "@/lib/resorts";
 import { isReservedSlug } from "@/lib/slugs";
 
 export async function generateMetadata({
@@ -86,7 +86,7 @@ export default async function ResortBookPage({
       </div>
       <div className="mx-auto w-full max-w-6xl px-6 py-10">
         <GuestBookFlow
-          resort={resort}
+          resort={toPublicResort(resort)}
           stays={stays}
           addons={addons}
           media={gallery}

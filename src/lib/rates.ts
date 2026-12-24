@@ -146,6 +146,15 @@ export async function getRateItem(
 export async function createRateItem(
   input: RateItemInput & { resortId: string },
 ): Promise<RateItem> {
+  if (!input.name.trim()) {
+    throw new Error("Rate name is required");
+  }
+  if (!Number.isFinite(input.capacity) || input.capacity < 1) {
+    throw new Error("Capacity must be at least 1 guest");
+  }
+  if (!(input.weekdayPesos > 0) || !(input.weekendPesos > 0)) {
+    throw new Error("Weekday and weekend rates must be greater than 0");
+  }
   const kind: RateKind = input.kind === "addon" ? "addon" : "stay";
   const fields = await normalizeStayFields(input.resortId, kind, input);
   const id = `rate_${nanoid(8)}`;
@@ -161,7 +170,7 @@ export async function createRateItem(
       input.resortId,
       input.name.trim(),
       input.description?.trim() ?? "",
-      Math.max(1, input.capacity),
+      Math.max(1, Math.round(input.capacity)),
       fields.areaSqm,
       fields.unitsCount,
       fields.extraPaxMax,

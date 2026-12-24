@@ -16,13 +16,13 @@ import {
   DEFAULT_PAYMENT_INSTRUCTIONS,
   DEFAULT_RESORT_TERMS,
 } from "@/lib/default-terms";
-import type { MediaAsset, Resort } from "@/lib/types";
+import type { MediaAsset, PublicResort } from "@/lib/types";
 
 export function OwnerPaymentPanel({
   resort,
   paymentQr,
 }: {
-  resort: Resort;
+  resort: PublicResort;
   paymentQr: MediaAsset | null;
 }) {
   const [pending, startTransition] = useTransition();

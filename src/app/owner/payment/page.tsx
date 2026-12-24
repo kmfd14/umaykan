@@ -6,7 +6,7 @@ import { OwnerPaymentPanel } from "@/components/owner-payment-panel";
 import { Reveal } from "@/components/reveal";
 import { requireRole } from "@/lib/auth";
 import { getPaymentQr } from "@/lib/media";
-import { getResortForOwner } from "@/lib/resorts";
+import { getResortForOwner, toPublicResort } from "@/lib/resorts";
 
 export default async function OwnerPaymentPage() {
   await connection();
@@ -31,7 +31,10 @@ export default async function OwnerPaymentPage() {
           </h1>
         </Reveal>
         <div className="mt-8">
-          <OwnerPaymentPanel resort={resort} paymentQr={paymentQr} />
+          <OwnerPaymentPanel
+            resort={toPublicResort(resort)}
+            paymentQr={paymentQr}
+          />
         </div>
       </main>
     </div>

@@ -10,6 +10,7 @@ import {
   remainingUnits,
   SERVER_HOLD_STATUSES,
 } from "@/lib/stay-availability";
+import { isWeekendNight, quoteStay } from "@/lib/stay-quote";
 import type { BookingLine, BookingWithMoney, RateItem, Resort } from "@/lib/types";
 
 /** Chat language for this conversation — resets when the chat is cleared. */
@@ -946,16 +947,15 @@ export function isBotBookingDraftComplete(draft: BotBookingDraft): boolean {
   return draftMissingFields(draft).length === 0;
 }
 
-/** Fri/Sat night in Asia/Manila → weekend rate (same rule as guest book). */
+/** True when any stay night is Friday or Saturday on the calendar date. */
 export function isWeekendStay(checkIn: string, checkOut: string): boolean {
-  const start = Date.parse(`${checkIn}T00:00:00+08:00`);
-  const end = Date.parse(`${checkOut}T00:00:00+08:00`);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  for (let t = start; t < end; t += 86_400_000) {
-    const wd = new Date(t).getUTCDay();
-    if (wd === 5 || wd === 6) return true;
-  }
-  return false;
+  const quote = quoteStay({
+    checkIn,
+    checkOut,
+    weekdayCentavos: 0,
+    weekendCentavos: 0,
+  });
+  return Boolean(quote && quote.weekendNights > 0);
 }
 
 function normalizePhPhone(raw: string): string {
@@ -1153,11 +1153,20 @@ export function quoteBotDraft(
   let stayTotal = 0;
   let nightRate = 0;
   for (const row of lines) {
-    const rate = weekend
-      ? row.stay.weekend_rate_centavos
-      : row.stay.weekday_rate_centavos;
-    nightRate += rate * row.quantity;
-    stayTotal += rate * nights * row.quantity;
+    const quoted = quoteStay({
+      checkIn: draft.check_in,
+      checkOut: draft.check_out,
+      weekdayCentavos: row.stay.weekday_rate_centavos,
+      weekendCentavos: row.stay.weekend_rate_centavos,
+    });
+    if (!quoted) {
+      throw Object.assign(new Error("invalid_dates"), { status: 400 });
+    }
+    nightRate +=
+      (isWeekendNight(draft.check_in)
+        ? row.stay.weekend_rate_centavos
+        : row.stay.weekday_rate_centavos) * row.quantity;
+    stayTotal += quoted.total * row.quantity;
   }
   const guests = draft.guests_count ?? 0;
   const paxPlan = planExtraPax(lines, guests);
@@ -1418,7 +1427,7 @@ export function formatBotBookingSummary(
     `• Guest: ${draft.guest_name}`,
     `• Phone: ${draft.guest_phone}`,
     `• Stay: ${quote.unit_label}`,
-    `• Dates: ${draft.check_in} → ${draft.check_out} (${quote.nights} night${quote.nights === 1 ? "" : "s"}, ${quote.weekend ? "weekend" : "weekday"} rate)`,
+    `• Dates: ${draft.check_in} → ${draft.check_out} (${quote.nights} night${quote.nights === 1 ? "" : "s"}, Friday and Saturday nights use the weekend rate)`,
     `• Guests: ${draft.guests_count}`,
     `• Total: *${formatPhp(quote.total_centavos)}*`,
     `• Deposit due (50%): *${formatPhp(quote.deposit_centavos)}*`,

@@ -6,7 +6,7 @@ import { AdminNav } from "@/components/admin-nav";
 import { AdminResortShell } from "@/components/admin-resort-shell";
 import { EditResortPropertyForm } from "@/components/edit-resort-property-form";
 import { listOwners } from "@/lib/admin";
-import { getResortById } from "@/lib/resorts";
+import { getResortById, withoutClientSecrets } from "@/lib/resorts";
 
 export default async function AdminResortPropertyPage({
   params,
@@ -25,7 +25,10 @@ export default async function AdminResortPropertyPage({
     <>
       <AdminNav current="/admin/resorts" />
       <AdminResortShell resort={resort} current="property">
-        <EditResortPropertyForm resort={resort} owners={owners} />
+        <EditResortPropertyForm
+          resort={withoutClientSecrets(resort)}
+          owners={owners}
+        />
       </AdminResortShell>
     </>
   );

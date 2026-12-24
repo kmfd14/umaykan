@@ -269,6 +269,11 @@ export async function createBookingFromWebhook(
   if (input.deposit_amount <= 0) {
     throw Object.assign(new Error("deposit_amount must be > 0"), { status: 400 });
   }
+  if (input.deposit_amount > input.total_amount) {
+    throw Object.assign(new Error("deposit_amount cannot exceed total_amount"), {
+      status: 400,
+    });
+  }
   if (input.check_out <= input.check_in) {
     throw Object.assign(new Error("check_out must be after check_in"), {
       status: 400,
@@ -427,7 +432,18 @@ export async function createGuestHold(input: {
 }): Promise<BookingWithMoney> {
   await ensureSeeded();
   if (!input.guest_name.trim()) {
-    throw Object.assign(new Error("guest_name required"), { status: 400 });
+    throw Object.assign(new Error("Guest name is required"), { status: 400 });
+  }
+  const phoneDigits = input.guest_phone.replace(/\D/g, "");
+  if (phoneDigits.length < 7) {
+    throw Object.assign(new Error("A mobile number is required"), {
+      status: 400,
+    });
+  }
+  if (!Number.isInteger(input.guests_count) || input.guests_count < 1) {
+    throw Object.assign(new Error("Guest count must be at least 1"), {
+      status: 400,
+    });
   }
   const signature = input.terms_signature.trim();
   if (signature.length < 2) {
@@ -439,15 +455,17 @@ export async function createGuestHold(input: {
     throw Object.assign(new Error("Terms text required"), { status: 400 });
   }
   if (input.check_out <= input.check_in) {
-    throw Object.assign(new Error("check_out must be after check_in"), {
+    throw Object.assign(new Error("Check-out must be after check-in"), {
       status: 400,
     });
   }
   if (input.deposit_amount <= 0 || input.total_amount <= 0) {
-    throw Object.assign(new Error("amounts must be > 0"), { status: 400 });
+    throw Object.assign(new Error("Stay amounts must be greater than 0"), {
+      status: 400,
+    });
   }
   if (input.deposit_amount > input.total_amount) {
-    throw Object.assign(new Error("deposit cannot exceed total"), {
+    throw Object.assign(new Error("Deposit cannot exceed the stay total"), {
       status: 400,
     });
   }

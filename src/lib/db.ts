@@ -28,8 +28,10 @@ const looksLikeSupabase =
   /supabase\.(co|com)/i.test(databaseUrl) ||
   Boolean(process.env.SUPABASE_DB_URL?.trim());
 
-let pool: pg.Pool | undefined;
-let local: Promise<PGlite> | undefined;
+const globalForDb = globalThis as typeof globalThis & {
+  __umaykanPool?: pg.Pool;
+  __umaykanLocal?: Promise<PGlite>;
+};
 
 export function isRemotePostgres(): boolean {
   return databaseUrl !== "";
@@ -40,19 +42,19 @@ export async function sql<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    pool ??= new pg.Pool({
+    globalForDb.__umaykanPool ??= new pg.Pool({
       connectionString: databaseUrl,
       // Serverless / multi-instance: keep client pool small; Supabase pooler does the rest.
       max: looksLikeSupabase ? 1 : 5,
       ssl: looksLikeSupabase ? { rejectUnauthorized: false } : undefined,
     });
-    return (await pool.query(text, params)).rows as T[];
+    return (await globalForDb.__umaykanPool.query(text, params)).rows as T[];
   }
-  local ??= startLocal().catch((error: unknown) => {
-    local = undefined;
+  globalForDb.__umaykanLocal ??= startLocal().catch((error: unknown) => {
+    globalForDb.__umaykanLocal = undefined;
     throw error;
   });
-  return (await (await local).query<T>(text, params)).rows;
+  return (await (await globalForDb.__umaykanLocal).query<T>(text, params)).rows;
 }
 
 /** Direct / session connection for migrations (not the transaction pooler). */

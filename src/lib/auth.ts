@@ -113,17 +113,37 @@ export async function createUser(input: {
   const id = `usr_${nanoid(10)}`;
   const email = input.email.trim().toLowerCase();
   const name = input.name.trim();
-  const password_hash = await hashPassword(input.password);
-  await sql(
-    `insert into users (id, email, password_hash, name, role, active)
-     values ($1,$2,$3,$4,$5,true)
-     on conflict (email) do nothing`,
-    [id, email, password_hash, name, input.role],
+  if (!email || !name) {
+    throw new Error("Name and email are required");
+  }
+  const existing = await sql<{ id: string }>(
+    `select id from users where email = $1 limit 1`,
+    [email],
   );
+  if (existing[0]) {
+    throw new Error("That email is already in use");
+  }
+  const password_hash = await hashPassword(input.password);
+  try {
+    await sql(
+      `insert into users (id, email, password_hash, name, role, active)
+       values ($1,$2,$3,$4,$5,true)`,
+      [id, email, password_hash, name, input.role],
+    );
+  } catch (error) {
+    const code =
+      typeof error === "object" && error && "code" in error
+        ? String((error as { code: unknown }).code)
+        : "";
+    if (code === "23505") {
+      throw new Error("That email is already in use");
+    }
+    throw error;
+  }
   const rows = await sql<User>(
     `select id, email, name, role, active, created_at
-     from users where email = $1 limit 1`,
-    [email],
+     from users where id = $1 limit 1`,
+    [id],
   );
   if (!rows[0]) throw new Error("Failed to create user");
   return rows[0];

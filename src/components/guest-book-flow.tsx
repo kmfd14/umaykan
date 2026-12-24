@@ -29,7 +29,8 @@ import { formatPhp } from "@/lib/money";
 import { unitTypeLabel } from "@/lib/rate-labels";
 import { planExtraPax } from "@/lib/stay-availability";
 import { stayFactLines } from "@/lib/stay-details";
-import type { MediaAsset, RateItem, Resort } from "@/lib/types";
+import { quoteStay } from "@/lib/stay-quote";
+import type { MediaAsset, PublicResort, RateItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
@@ -59,7 +60,7 @@ export function GuestBookFlow({
   paymentQr,
   initialStayId,
 }: {
-  resort: Resort;
+  resort: PublicResort;
   stays: RateItem[];
   addons: RateItem[];
   media: MediaAsset[];
@@ -220,13 +221,15 @@ export function GuestBookFlow({
     }
     const nights = nightsBetween(form.check_in, form.check_out);
     if (nights < 1) return null;
-    const weekend = isWeekendStay(form.check_in, form.check_out);
     let stayTotal = 0;
     const stayLines = selectedOffers.map(({ offer, qty }) => {
-      const night = weekend
-        ? offer.weekend_rate_centavos
-        : offer.weekday_rate_centavos;
-      const amount_centavos = night * nights * qty;
+      const quoted = quoteStay({
+        checkIn: form.check_in,
+        checkOut: form.check_out,
+        weekdayCentavos: offer.weekday_rate_centavos,
+        weekendCentavos: offer.weekend_rate_centavos,
+      });
+      const amount_centavos = (quoted?.total ?? 0) * qty;
       stayTotal += amount_centavos;
       return {
         id: offer.id,
@@ -277,7 +280,6 @@ export function GuestBookFlow({
     const deposit = Math.max(Math.round(total / 2), 1);
     return {
       nights,
-      weekend,
       stayTotal,
       stayLines,
       addonLines,
@@ -702,6 +704,7 @@ export function GuestBookFlow({
                     setForm((f) => ({ ...f, guest_phone: e.target.value }))
                   }
                   placeholder="+63917…"
+                  required
                 />
               </div>
 
@@ -741,10 +744,19 @@ export function GuestBookFlow({
 
               <Button
                 type="button"
-                disabled={!form.guest_name || !quote || Boolean(cartError)}
+                disabled={
+                  !form.guest_name ||
+                  form.guest_phone.replace(/\D/g, "").length < 7 ||
+                  !quote ||
+                  Boolean(cartError)
+                }
                 onClick={() => {
                   if (cartError) {
                     toast.error(cartError);
+                    return;
+                  }
+                  if (form.guest_phone.replace(/\D/g, "").length < 7) {
+                    toast.error("Enter a mobile number");
                     return;
                   }
                   setSignature((s) => s || form.guest_name);
@@ -817,6 +829,11 @@ export function GuestBookFlow({
                 if (!accepted || signature.trim().length < 2) {
                   toast.error("Accept and sign the terms first");
                   setStep("terms");
+                  return;
+                }
+                if (form.guest_phone.replace(/\D/g, "").length < 7) {
+                  toast.error("Enter a mobile number");
+                  setStep("details");
                   return;
                 }
                 if (!quote || selectedOffers.length === 0) {
@@ -1021,15 +1038,4 @@ function nightsBetween(checkIn: string, checkOut: string): number {
   const b = Date.parse(`${checkOut}T00:00:00Z`);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   return Math.round((b - a) / 86_400_000);
-}
-
-function isWeekendStay(checkIn: string, checkOut: string): boolean {
-  const start = Date.parse(`${checkIn}T00:00:00+08:00`);
-  const end = Date.parse(`${checkOut}T00:00:00+08:00`);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return false;
-  for (let t = start; t < end; t += 86_400_000) {
-    const wd = new Date(t).getUTCDay();
-    if (wd === 5 || wd === 6) return true;
-  }
-  return false;
 }

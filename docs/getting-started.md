@@ -18,7 +18,7 @@ npm install
 2. Start the dev server without a remote database:
 
 ```bash
-env -u DATABASE_URL npm run dev
+env -u DATABASE_URL -u SUPABASE_DB_URL npm run dev
 ```
 
 3. Open [http://127.0.0.1:3457](http://127.0.0.1:3457).

@@ -32,7 +32,8 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
           className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
-            const fd = new FormData(e.currentTarget);
+            const form = e.currentTarget;
+            const fd = new FormData(form);
             fd.set("ownerUserId", ownerUserId);
             setError(null);
             startTransition(async () => {
@@ -41,8 +42,8 @@ export function CreateResortForm({ owners }: { owners: User[] }) {
                 setError(result.error);
                 return;
               }
-              toast.success("Resort created");
-              e.currentTarget.reset();
+              toast.success("Resort created. Default house terms are ready.");
+              form.reset();
             });
           }}
         >
