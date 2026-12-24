@@ -1,10 +1,9 @@
 export const instant = false;
 
 import { connection } from "next/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuestBookFlow } from "@/components/guest-book-flow";
-import { Reveal } from "@/components/reveal";
+import { PublicNav } from "@/components/public-nav";
 import { getPaymentQr } from "@/lib/media";
 import { listActiveRateItems } from "@/lib/rates";
 import { getResortBySlug } from "@/lib/resorts";
@@ -27,39 +26,23 @@ export default async function ResortBookPage({
   ]);
 
   return (
-    <main className="flex flex-1 flex-col bg-umay-mist">
-      <div className="border-b border-border/60 bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
-          <div>
-            <p className="type-eyebrow">{resort.location_label}</p>
-            <h1 className="font-heading text-2xl text-accent-foreground">
-              Book {resort.name}
-            </h1>
-          </div>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <Link
-              href="/guest"
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              Guest Booking
-            </Link>
-            <Link
-              href={`/${resort.slug}`}
-              className="text-primary underline-offset-4 hover:underline"
-            >
-              Back to house
-            </Link>
-          </div>
-        </div>
-      </div>
+    <main className="flex flex-1 flex-col bg-background">
+      <PublicNav
+        links={[
+          { href: `/${resort.slug}`, label: "Back to house" },
+          { href: "/guest", label: "Guest Booking" },
+        ]}
+      />
       <div className="mx-auto w-full max-w-3xl px-6 py-10">
-        <Reveal>
-          <p className="type-muted mb-6 max-w-2xl">
-            Accept the house terms, send the deposit using their QR or
-            instructions, then wait for the owner to confirm payment before the
-            stay is reserved.
-          </p>
-        </Reveal>
+        <p className="type-eyebrow">{resort.location_label}</p>
+        <h1 className="mt-2 font-heading text-3xl text-accent-foreground">
+          Book {resort.name}
+        </h1>
+        <p className="type-muted mt-3 mb-6 max-w-2xl">
+          Accept the house terms, send the deposit using their QR or
+          instructions, then wait for the owner to confirm payment before the
+          stay is reserved.
+        </p>
         <GuestBookFlow
           resort={resort}
           rate={rates[0] ?? null}

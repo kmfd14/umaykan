@@ -1,7 +1,7 @@
 import { getSessionUser } from "@/lib/auth";
 import { getBookingById, updateBookingStatus } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
-import { getResortForOwner } from "@/lib/resorts";
+import { ownerOwnsResort } from "@/lib/resorts";
 import { ensureSeeded } from "@/lib/seed";
 
 export async function PATCH(
@@ -13,14 +13,9 @@ export async function PATCH(
   if (!user || user.role !== "owner") {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
-  const resort = await getResortForOwner(user.id);
-  if (!resort) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-
   const { id } = await context.params;
   const booking = await getBookingById(id);
-  if (!booking || booking.resort_id !== resort.id) {
+  if (!booking || !(await ownerOwnsResort(user.id, booking.resort_id))) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
 

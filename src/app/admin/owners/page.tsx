@@ -1,7 +1,6 @@
 export const instant = false;
 
 import { connection } from "next/server";
-import { AdminNav } from "@/components/admin-nav";
 import { CreateOwnerForm } from "@/components/create-owner-form";
 import {
   Table,
@@ -18,9 +17,7 @@ export default async function AdminOwnersPage() {
   const owners = await listOwners();
 
   return (
-    <>
-      <AdminNav current="/admin/owners" />
-      <main className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 md:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <div>
           <h1 className="type-title">Owners</h1>
           <p className="type-muted mt-2 text-base">
@@ -28,7 +25,7 @@ export default async function AdminOwnersPage() {
           </p>
         </div>
         <CreateOwnerForm />
-        <div className="rounded-xl border bg-card">
+        <div className="overflow-hidden rounded-3xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -38,17 +35,24 @@ export default async function AdminOwnersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {owners.map((o) => (
-                <TableRow key={o.id}>
-                  <TableCell>{o.name}</TableCell>
-                  <TableCell>{o.email}</TableCell>
-                  <TableCell>{o.active ? "Active" : "Off"}</TableCell>
+              {owners.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-muted-foreground">
+                    No owners yet. Invite the first operator above.
+                  </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                owners.map((o) => (
+                  <TableRow key={o.id}>
+                    <TableCell>{o.name}</TableCell>
+                    <TableCell>{o.email}</TableCell>
+                    <TableCell>{o.active ? "Active" : "Off"}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </div>
-      </main>
-    </>
+      </div>
   );
 }

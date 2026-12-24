@@ -95,7 +95,7 @@
   --chart-3: var(--umay-sand-warm);
   --chart-4: var(--umay-bamboo);
   --chart-5: var(--umay-palm-soft);
-  --radius: 0.625rem;
+  --radius: 1.25rem;
   --sidebar: var(--umay-foam);
   --sidebar-foreground: var(--umay-ink);
   --sidebar-primary: var(--umay-lagoon);
@@ -154,172 +154,23 @@
   }
 }
 
-@keyframes hero-light-drift {
-  0% {
-    background-position: 20% 40%;
-  }
-  50% {
-    background-position: 70% 55%;
-  }
-  100% {
-    background-position: 20% 40%;
-  }
-}
-
 @keyframes stamp-settle {
   0% {
     opacity: 0;
-    transform: scale(1.25) rotate(-8deg);
+    transform: scale(1.08);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(-2deg);
+    transform: scale(1);
   }
-}
-
-.hero-atmosphere {
-  background-size: 120% 120%;
-  animation: hero-light-drift 12s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-atmosphere {
-    animation: none;
-  }
   .stamp-settle {
     animation: none !important;
   }
 }
 
 .stamp-settle {
-  animation: stamp-settle 0.7s ease-out both;
-}
-
-.sticky-note {
-  border-radius: 0.35rem;
-  border: 1px solid color-mix(in oklab, var(--umay-sand-warm) 55%, white);
-  padding: 0.85rem;
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--umay-sand-warm) 35%, transparent);
-  transition: transform 160ms ease, box-shadow 160ms ease;
-}
-
-.sticky-note:hover {
-  transform: translateY(-3px) rotate(0deg) !important;
-  box-shadow: 0 10px 24px color-mix(in oklab, var(--umay-ink) 12%, transparent);
-}
-
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes float-soft {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.reveal-ready {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-.reveal-ready.reveal-in {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.reveal-ready.reveal-left {
-  transform: translateX(-32px);
-}
-.reveal-ready.reveal-left.reveal-in {
-  transform: translateX(0);
-}
-
-.reveal-ready.reveal-right {
-  transform: translateX(32px);
-}
-.reveal-ready.reveal-right.reveal-in {
-  transform: translateX(0);
-}
-
-.reveal-ready.reveal-scale {
-  transform: scale(0.96);
-}
-.reveal-ready.reveal-scale.reveal-in {
-  transform: scale(1);
-}
-
-.float-soft {
-  animation: float-soft 5.5s ease-in-out infinite;
-}
-
-.parallax-layer {
-  will-change: transform;
-  transition: transform 0.12s linear;
-}
-
-.landing-band {
-  background:
-    radial-gradient(1200px 400px at 10% 0%, color-mix(in oklab, var(--umay-sand) 55%, transparent), transparent 60%),
-    radial-gradient(900px 380px at 90% 20%, color-mix(in oklab, var(--umay-lagoon) 12%, transparent), transparent 55%),
-    var(--background);
-}
-
-.mock-chrome {
-  border-radius: 1.1rem;
-  border: 1px solid color-mix(in oklab, var(--umay-sand-warm) 50%, white);
-  background: linear-gradient(180deg, #fff, color-mix(in oklab, var(--umay-mist) 70%, white));
-  box-shadow:
-    0 1px 0 color-mix(in oklab, var(--umay-sand-warm) 35%, transparent),
-    0 24px 48px color-mix(in oklab, var(--umay-ink) 10%, transparent);
-  overflow: hidden;
-}
-
-.mock-chrome-bar {
-  display: flex;
-  gap: 0.35rem;
-  align-items: center;
-  padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid color-mix(in oklab, var(--umay-sand-warm) 40%, white);
-  background: color-mix(in oklab, var(--umay-foam) 88%, var(--umay-sand));
-}
-
-.mock-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--umay-sand-warm) 70%, white);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal-ready,
-  .reveal-ready.reveal-in,
-  .reveal-ready.reveal-left,
-  .reveal-ready.reveal-right,
-  .reveal-ready.reveal-scale {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .float-soft {
-    animation: none;
-  }
-  .parallax-layer {
-    transition: none;
-  }
+  animation: stamp-settle 0.45s ease-out both;
 }

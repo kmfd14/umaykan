@@ -3,18 +3,25 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { actionConfirmDeposit, moveBookingStatus } from "@/app/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { BOARD_COLUMNS, type BookingStatus } from "@/lib/booking-status";
 import { formatStayRange } from "@/lib/dates";
 import { formatPhp } from "@/lib/money";
 import type { BookingWithMoney } from "@/lib/types";
-
-const columnTint: Record<string, string> = {
-  inquiry: "bg-[#F7F1E0]",
-  reserved: "bg-[#E7F3EF]",
-  confirmed: "bg-[#E4F0E3]",
-  checked_in: "bg-[#DDEFF0]",
-  checked_out: "bg-[#F1EEE6]",
-};
 
 export function BookingBoard({
   bookings,
@@ -31,13 +38,14 @@ export function BookingBoard({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-umay-ink/70">
-          Drag is click-to-move for Slice 1. Pick the next column on each sticky.
+        <p className="text-sm text-muted-foreground">
+          Pick the next column on each card. Deposit confirmation moves an
+          inquiry to Reserved.
         </p>
         {pending ? (
-          <span className="text-xs text-umay-lagoon">Saving…</span>
+          <span className="text-xs text-primary">Saving…</span>
         ) : null}
       </div>
       <div className="flex gap-3 overflow-x-auto pb-4">
@@ -46,77 +54,79 @@ export function BookingBoard({
           return (
             <section
               key={column.status}
-              className="min-w-[220px] flex-1 rounded-xl bg-umay-mist/80 p-3"
+              className="flex min-w-[240px] flex-1 flex-col gap-3 rounded-3xl bg-muted/60 p-3"
             >
-              <header className="mb-3 flex items-baseline justify-between">
-                <h2 className="font-[family-name:var(--font-display)] text-lg text-umay-lagoon-deep">
+              <header className="flex items-center justify-between px-1">
+                <h2 className="font-heading text-lg text-accent-foreground">
                   {column.label}
                 </h2>
-                <span className="text-xs text-umay-ink/50">
-                  {cards.length}
-                </span>
+                <Badge variant="secondary">{cards.length}</Badge>
               </header>
-              <div className="space-y-3">
-                {cards.map((booking, index) => (
-                  <article
-                    key={booking.id}
-                    className={`sticky-note ${columnTint[column.status] ?? "bg-white"}`}
-                    style={{ transform: `rotate(${index % 2 === 0 ? -1.2 : 1.1}deg)` }}
-                  >
-                    <h3 className="font-semibold text-umay-ink">
-                      {booking.guest_name}
-                    </h3>
-                    <p className="mt-0.5 font-mono text-[0.65rem] tracking-wide text-umay-ink/50">
-                      {booking.booking_number}
-                    </p>
-                    <p className="mt-1 text-sm text-umay-ink/80">
-                      {formatStayRange(booking.check_in, booking.check_out)}
-                    </p>
-                    <p className="mt-1 text-xs text-umay-ink/60">
-                      {booking.guests_count} pax · {booking.unit_label}
-                    </p>
-                    <p className="mt-2 text-sm font-medium text-umay-lagoon-deep">
-                      {booking.status === "inquiry"
-                        ? `Deposit ${formatPhp(booking.deposit_amount_centavos)}`
-                        : `Balance ${formatPhp(booking.balance_due_centavos)}`}
-                    </p>
-                    {booking.status === "inquiry" &&
-                    booking.amount_paid_centavos === 0 ? (
-                      <button
-                        type="button"
-                        className="mt-3 w-full rounded bg-umay-lagoon px-2 py-1.5 text-xs font-medium text-white"
-                        onClick={() => {
-                          startTransition(async () => {
-                            const result = await actionConfirmDeposit(
-                              booking.id,
-                            );
-                            if (!result.ok) toast.error(result.error);
-                            else toast.success("Deposit confirmed · reserved");
-                          });
-                        }}
-                      >
-                        Confirm deposit received
-                      </button>
-                    ) : null}
-                    <label className="mt-3 block text-[10px] uppercase tracking-wide text-umay-ink/45">
-                      Move to
-                      <select
-                        className="mt-1 w-full rounded border border-umay-sand-warm/60 bg-white/80 px-2 py-1 text-xs"
-                        value={booking.status}
-                        onChange={(e) =>
-                          onMove(booking.id, e.target.value as BookingStatus)
-                        }
-                      >
-                        {BOARD_COLUMNS.map((opt) => (
-                          <option key={opt.status} value={opt.status}>
-                            {opt.label}
-                          </option>
-                        ))}
-                        <option value="cancelled">Cancelled</option>
-                      </select>
-                    </label>
-                  </article>
-                ))}
+              <div className="flex flex-col gap-3">
+                {cards.length === 0 ? (
+                  <p className="px-1 text-sm text-muted-foreground">Empty</p>
+                ) : (
+                  cards.map((booking) => (
+                    <Card key={booking.id} className="rounded-2xl">
+                      <CardHeader className="gap-1">
+                        <CardTitle className="text-base">
+                          {booking.guest_name}
+                        </CardTitle>
+                        <p className="font-mono text-[0.7rem] tracking-wide text-muted-foreground">
+                          {booking.booking_number}
+                        </p>
+                      </CardHeader>
+                      <CardContent className="flex flex-col gap-1 text-sm">
+                        <p>{formatStayRange(booking.check_in, booking.check_out)}</p>
+                        <p className="text-muted-foreground">
+                          {booking.guests_count} pax · {booking.unit_label}
+                        </p>
+                        <p className="font-medium text-accent-foreground">
+                          {booking.status === "inquiry"
+                            ? `Deposit ${formatPhp(booking.deposit_amount_centavos)}`
+                            : `Balance ${formatPhp(booking.balance_due_centavos)}`}
+                        </p>
+                      </CardContent>
+                      <CardFooter className="flex flex-col items-stretch gap-2">
+                        {booking.status === "inquiry" &&
+                        booking.amount_paid_centavos === 0 ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              startTransition(async () => {
+                                const result = await actionConfirmDeposit(
+                                  booking.id,
+                                );
+                                if (!result.ok) toast.error(result.error);
+                                else toast.success("Deposit confirmed · reserved");
+                              });
+                            }}
+                          >
+                            Confirm deposit received
+                          </Button>
+                        ) : null}
+                        <label className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                          Move to
+                          <select
+                            className="mt-1 h-9 w-full rounded-full border border-input bg-background px-3 text-xs"
+                            value={booking.status}
+                            onChange={(e) =>
+                              onMove(booking.id, e.target.value as BookingStatus)
+                            }
+                          >
+                            {BOARD_COLUMNS.map((opt) => (
+                              <option key={opt.status} value={opt.status}>
+                                {opt.label}
+                              </option>
+                            ))}
+                            <option value="cancelled">Cancelled</option>
+                          </select>
+                        </label>
+                      </CardFooter>
+                    </Card>
+                  ))
+                )}
               </div>
             </section>
           );
@@ -124,18 +134,28 @@ export function BookingBoard({
       </div>
 
       {cancelled.length > 0 ? (
-        <section className="rounded-xl border border-dashed border-umay-danger/30 p-4">
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-umay-danger">
+        <section className="rounded-3xl border border-dashed border-destructive/30 p-4">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-destructive">
             Cancelled
           </h2>
-          <ul className="flex flex-wrap gap-2 text-sm text-umay-ink/70">
+          <ul className="flex flex-wrap gap-2 text-sm text-muted-foreground">
             {cancelled.map((b) => (
-              <li key={b.id} className="rounded bg-white px-2 py-1">
+              <li key={b.id} className="rounded-full bg-card px-3 py-1 ring-1 ring-border">
                 {b.guest_name} · {formatStayRange(b.check_in, b.check_out)}
               </li>
             ))}
           </ul>
         </section>
+      ) : bookings.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No stays on the board</EmptyTitle>
+            <EmptyDescription>
+              New holds appear in Inquiry after a guest books or Make posts a
+              reservation.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : null}
     </div>
   );

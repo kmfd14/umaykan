@@ -2,8 +2,12 @@ export const instant = false;
 
 import { connection } from "next/server";
 import { BirSealPanel } from "@/components/bir-seal-panel";
-import { OwnerNav } from "@/components/owner-nav";
-import { Reveal } from "@/components/reveal";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { requireRole } from "@/lib/auth";
 import { getBirSeal } from "@/lib/media";
 import { getResortForOwner } from "@/lib/resorts";
@@ -14,30 +18,30 @@ export default async function OwnerBirPage() {
   const resort = await getResortForOwner(user.id);
   if (!resort) {
     return (
-      <div className="p-8">
-        <p>No resort linked to this owner yet.</p>
-      </div>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No resort linked</EmptyTitle>
+          <EmptyDescription>
+            Ask a platform admin to assign a property to this owner account.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   const seal = await getBirSeal(resort.id);
 
   return (
-    <div className="min-h-full bg-umay-mist">
-      <OwnerNav current="/owner/bir" resortName={resort.name} />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <Reveal>
-          <h1 className="font-heading text-4xl text-umay-lagoon-deep">
-            BIR seal
-          </h1>
-          <p className="mt-2 text-umay-ink/70">
-            Upload your BIR badge of seal for the public landing page. Use a
-            clear scan with a transparent or white background.
-          </p>
-        </Reveal>
-        <div className="mt-8">
-          <BirSealPanel seal={seal} />
-        </div>
-      </main>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <div>
+        <h1 className="font-heading text-4xl text-accent-foreground">
+          BIR seal
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          Upload your BIR badge of seal for the public landing page. Use a
+          clear scan with a transparent or white background.
+        </p>
+      </div>
+      <BirSealPanel seal={seal} />
     </div>
   );
 }

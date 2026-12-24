@@ -23,7 +23,7 @@ export function LoginForm() {
   const [pending, startTransition] = useTransition();
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="mx-auto w-full max-w-md rounded-3xl">
       <CardHeader>
         <CardTitle className="font-heading text-2xl tracking-tight">
           Sign in

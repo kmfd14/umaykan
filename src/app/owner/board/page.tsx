@@ -2,9 +2,12 @@ export const instant = false;
 
 import { connection } from "next/server";
 import { BookingBoard } from "@/components/booking-board";
-import { MockDashboardPreview } from "@/components/mock-screenshot";
-import { OwnerNav } from "@/components/owner-nav";
-import { Reveal } from "@/components/reveal";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { requireRole } from "@/lib/auth";
 import { listBookings } from "@/lib/bookings";
 import { getResortForOwner } from "@/lib/resorts";
@@ -15,36 +18,30 @@ export default async function BoardPage() {
   const resort = await getResortForOwner(user.id);
   if (!resort) {
     return (
-      <div className="p-8">
-        <p>No resort linked to this owner yet.</p>
-      </div>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No resort linked</EmptyTitle>
+          <EmptyDescription>
+            Ask a platform admin to assign a property to this owner account.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   const bookings = await listBookings(resort.id);
 
   return (
-    <div className="min-h-full bg-umay-mist">
-      <OwnerNav current="/owner/board" resortName={resort.name} />
-      <main className="landing-band mx-auto max-w-[1400px] px-4 py-8">
-        <div className="grid gap-8 lg:grid-cols-[1.4fr_0.8fr] lg:items-start">
-          <Reveal>
-            <h1 className="font-heading text-4xl text-umay-lagoon-deep">
-              Reservation board
-            </h1>
-            <p className="mt-2 max-w-2xl text-umay-ink/70">
-              Post-it style flow from Facebook inquiry through check-out. Cards
-              with a recorded deposit land in Reserved when Make confirms
-              payment.
-            </p>
-          </Reveal>
-          <Reveal variant="right" delayMs={80}>
-            <MockDashboardPreview />
-          </Reveal>
-        </div>
-        <div className="mt-8">
-          <BookingBoard bookings={bookings} />
-        </div>
-      </main>
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6">
+      <div>
+        <h1 className="font-heading text-4xl text-accent-foreground">
+          Reservation board
+        </h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Move a stay from Facebook inquiry through check-out. Cards with a
+          recorded deposit land in Reserved when payment is confirmed.
+        </p>
+      </div>
+      <BookingBoard bookings={bookings} />
     </div>
   );
 }

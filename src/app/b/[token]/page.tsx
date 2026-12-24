@@ -3,6 +3,7 @@ export const instant = false;
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ConfirmationReceipt } from "@/components/confirmation-receipt";
+import { PublicNav } from "@/components/public-nav";
 import { ReviewForm } from "@/components/review-form";
 import { getBookingByToken } from "@/lib/bookings";
 import { getPaymentQr } from "@/lib/media";
@@ -35,6 +36,12 @@ export default async function ConfirmationPage({
 
   return (
     <div className="flex flex-1 flex-col">
+      <PublicNav
+        links={[
+          { href: "/guest", label: "Guest Booking" },
+          { href: `/${result.resort.slug ?? ""}`, label: "Resort" },
+        ]}
+      />
       <ConfirmationReceipt
         booking={result.booking}
         resort={result.resort}

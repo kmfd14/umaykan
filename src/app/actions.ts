@@ -8,18 +8,15 @@ import {
   updateBookingStatus,
 } from "@/lib/bookings";
 import { isBookingStatus } from "@/lib/booking-status";
-import { getResortForOwner } from "@/lib/resorts";
+import { ownerOwnsResort } from "@/lib/resorts";
 
 export async function moveBookingStatus(bookingId: string, status: string) {
   const user = await getSessionUser();
   if (!user || user.role !== "owner") {
     return { ok: false as const, error: "unauthorized" };
   }
-  const resort = await getResortForOwner(user.id);
-  if (!resort) return { ok: false as const, error: "unauthorized" };
-
   const booking = await getBookingById(bookingId);
-  if (!booking || booking.resort_id !== resort.id) {
+  if (!booking || !(await ownerOwnsResort(user.id, booking.resort_id))) {
     return { ok: false as const, error: "not_found" };
   }
 
@@ -43,10 +40,8 @@ export async function actionConfirmDeposit(bookingId: string) {
   if (!user || user.role !== "owner") {
     return { ok: false as const, error: "unauthorized" };
   }
-  const resort = await getResortForOwner(user.id);
-  if (!resort) return { ok: false as const, error: "unauthorized" };
   const booking = await getBookingById(bookingId);
-  if (!booking || booking.resort_id !== resort.id) {
+  if (!booking || !(await ownerOwnsResort(user.id, booking.resort_id))) {
     return { ok: false as const, error: "not_found" };
   }
   try {

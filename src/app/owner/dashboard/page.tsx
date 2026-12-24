@@ -2,9 +2,19 @@ export const instant = false;
 
 import { connection } from "next/server";
 import Link from "next/link";
-import { MockBoardPreview } from "@/components/mock-screenshot";
-import { OwnerNav } from "@/components/owner-nav";
-import { Reveal } from "@/components/reveal";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { requireRole } from "@/lib/auth";
 import {
   hasCollectibleBalance,
@@ -21,9 +31,14 @@ export default async function DashboardPage() {
   const resort = await getResortForOwner(user.id);
   if (!resort) {
     return (
-      <div className="p-8">
-        <p>No resort linked to this owner yet. Ask a platform admin.</p>
-      </div>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No resort linked</EmptyTitle>
+          <EmptyDescription>
+            Ask a platform admin to assign a property to this owner account.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   const bookings = await listBookings(resort.id);
@@ -41,86 +56,83 @@ export default async function DashboardPage() {
     .slice(0, 6);
 
   return (
-    <div className="min-h-full bg-umay-mist">
-      <OwnerNav current="/owner/dashboard" resortName={resort.name} />
-      <main className="landing-band mx-auto max-w-6xl px-4 py-8">
-        <Reveal>
-          <p className="text-sm text-umay-palm">
-            {resort.location_label}
-          </p>
-          <h1 className="mt-1 font-heading text-4xl text-umay-lagoon-deep">
-            Today at {resort.name}
-          </h1>
-          <p className="mt-2 text-umay-ink/70">
-            Manila calendar · {today}
-          </p>
-        </Reveal>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+      <div>
+        <p className="text-sm text-primary">{resort.location_label}</p>
+        <h1 className="mt-1 font-heading text-4xl text-accent-foreground">
+          Today at {resort.name}
+        </h1>
+        <p className="mt-2 text-muted-foreground">Manila calendar · {today}</p>
+      </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          <Stat
-            title="Arrivals"
-            value={String(arrivals.length)}
-            detail={
-              arrivals[0]
-                ? `${arrivals[0].guest_name} · ${arrivals[0].guests_count} pax`
-                : "No arrivals today"
-            }
-          />
-          <Stat
-            title="Departures"
-            value={String(departures.length)}
-            detail={
-              departures[0]
-                ? `${departures[0].guest_name} · settled`
-                : "No departures today"
-            }
-          />
-          <Stat
-            title="Open balances"
-            value={String(openBalances.length)}
-            detail={
-              openBalances[0]
-                ? `${openBalances[0].guest_name} owes ${formatPhp(openBalances[0].balance_due_centavos)}`
-                : "All clear"
-            }
-          />
+      <div className="grid gap-4 md:grid-cols-3">
+        <Stat
+          title="Arrivals"
+          value={String(arrivals.length)}
+          detail={
+            arrivals[0]
+              ? `${arrivals[0].guest_name} · ${arrivals[0].guests_count} pax`
+              : "No arrivals today"
+          }
+        />
+        <Stat
+          title="Departures"
+          value={String(departures.length)}
+          detail={
+            departures[0]
+              ? `${departures[0].guest_name} · settled`
+              : "No departures today"
+          }
+        />
+        <Stat
+          title="Open balances"
+          value={String(openBalances.length)}
+          detail={
+            openBalances[0]
+              ? `${openBalances[0].guest_name} owes ${formatPhp(openBalances[0].balance_due_centavos)}`
+              : "All clear"
+          }
+        />
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="font-heading text-2xl">Recent bookings</h2>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/owner/board">Open board</Link>
+          </Button>
         </div>
-
-        <section className="mt-10 grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <div className="mb-3 flex items-end justify-between">
-              <h2 className="font-heading text-2xl">Recent bookings</h2>
-              <Link
-                href="/owner/board"
-                className="text-sm text-umay-lagoon underline-offset-4 hover:underline"
+        {recent.length === 0 ? (
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>No bookings yet</EmptyTitle>
+              <EmptyDescription>
+                Holds from the public book form or Make land here after a guest
+                inquires.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="divide-y divide-border/70 overflow-hidden rounded-3xl bg-card ring-1 ring-foreground/10">
+            {recent.map((b) => (
+              <li
+                key={b.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
               >
-                Open board
-              </Link>
-            </div>
-            <ul className="divide-y divide-umay-sand-warm/40 rounded-xl bg-umay-foam">
-              {recent.map((b) => (
-                <li
-                  key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                >
-                  <div>
-                    <p className="font-medium">{b.guest_name}</p>
-                    <p className="text-sm text-umay-ink/60">
-                      {formatStayRange(b.check_in, b.check_out)} · {b.status}
-                    </p>
-                  </div>
-                  <p className="text-sm font-medium text-umay-lagoon-deep">
-                    {formatPhp(b.balance_due_centavos)} due
+                <div>
+                  <p className="font-medium">{b.guest_name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatStayRange(b.check_in, b.check_out)} · {b.status}
                   </p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <Reveal variant="right" delayMs={80}>
-            <MockBoardPreview />
-          </Reveal>
-        </section>
-      </main>
+                </div>
+                <p className="text-sm font-medium text-accent-foreground">
+                  {formatPhp(b.balance_due_centavos)} due
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -135,14 +147,14 @@ function Stat({
   detail: string;
 }) {
   return (
-    <div className="rounded-xl bg-umay-foam p-5">
-      <p className="text-xs uppercase tracking-wide text-umay-ink/45">
-        {title}
-      </p>
-      <p className="mt-2 font-[family-name:var(--font-display)] text-4xl text-umay-lagoon-deep">
-        {value}
-      </p>
-      <p className="mt-2 text-sm text-umay-ink/70">{detail}</p>
-    </div>
+    <Card className="rounded-3xl">
+      <CardHeader>
+        <CardDescription className="uppercase tracking-wide">
+          {title}
+        </CardDescription>
+        <CardTitle className="font-heading text-4xl">{value}</CardTitle>
+        <CardDescription>{detail}</CardDescription>
+      </CardHeader>
+    </Card>
   );
 }

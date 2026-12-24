@@ -1,7 +1,20 @@
 export const instant = false;
 
 import { connection } from "next/server";
-import { OwnerNav } from "@/components/owner-nav";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { requireRole } from "@/lib/auth";
 import {
   hasCollectibleBalance,
@@ -17,9 +30,14 @@ export default async function AccountingPage() {
   const resort = await getResortForOwner(user.id);
   if (!resort) {
     return (
-      <div className="p-8">
-        <p>No resort linked to this owner yet.</p>
-      </div>
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyTitle>No resort linked</EmptyTitle>
+          <EmptyDescription>
+            Ask a platform admin to assign a property to this owner account.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   const [ledger, bookings] = await Promise.all([
@@ -34,67 +52,74 @@ export default async function AccountingPage() {
     .reduce((sum, b) => sum + b.balance_due_centavos, 0);
 
   return (
-    <div className="min-h-full bg-umay-mist">
-      <OwnerNav current="/owner/accounting" resortName={resort.name} />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl text-umay-lagoon-deep">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+      <div>
+        <h1 className="font-heading text-4xl text-accent-foreground">
           Accounting
         </h1>
-        <p className="mt-2 text-umay-ink/70">
+        <p className="mt-2 text-muted-foreground">
           Simple peso ledger for deposits, balances, and extras (Asia/Manila).
         </p>
+      </div>
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl bg-umay-foam p-5">
-            <p className="text-xs uppercase tracking-wide text-umay-ink/45">
-              Cleared in
-            </p>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-umay-success">
-              {formatPhp(clearedIn)}
-            </p>
-          </div>
-          <div className="rounded-xl bg-umay-foam p-5">
-            <p className="text-xs uppercase tracking-wide text-umay-ink/45">
-              Outstanding balances
-            </p>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-3xl text-umay-lagoon-deep">
-              {formatPhp(openBalance)}
-            </p>
-          </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Cleared in
+          </p>
+          <p className="mt-2 font-heading text-3xl text-umay-success">
+            {formatPhp(clearedIn)}
+          </p>
         </div>
+        <div className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Outstanding balances
+          </p>
+          <p className="mt-2 font-heading text-3xl text-accent-foreground">
+            {formatPhp(openBalance)}
+          </p>
+        </div>
+      </div>
 
-        <div className="mt-8 overflow-x-auto rounded-xl bg-umay-foam">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-umay-sand-warm/40 text-xs uppercase tracking-wide text-umay-ink/45">
-              <tr>
-                <th className="px-4 py-3 font-medium">When</th>
-                <th className="px-4 py-3 font-medium">Guest</th>
-                <th className="px-4 py-3 font-medium">Kind</th>
-                <th className="px-4 py-3 font-medium">Method</th>
-                <th className="px-4 py-3 font-medium text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
+      {ledger.length === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>No ledger lines yet</EmptyTitle>
+            <EmptyDescription>
+              Deposits and balances appear here after a hold is confirmed.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="overflow-x-auto rounded-3xl bg-card ring-1 ring-foreground/10">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>When</TableHead>
+                <TableHead>Guest</TableHead>
+                <TableHead>Kind</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {ledger.map((entry) => (
-                <tr
-                  key={entry.id}
-                  className="border-b border-umay-sand/40 last:border-0"
-                >
-                  <td className="px-4 py-3 whitespace-nowrap">
+                <TableRow key={entry.id}>
+                  <TableCell className="whitespace-nowrap">
                     {(entry.paid_at ?? entry.created_at).toString().slice(0, 10)}
-                  </td>
-                  <td className="px-4 py-3">{entry.guest_name}</td>
-                  <td className="px-4 py-3 capitalize">{entry.kind}</td>
-                  <td className="px-4 py-3 uppercase">{entry.method}</td>
-                  <td className="px-4 py-3 text-right font-medium">
+                  </TableCell>
+                  <TableCell>{entry.guest_name}</TableCell>
+                  <TableCell className="capitalize">{entry.kind}</TableCell>
+                  <TableCell className="uppercase">{entry.method}</TableCell>
+                  <TableCell className="text-right font-medium">
                     {formatPhp(entry.amount_centavos)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </main>
+      )}
     </div>
   );
 }

@@ -45,15 +45,7 @@ export function PsgcAddressFields({
   }, []);
 
   useEffect(() => {
-    if (!regionCode) {
-      setProvinces([]);
-      setProvinceCode("");
-      setCities([]);
-      setCityCode("");
-      setBarangays([]);
-      setBarangayCode("");
-      return;
-    }
+    if (!regionCode) return;
     let cancelled = false;
     (async () => {
       try {
@@ -63,17 +55,10 @@ export function PsgcAddressFields({
         if (cancelled) return;
         setProvinces(prov);
         if (prov.length === 0) {
-          setProvinceCode("");
           const cityRows = await loadJson<PsgcItem[]>(
             `/api/psgc/cities?region=${encodeURIComponent(regionCode)}`,
           );
           if (!cancelled) setCities(cityRows);
-        } else if (!prov.some((p) => p.code === provinceCode)) {
-          setProvinceCode("");
-          setCities([]);
-          setCityCode("");
-          setBarangays([]);
-          setBarangayCode("");
         }
       } catch {
         if (!cancelled) setError("Could not load provinces/cities");
@@ -82,30 +67,16 @@ export function PsgcAddressFields({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when region changes
   }, [regionCode]);
 
   useEffect(() => {
     if (!regionCode) return;
-    if (provinces.length > 0 && !provinceCode) {
-      setCities([]);
-      setCityCode("");
-      setBarangays([]);
-      setBarangayCode("");
-      return;
-    }
+    if (!provinceCode) return;
     let cancelled = false;
-    const qs = new URLSearchParams({ region: regionCode });
-    if (provinceCode) qs.set("province", provinceCode);
+    const qs = new URLSearchParams({ region: regionCode, province: provinceCode });
     loadJson<PsgcItem[]>(`/api/psgc/cities?${qs}`)
       .then((rows) => {
-        if (cancelled) return;
-        setCities(rows);
-        if (!rows.some((c) => c.code === cityCode)) {
-          setCityCode("");
-          setBarangays([]);
-          setBarangayCode("");
-        }
+        if (!cancelled) setCities(rows);
       })
       .catch(() => {
         if (!cancelled) setError("Could not load cities");
@@ -113,23 +84,16 @@ export function PsgcAddressFields({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regionCode, provinceCode, provinces.length]);
+  }, [regionCode, provinceCode]);
 
   useEffect(() => {
-    if (!cityCode) {
-      setBarangays([]);
-      setBarangayCode("");
-      return;
-    }
+    if (!cityCode) return;
     let cancelled = false;
     loadJson<PsgcItem[]>(
       `/api/psgc/barangays?city=${encodeURIComponent(cityCode)}`,
     )
       .then((rows) => {
-        if (cancelled) return;
-        setBarangays(rows);
-        if (!rows.some((b) => b.code === barangayCode)) setBarangayCode("");
+        if (!cancelled) setBarangays(rows);
       })
       .catch(() => {
         if (!cancelled) setError("Could not load barangays");
@@ -137,7 +101,6 @@ export function PsgcAddressFields({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityCode]);
 
   const regionName = useMemo(
@@ -157,6 +120,30 @@ export function PsgcAddressFields({
     [barangays, barangayCode],
   );
 
+  function onRegionChange(code: string) {
+    setRegionCode(code);
+    setProvinceCode("");
+    setProvinces([]);
+    setCities([]);
+    setCityCode("");
+    setBarangays([]);
+    setBarangayCode("");
+  }
+
+  function onProvinceChange(code: string) {
+    setProvinceCode(code);
+    setCities([]);
+    setCityCode("");
+    setBarangays([]);
+    setBarangayCode("");
+  }
+
+  function onCityChange(code: string) {
+    setCityCode(code);
+    setBarangays([]);
+    setBarangayCode("");
+  }
+
   return (
     <div className="grid gap-4">
       <input type="hidden" name="region_code" value={regionCode} />
@@ -173,7 +160,7 @@ export function PsgcAddressFields({
         <SearchableSelect
           options={regions.map((r) => ({ value: r.code, label: r.name }))}
           value={regionCode}
-          onChange={setRegionCode}
+          onChange={onRegionChange}
           placeholder="Search region…"
         />
       </Field>
@@ -183,7 +170,7 @@ export function PsgcAddressFields({
           <SearchableSelect
             options={provinces.map((p) => ({ value: p.code, label: p.name }))}
             value={provinceCode}
-            onChange={setProvinceCode}
+            onChange={onProvinceChange}
             placeholder="Search province…"
             disabled={!regionCode}
           />
@@ -194,7 +181,7 @@ export function PsgcAddressFields({
         <SearchableSelect
           options={cities.map((c) => ({ value: c.code, label: c.name }))}
           value={cityCode}
-          onChange={setCityCode}
+          onChange={onCityChange}
           placeholder="Search city or municipality…"
           disabled={!regionCode || (provinces.length > 0 && !provinceCode)}
         />

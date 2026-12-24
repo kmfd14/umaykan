@@ -1,13 +1,33 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 import { requireRole } from "@/lib/auth";
 import { createMediaAsset, deleteMediaAsset } from "@/lib/media";
 import { createRateItem, deactivateRateItem } from "@/lib/rates";
 import {
   getResortForOwner,
+  OWNER_RESORT_COOKIE,
+  ownerOwnsResort,
   updateResortPaymentProfile,
 } from "@/lib/resorts";
+
+export async function actionSelectOwnerResort(resortId: string) {
+  const user = await requireRole(["owner"]);
+  if (!(await ownerOwnsResort(user.id, resortId))) {
+    return { ok: false as const, error: "That resort is not assigned to you." };
+  }
+  const jar = await cookies();
+  jar.set(OWNER_RESORT_COOKIE, resortId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: Boolean(process.env.CURSOR_APP_ID || process.env.VERCEL),
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  refresh();
+  return { ok: true as const };
+}
 
 export async function actionCreateRate(formData: FormData) {
   const user = await requireRole(["owner"]);
